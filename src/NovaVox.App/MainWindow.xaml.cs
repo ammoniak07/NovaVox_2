@@ -321,7 +321,7 @@ public partial class MainWindow : Window
         {
             PatchNotesContent.Children.Add(new TextBlock
             {
-                Text = "Aucune note de mise à jour disponible.",
+                Text = UiLocalization.T(_state.Ai.UiLanguage, "patchnotes.none"),
                 Foreground = (Brush)FindResource("MutedBrush"),
                 TextWrapping = TextWrapping.Wrap,
             });
@@ -344,7 +344,7 @@ public partial class MainWindow : Window
             header.Children.Add(MakePatchNoteBadge($"v{version.Version}", (Brush)FindResource("AccentBrush")));
             if (i == 0)
             {
-                var latestBadge = MakePatchNoteBadge("ACTUELLE", (Brush)FindResource("SuccessBrush"));
+                var latestBadge = MakePatchNoteBadge(UiLocalization.T(_state.Ai.UiLanguage, "patchnotes.currentBadge"), (Brush)FindResource("SuccessBrush"));
                 latestBadge.Margin = new Thickness(8, 0, 0, 0);
                 header.Children.Add(latestBadge);
             }
@@ -1081,7 +1081,7 @@ public partial class MainWindow : Window
         if (row is null) return;
         if (row.ExtraSteps.Count >= CommandStore.MaxCommandExtraSteps)
         {
-            MessageBox.Show(this, $"Maximum {CommandStore.MaxCommandExtraSteps} étapes supplémentaires par commande.", "NovaVox");
+            MessageBox.Show(this, string.Format(UiLocalization.T(_state.Ai.UiLanguage, "msgbox.maxExtraSteps"), CommandStore.MaxCommandExtraSteps), "NovaVox");
             return;
         }
         OpenKeyboardForExtraStep(row, existingIndex: null);
@@ -1330,10 +1330,10 @@ public partial class MainWindow : Window
         if (ProfileCombo.SelectedItem is not ProfileInfo profile) return;
         if (_state.Profiles.Count <= 1)
         {
-            MessageBox.Show(this, "Impossible de supprimer le dernier profil restant.", "NovaVox");
+            MessageBox.Show(this, UiLocalization.T(_state.Ai.UiLanguage, "msgbox.cannotDeleteLastProfile"), "NovaVox");
             return;
         }
-        if (MessageBox.Show(this, $"Supprimer le profil « {profile.Name} » ?", "NovaVox", MessageBoxButton.YesNo) != MessageBoxResult.Yes)
+        if (MessageBox.Show(this, string.Format(UiLocalization.T(_state.Ai.UiLanguage, "msgbox.deleteProfileConfirm"), profile.Name), "NovaVox", MessageBoxButton.YesNo) != MessageBoxResult.Yes)
             return;
 
         var wasActive = profile.Id == _state.CommandStore.ActiveProfileId;
@@ -1410,6 +1410,8 @@ public partial class MainWindow : Window
 
     // ------------------------------------------------------------ Réglages
 
+    private string DefaultDeviceLabel => UiLocalization.T(_state.Ai.UiLanguage, "settings.sons.defaultDevice");
+
     private void LoadSettingsIntoControls()
     {
         _loadingSettings = true;
@@ -1417,16 +1419,16 @@ public partial class MainWindow : Window
         {
             var audio = _state.Audio;
             InputDeviceCombo.Items.Clear();
-            InputDeviceCombo.Items.Add("Périphérique par défaut");
+            InputDeviceCombo.Items.Add(DefaultDeviceLabel);
             for (int i = 0; i < WaveInEvent.DeviceCount; i++)
                 InputDeviceCombo.Items.Add(WaveInEvent.GetCapabilities(i).ProductName);
-            InputDeviceCombo.SelectedItem = audio.InputDevice ?? "Périphérique par défaut";
+            InputDeviceCombo.SelectedItem = audio.InputDevice ?? DefaultDeviceLabel;
 
             OutputDeviceCombo.Items.Clear();
-            OutputDeviceCombo.Items.Add("Périphérique par défaut");
+            OutputDeviceCombo.Items.Add(DefaultDeviceLabel);
             foreach (var name in AudioDevices.ListOutputDeviceNames())
                 OutputDeviceCombo.Items.Add(name);
-            OutputDeviceCombo.SelectedItem = audio.OutputDevice ?? "Périphérique par défaut";
+            OutputDeviceCombo.SelectedItem = audio.OutputDevice ?? DefaultDeviceLabel;
 
             MicGainSlider.Value = audio.MicGain;
             MicGateSlider.Value = audio.MicGate;
@@ -1532,7 +1534,7 @@ public partial class MainWindow : Window
     {
         if (_loadingSettings) return;
         var selected = InputDeviceCombo.SelectedItem as string;
-        _state.Audio.InputDevice = selected == "Périphérique par défaut" ? null : selected;
+        _state.Audio.InputDevice = selected == DefaultDeviceLabel ? null : selected;
         SaveAudioAndLog();
         // Redémarre le mètre de niveau léger avec le nouveau périphérique
         // (sans effet si l'écoute complète tourne déjà : elle alimente
@@ -1577,7 +1579,7 @@ public partial class MainWindow : Window
     {
         if (_loadingSettings) return;
         var selected = OutputDeviceCombo.SelectedItem as string;
-        _state.Audio.OutputDevice = selected == "Périphérique par défaut" ? null : selected;
+        _state.Audio.OutputDevice = selected == DefaultDeviceLabel ? null : selected;
         SaveAudioAndLog();
         ApplyLiveVoiceSettings();
     }
@@ -1962,8 +1964,8 @@ public partial class MainWindow : Window
     {
         var dialog = new Microsoft.Win32.OpenFileDialog
         {
-            Title = "Sélectionne le fichier Game.log",
-            Filter = "Game.log|Game.log|Tous les fichiers|*.*",
+            Title = UiLocalization.T(_state.Ai.UiLanguage, "filedialog.selectGameLog"),
+            Filter = UiLocalization.T(_state.Ai.UiLanguage, "filedialog.gameLogFilter"),
         };
         if (dialog.ShowDialog(this) != true) return;
 
@@ -1998,7 +2000,7 @@ public partial class MainWindow : Window
     {
         var dialog = new Microsoft.Win32.OpenFolderDialog
         {
-            Title = "Sélectionne le dossier logbackups",
+            Title = UiLocalization.T(_state.Ai.UiLanguage, "filedialog.selectLogBackupsFolder"),
         };
         if (dialog.ShowDialog(this) != true) return;
 
@@ -2080,6 +2082,18 @@ public partial class MainWindow : Window
         ModelPathText.Text = string.IsNullOrEmpty(_state.Audio.ModelPath)
             ? T("settings.sons.noModelSelected")
             : _state.Audio.ModelPath;
+        if (InputDeviceCombo.Items.Count > 0 && InputDeviceCombo.Items[0] is string)
+        {
+            var wasDefaultIn = InputDeviceCombo.SelectedIndex == 0;
+            InputDeviceCombo.Items[0] = DefaultDeviceLabel;
+            if (wasDefaultIn) InputDeviceCombo.SelectedIndex = 0;
+        }
+        if (OutputDeviceCombo.Items.Count > 0 && OutputDeviceCombo.Items[0] is string)
+        {
+            var wasDefaultOut = OutputDeviceCombo.SelectedIndex == 0;
+            OutputDeviceCombo.Items[0] = DefaultDeviceLabel;
+            if (wasDefaultOut) OutputDeviceCombo.SelectedIndex = 0;
+        }
         MicSectionLabelText.Text = T("settings.sons.mic.label");
         MicGainLabelText.Text = T("settings.sons.mic.gain");
         MicGateLabelText.Text = T("settings.sons.mic.gateThreshold");
@@ -2273,6 +2287,7 @@ public partial class MainWindow : Window
         OrbReactionsCheckbox.Content = T("settings.orb.reactions");
         OrbReactionsCheckbox.ToolTip = T("settings.orb.reactions.tooltip");
         OrbCaptionCheckbox.Content = T("settings.orb.caption");
+        if (OrbHumourPanel.Visibility == Visibility.Visible) RefreshGagSoundsPanel();
         UpdateOrbZonesText();
         OrbGagMinutesValueText.Text = string.Format(T("settings.orb.gagFrequency.value"), (int)Math.Round(OrbGagMinutesSlider.Value));
 
@@ -2452,7 +2467,7 @@ public partial class MainWindow : Window
             AutolaunchCheckbox.IsChecked = !enabled; // échec (ex. session non compilée) : annule visuellement
             MessageBox.Show(
                 this,
-                "Impossible d'activer le lancement automatique. Cette fonctionnalité n'est disponible que depuis la version installée.",
+                UiLocalization.T(_state.Ai.UiLanguage, "msgbox.autolaunchUnavailable"),
                 "NovaVox");
         }
     }
@@ -2465,8 +2480,7 @@ public partial class MainWindow : Window
         // silencieusement des fichiers sans filet de sécurité.
         MessageBox.Show(
             this,
-            "La réinitialisation complète n'est pas encore disponible dans cette version .NET. " +
-            "Supprime manuellement commands.json / ai_config.json / audio_config.json si besoin.",
+            UiLocalization.T(_state.Ai.UiLanguage, "msgbox.resetNotAvailable"),
             "NovaVox");
     }
 
@@ -2645,7 +2659,7 @@ public partial class MainWindow : Window
 
     private void BrowseModel_Click(object sender, RoutedEventArgs e)
     {
-        var dialog = new Microsoft.Win32.OpenFolderDialog { Title = "Sélectionne le dossier du modèle Vosk" };
+        var dialog = new Microsoft.Win32.OpenFolderDialog { Title = UiLocalization.T(_state.Ai.UiLanguage, "filedialog.selectVoskModelFolder") };
         if (dialog.ShowDialog(this) != true) return;
 
         _state.Audio.ModelPath = dialog.FolderName;
@@ -2759,8 +2773,8 @@ public partial class MainWindow : Window
     private void OpenGeminiChat_Click(object sender, RoutedEventArgs e)
     {
         GeminiWakeHintText.Text = string.IsNullOrEmpty(_state.Ai.GeminiApiKey)
-            ? "Aucune clé API Gemini configurée (voir ⚙️ Réglages > 🌟 IA Gemini)."
-            : $"Dis « {_state.Ai.GeminiName} » pour lui parler à voix haute, ou écris ta question ci-dessous.";
+            ? UiLocalization.T(_state.Ai.UiLanguage, "gemini.noApiKeyHint")
+            : string.Format(UiLocalization.T(_state.Ai.UiLanguage, "gemini.wakeHint"), _state.Ai.GeminiName);
         GeminiOverlay.Visibility = Visibility.Visible;
     }
 
@@ -3052,7 +3066,7 @@ public partial class MainWindow : Window
     private void DeleteAllSchemas_Click(object sender, RoutedEventArgs e)
     {
         if (_schemaRows.Count == 0) return;
-        if (MessageBox.Show(this, $"Supprimer les {_schemaRows.Count} schéma(s) reçu(s) ?", "NovaVox", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
+        if (MessageBox.Show(this, string.Format(UiLocalization.T(_state.Ai.UiLanguage, "msgbox.deleteAllSchemasConfirm"), _schemaRows.Count), "NovaVox", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
 
         _state.Ai.SchemasReceived.Clear();
         _state.Ai.SchemasUnseen.Clear();
@@ -3151,8 +3165,8 @@ public partial class MainWindow : Window
         if (backupsFolder is null)
         {
             var message = string.IsNullOrWhiteSpace(customBackupsPath)
-                ? "Aucune archive Game.log trouvée (dossier « logbackups » introuvable)."
-                : $"Le dossier logbackups renseigné dans Réglages > 🛰 Game.log est introuvable :\n{customBackupsPath}";
+                ? UiLocalization.T(_state.Ai.UiLanguage, "msgbox.noBackupsFolder")
+                : string.Format(UiLocalization.T(_state.Ai.UiLanguage, "msgbox.customBackupsFolderNotFound"), customBackupsPath);
             MessageBox.Show(this, message, "NovaVox");
             return;
         }
@@ -3194,7 +3208,7 @@ public partial class MainWindow : Window
 
             if (added.Count == 0)
             {
-                MessageBox.Show(this, "Aucun nouveau schéma trouvé dans les archives.", "NovaVox");
+                MessageBox.Show(this, UiLocalization.T(_state.Ai.UiLanguage, "msgbox.noNewSchemasFound"), "NovaVox");
                 return;
             }
 
@@ -3203,7 +3217,7 @@ public partial class MainWindow : Window
             RefreshSchemasEmptyState();
             RefreshSchemasSearchVisibility();
             SaveAiAndLog();
-            MessageBox.Show(this, $"{added.Count} nouveau(x) schéma(s) trouvé(s) dans les archives.", "NovaVox");
+            MessageBox.Show(this, string.Format(UiLocalization.T(_state.Ai.UiLanguage, "msgbox.newSchemasFound"), added.Count), "NovaVox");
         }
         finally
         {
@@ -3354,7 +3368,7 @@ public partial class MainWindow : Window
             || _state.Ai.GroupPlayerCounts.Count > 0 || _state.Ai.PlayTimeSeconds > 0 || _state.Ai.AuecSent > 0
             || _state.Ai.StatsScannedBackupFiles.Count > 0;
         if (!hasAnything) return;
-        if (MessageBox.Show(this, "Supprimer toutes les statistiques enregistrées (vaisseaux, destinations, joueurs groupés, temps de jeu, aUEC) ?", "NovaVox", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
+        if (MessageBox.Show(this, UiLocalization.T(_state.Ai.UiLanguage, "msgbox.deleteAllStatsConfirm"), "NovaVox", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
 
         _state.Ai.ShipTimeSeconds.Clear();
         _state.Ai.DestinationVisitCounts.Clear();
@@ -3390,8 +3404,8 @@ public partial class MainWindow : Window
         if (backupsFolder is null)
         {
             var message = string.IsNullOrWhiteSpace(customBackupsPath)
-                ? "Aucune archive Game.log trouvée (dossier « logbackups » introuvable)."
-                : $"Le dossier logbackups renseigné dans Réglages > 🛰 Game.log est introuvable :\n{customBackupsPath}";
+                ? UiLocalization.T(_state.Ai.UiLanguage, "msgbox.noBackupsFolder")
+                : string.Format(UiLocalization.T(_state.Ai.UiLanguage, "msgbox.customBackupsFolderNotFound"), customBackupsPath);
             MessageBox.Show(this, message, "NovaVox");
             return;
         }
@@ -3423,7 +3437,7 @@ public partial class MainWindow : Window
             if (!foundAnything)
             {
                 SaveAiAndLog(); // persiste quand même StatsScannedBackupFiles : inutile de rescanner les mêmes archives vides la prochaine fois
-                MessageBox.Show(this, "Aucune nouvelle statistique trouvée dans les archives.", "NovaVox");
+                MessageBox.Show(this, UiLocalization.T(_state.Ai.UiLanguage, "msgbox.noNewStatsFound"), "NovaVox");
                 return;
             }
 
@@ -3441,7 +3455,7 @@ public partial class MainWindow : Window
             RefreshGroupPlayerStats();
             RefreshPlayTimeAndAuecDisplay();
             SaveAiAndLog();
-            MessageBox.Show(this, $"Statistiques complétées depuis {scanResult.ScannedFileNames.Count} archive(s).", "NovaVox");
+            MessageBox.Show(this, string.Format(UiLocalization.T(_state.Ai.UiLanguage, "msgbox.statsCompletedFromArchives"), scanResult.ScannedFileNames.Count), "NovaVox");
         }
         finally
         {
@@ -3703,8 +3717,8 @@ public partial class MainWindow : Window
     private void RefreshGameLogStatus()
     {
         GameLogStatusText.Text = _state.Ai.GameLogEnabled
-            ? "Surveillance du Game.log active."
-            : "Surveillance désactivée (voir ⚙️ Réglages > 🛰 Game.log).";
+            ? UiLocalization.T(_state.Ai.UiLanguage, "gamelog.status.active")
+            : UiLocalization.T(_state.Ai.UiLanguage, "gamelog.status.disabled");
         // Le Game.log et le wiki Gemini n'ont de sens que pour Star Citizen :
         // plutôt que des cases décochées mais toujours visibles, masque
         // carrément leurs points d'entrée (bouton d'en-tête + onglet
@@ -4444,31 +4458,33 @@ public partial class MainWindow : Window
         }
     }
 
-    private static readonly (OrbGag Gag, string Label)[] GagTestRows =
+    private static readonly (OrbGag Gag, string LabelKey)[] GagTestRows =
     {
-        (OrbGag.Fart, "Pet"),
-        (OrbGag.Hiccup, "Hoquet"),
-        (OrbGag.Sneeze, "Éternuement"),
-        (OrbGag.Yawn, "Bâillement"),
-        (OrbGag.Snore, "Ronflement"),
-        (OrbGag.StarCitizenLine, "Réplique SC"),
+        (OrbGag.Fart, "gag.label.fart"),
+        (OrbGag.Hiccup, "gag.label.hiccup"),
+        (OrbGag.Sneeze, "gag.label.sneeze"),
+        (OrbGag.Yawn, "gag.label.yawn"),
+        (OrbGag.Snore, "gag.label.snore"),
+        (OrbGag.StarCitizenLine, "gag.label.scLine"),
     };
 
     /// <summary>Une ligne par blague : nombre de sons perso, bouton pour jouer le gag, bouton pour écouter tous ses sons.</summary>
     private void RefreshGagSoundsPanel()
     {
+        var lang = _state.Ai.UiLanguage;
         OrbGagSoundsPanel.Children.Clear();
-        foreach (var (gag, label) in GagTestRows)
+        foreach (var (gag, labelKey) in GagTestRows)
         {
+            var label = UiLocalization.T(lang, labelKey);
             var files = OrbGags.CustomSounds(NovaVoxPaths.BaseDirectory, gag);
-            var source = files.Count > 0 ? $"{files.Count} son{(files.Count > 1 ? "s" : "")} perso"
-                : gag is OrbGag.Fart or OrbGag.Snore ? "son fabriqué"
-                : gag == OrbGag.StarCitizenLine ? "voix de Nova"
-                : "voix de Nova (aucun son perso)";
+            var source = files.Count > 0 ? string.Format(UiLocalization.T(lang, files.Count > 1 ? "gag.source.customSounds.plural" : "gag.source.customSounds.single"), files.Count)
+                : gag is OrbGag.Fart or OrbGag.Snore ? UiLocalization.T(lang, "gag.source.synthesized")
+                : gag == OrbGag.StarCitizenLine ? UiLocalization.T(lang, "gag.source.novaVoice")
+                : UiLocalization.T(lang, "gag.source.novaVoiceNoCustom");
             var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 3, 0, 0) };
             row.Children.Add(new TextBlock { Text = label, Width = 100, VerticalAlignment = VerticalAlignment.Center });
             row.Children.Add(new TextBlock { Text = source, Width = 190, VerticalAlignment = VerticalAlignment.Center, Foreground = (Brush)FindResource("MutedBrush") });
-            var play = new Button { Content = "▶ Gag", Margin = new Thickness(4, 0, 0, 0), ToolTip = "Joue ce gag sur la bulle" };
+            var play = new Button { Content = UiLocalization.T(lang, "gag.playButton"), Margin = new Thickness(4, 0, 0, 0), ToolTip = UiLocalization.T(lang, "gag.playButton.tooltip") };
             play.Click += (_, _) =>
             {
                 if (_orbWindow is null || !_orbWindow.IsVisible) { AppendLog(UiLocalization.T(_state.Ai.UiLanguage, "log.orb.showOrbFirst.plural"), "info"); return; }
@@ -4477,7 +4493,7 @@ public partial class MainWindow : Window
             row.Children.Add(play);
             if (gag != OrbGag.StarCitizenLine)
             {
-                var listen = new Button { Content = "🔊 Écouter les sons", Margin = new Thickness(6, 0, 0, 0), ToolTip = "Écoute tous les sons de cette blague, l'un après l'autre" };
+                var listen = new Button { Content = UiLocalization.T(lang, "gag.listenButton"), Margin = new Thickness(6, 0, 0, 0), ToolTip = UiLocalization.T(lang, "gag.listenButton.tooltip") };
                 listen.Click += async (_, _) => await ListenGagSoundsAsync(gag, listen);
                 row.Children.Add(listen);
             }
@@ -5005,30 +5021,30 @@ public partial class MainWindow : Window
         var dialog = new Microsoft.Win32.SaveFileDialog
         {
             FileName = $"novavox_config{suffix}_{DateTime.Now:yyyyMMdd_HHmmss}.zip",
-            Filter = "Archives ZIP (*.zip)|*.zip",
+            Filter = UiLocalization.T(_state.Ai.UiLanguage, "filedialog.zipFilter"),
         };
         if (dialog.ShowDialog(this) != true) return;
 
         try
         {
             ConfigArchive.Export(NovaVoxPaths.BaseDirectory, dialog.FileName, allProfiles);
-            MessageBox.Show(this, $"Configuration exportée vers {dialog.FileName}.", "NovaVox");
+            MessageBox.Show(this, string.Format(UiLocalization.T(_state.Ai.UiLanguage, "msgbox.configExported"), dialog.FileName), "NovaVox");
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, $"Échec de l'export : {ex.Message}", "NovaVox");
+            MessageBox.Show(this, string.Format(UiLocalization.T(_state.Ai.UiLanguage, "msgbox.exportFailed"), ex.Message), "NovaVox");
         }
     }
 
     private void ImportConfig_Click(object sender, RoutedEventArgs e)
     {
-        var dialog = new Microsoft.Win32.OpenFileDialog { Filter = "Archives ZIP (*.zip)|*.zip" };
+        var dialog = new Microsoft.Win32.OpenFileDialog { Filter = UiLocalization.T(_state.Ai.UiLanguage, "filedialog.zipFilter") };
         if (dialog.ShowDialog(this) != true) return;
 
         var result = ConfigArchive.Import(NovaVoxPaths.BaseDirectory, dialog.FileName, _state.CommandStore);
         if (!result.Ok)
         {
-            MessageBox.Show(this, $"Échec de l'import : {result.Error}", "NovaVox");
+            MessageBox.Show(this, string.Format(UiLocalization.T(_state.Ai.UiLanguage, "msgbox.importFailed"), result.Error), "NovaVox");
             return;
         }
 
@@ -5059,11 +5075,11 @@ public partial class MainWindow : Window
         }
 
         var message = result.ImportedProfileCount > 0
-            ? $"Configuration importée ({result.ImportedProfileCount} profil(s))."
-            : "Configuration importée.";
+            ? string.Format(UiLocalization.T(_state.Ai.UiLanguage, "msgbox.configImported.withProfiles"), result.ImportedProfileCount)
+            : UiLocalization.T(_state.Ai.UiLanguage, "msgbox.configImported.plain");
         var settingsImported = result.Imported.Any(f => f is "ai_config.json" or "audio_config.json" or "overlay_config.json");
         if (settingsImported)
-            message += " Rouvre les Réglages (ou redémarre NovaVox) pour voir les réglages Sons/IA/Overlay importés.";
+            message += " " + UiLocalization.T(_state.Ai.UiLanguage, "msgbox.configImported.reopenSettingsHint");
         MessageBox.Show(this, message, "NovaVox");
     }
 
@@ -5090,17 +5106,17 @@ public partial class MainWindow : Window
 
     private async void CheckForUpdate_Click(object sender, RoutedEventArgs e)
     {
-        UpdateStatusText.Text = "Vérification en cours...";
+        UpdateStatusText.Text = UiLocalization.T(_state.Ai.UiLanguage, "update.checking");
         var patchNotesPath = Path.Combine(NovaVoxPaths.BaseDirectory, "patch_maj.txt");
         var result = await NovaVox.App.Update.UpdateChecker.CheckForUpdateAsync(patchNotesPath);
 
         if (!result.Available)
         {
-            UpdateStatusText.Text = "Déjà à jour, aucune mise à jour disponible.";
+            UpdateStatusText.Text = UiLocalization.T(_state.Ai.UiLanguage, "update.alreadyUpToDate");
             return;
         }
 
-        UpdateStatusText.Text = $"Nouvelle version disponible : v{result.Version}.";
+        UpdateStatusText.Text = string.Format(UiLocalization.T(_state.Ai.UiLanguage, "update.newVersionAvailable"), result.Version);
         ShowUpdateToast(result);
     }
 
