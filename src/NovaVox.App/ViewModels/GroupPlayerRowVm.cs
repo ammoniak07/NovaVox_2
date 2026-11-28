@@ -1,3 +1,5 @@
+using NovaVox.Core.Localization;
+
 namespace NovaVox.App.ViewModels;
 
 /// <summary>
@@ -9,5 +11,8 @@ public sealed class GroupPlayerRowVm
 {
     public required string PlayerName { get; init; }
     public required int JoinCount { get; init; }
-    public string FormattedCount => JoinCount == 1 ? "1 session" : $"{JoinCount} sessions";
+    public string Lang { get; set; } = UiLocalization.DefaultLanguage;
+    public string FormattedCount => JoinCount == 1
+        ? UiLocalization.T(Lang, "stats.sessions.one")
+        : string.Format(UiLocalization.T(Lang, "stats.sessions.many"), JoinCount);
 }

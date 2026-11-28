@@ -1717,11 +1717,11 @@
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="📊 STATISTIQUES" FontSize="18" FontWeight="Bold" VerticalAlignment="Center" />
+                        <TextBlock x:Name="StatsTitleText" Grid.Column="0" Text="📊 STATISTIQUES" FontSize="18" FontWeight="Bold" VerticalAlignment="Center" />
                         <Button Grid.Column="1" Content="✕" Width="28" Height="28" Padding="0" FontSize="13" Click="CloseStats_Click" />
                     </Grid>
 
-                    <TextBlock Grid.Row="1"
+                    <TextBlock x:Name="StatsIntroText" Grid.Row="1"
                                Text="Temps de jeu, aUEC envoyés, destinations les plus visitées, joueurs les plus groupés et temps passé dans chaque vaisseau, suivis automatiquement en direct depuis le Game.log. « Charger les archives » relit les anciens Game.log conservés par le jeu pour compléter les statistiques avec des sessions jamais suivies en direct (ex. avant la première utilisation de NovaVox)."
                                Foreground="{DynamicResource MutedBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,10" />
 
@@ -1738,14 +1738,14 @@
                         <Border Grid.Column="0" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="10" Margin="0,0,6,0"
                                 Background="{DynamicResource PanelAltBrush}">
                             <StackPanel>
-                                <TextBlock Text="⏱ Temps de jeu total" FontSize="11" Foreground="{DynamicResource MutedBrush}" />
+                                <TextBlock x:Name="StatsPlayTimeLabelText" Text="⏱ Temps de jeu total" FontSize="11" Foreground="{DynamicResource MutedBrush}" />
                                 <TextBlock x:Name="StatsPlayTimeText" Text="0 s" FontWeight="Bold" FontSize="15" Foreground="{DynamicResource AccentBrush}" Margin="0,2,0,0" />
                             </StackPanel>
                         </Border>
                         <Border Grid.Column="1" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="10" Margin="6,0,0,0"
                                 Background="{DynamicResource PanelAltBrush}">
                             <StackPanel>
-                                <TextBlock Text="💸 aUEC envoyés" FontSize="11" Foreground="{DynamicResource MutedBrush}" />
+                                <TextBlock x:Name="StatsAuecLabelText" Text="💸 aUEC envoyés" FontSize="11" Foreground="{DynamicResource MutedBrush}" />
                                 <TextBlock x:Name="StatsAuecSentText" Text="0 aUEC" FontWeight="Bold" FontSize="15" Foreground="{DynamicResource AccentBrush}" Margin="0,2,0,0" />
                             </StackPanel>
                         </Border>
@@ -1755,7 +1755,7 @@
                         <Button x:Name="ScanStatsBackupsButton" Content="🔍 Charger les archives" Margin="0,0,0,6"
                                 ToolTip="Relit tous les anciens Game.log (logbackups) pour compléter les statistiques avec des sessions passées"
                                 Click="ScanStatsBackups_Click" />
-                        <Button Content="🗑 Tout supprimer" Margin="12,0,0,6"
+                        <Button x:Name="DeleteAllStatsButton" Content="🗑 Tout supprimer" Margin="12,0,0,6"
                                 ToolTip="Supprime toutes les statistiques enregistrées"
                                 Click="DeleteAllStats_Click" />
                     </WrapPanel>
@@ -1774,7 +1774,7 @@
                          (vaisseaux/destinations/joueurs pouvaient chacun devenir longs) — même
                          TabControl/TabItem nu (pas de style dédié) que Réglages ci-dessus. -->
                     <TabControl x:Name="StatsTabControl" Grid.Row="5" Background="Transparent">
-                        <TabItem Header="🚀 Vaisseaux">
+                        <TabItem x:Name="StatsShipsTab" Header="🚀 Vaisseaux">
                             <ScrollViewer VerticalScrollBarVisibility="Auto">
                                 <StackPanel Margin="0,10,0,0">
                                     <TextBlock x:Name="StatsEmptyText" Text="Aucune statistique de vaisseau pour l'instant." Foreground="{DynamicResource MutedBrush}"
@@ -1801,7 +1801,7 @@
                             </ScrollViewer>
                         </TabItem>
 
-                        <TabItem Header="🛰 Destinations">
+                        <TabItem x:Name="StatsDestinationsTab" Header="🛰 Destinations">
                             <ScrollViewer VerticalScrollBarVisibility="Auto">
                                 <StackPanel Margin="0,10,0,0">
                                     <TextBlock x:Name="DestinationsEmptyText" Text="Aucune destination pour l'instant." Foreground="{DynamicResource MutedBrush}"
@@ -1831,7 +1831,7 @@
                         <!-- Nombre de sessions de jeu passées dans le même groupe (voir
                              GameLogAnnouncer.TryExtractGroupMember) : une fois par joueur et par
                              session, quelles que soient les reconnexions. -->
-                        <TabItem Header="👥 Joueurs">
+                        <TabItem x:Name="StatsPlayersTab" Header="👥 Joueurs">
                             <ScrollViewer VerticalScrollBarVisibility="Auto">
                                 <StackPanel Margin="0,10,0,0">
                                     <TextBlock x:Name="GroupPlayersEmptyText" Text="Aucun groupement pour l'instant." Foreground="{DynamicResource MutedBrush}"

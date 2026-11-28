@@ -2334,6 +2334,27 @@ public partial class MainWindow : Window
         foreach (var row in _schemaRows) row.Lang = lang;
         SchemaCategoryCombo.ItemsSource = SchemaCategories.All.Prepend(AllSchemaCategoriesLabel).ToList();
         SchemaCategoryCombo.SelectedIndex = 0;
+
+        // Recouvrement 📊 Statistiques.
+        StatsTitleText.Text = T("stats.title");
+        StatsIntroText.Text = T("stats.intro");
+        StatsPlayTimeLabelText.Text = T("stats.playTimeLabel");
+        StatsAuecLabelText.Text = T("stats.auecLabel");
+        ScanStatsBackupsButton.Content = T("stats.loadBackups");
+        ScanStatsBackupsButton.ToolTip = T("stats.loadBackups.tooltip");
+        DeleteAllStatsButton.Content = T("stats.deleteAll");
+        DeleteAllStatsButton.ToolTip = T("stats.deleteAll.tooltip");
+        StatsScanProgressText.Text = T("schemas.scanInProgress");
+        StatsShipsTab.Header = T("topbar.ships");
+        StatsEmptyText.Text = T("stats.ships.empty");
+        StatsDestinationsTab.Header = T("stats.destinationsTab");
+        DestinationsEmptyText.Text = T("stats.destinations.empty");
+        StatsPlayersTab.Header = T("stats.playersTab");
+        GroupPlayersEmptyText.Text = T("stats.players.empty");
+        foreach (var row in _shipTimeRows) row.Lang = lang;
+        foreach (var row in _destinationVisitRows) row.Lang = lang;
+        foreach (var row in _groupPlayerRows) row.Lang = lang;
+        RefreshPlayTimeAndAuecDisplay();
     }
 
     /// <summary>
@@ -3182,7 +3203,7 @@ public partial class MainWindow : Window
     {
         _shipTimeRows.Clear();
         foreach (var (ship, seconds) in _state.Ai.ShipTimeSeconds.OrderByDescending(kv => kv.Value))
-            _shipTimeRows.Add(new ShipTimeRowVm { ShipName = ship, TotalSeconds = seconds });
+            _shipTimeRows.Add(new ShipTimeRowVm { ShipName = ship, TotalSeconds = seconds, Lang = _state.Ai.UiLanguage });
         StatsEmptyText.Visibility = _shipTimeRows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
@@ -3190,7 +3211,7 @@ public partial class MainWindow : Window
     {
         _destinationVisitRows.Clear();
         foreach (var (destination, count) in _state.Ai.DestinationVisitCounts.OrderByDescending(kv => kv.Value))
-            _destinationVisitRows.Add(new DestinationVisitRowVm { DestinationName = destination, VisitCount = count });
+            _destinationVisitRows.Add(new DestinationVisitRowVm { DestinationName = destination, VisitCount = count, Lang = _state.Ai.UiLanguage });
         DestinationsEmptyText.Visibility = _destinationVisitRows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
@@ -3198,13 +3219,13 @@ public partial class MainWindow : Window
     {
         _groupPlayerRows.Clear();
         foreach (var (player, count) in _state.Ai.GroupPlayerCounts.OrderByDescending(kv => kv.Value))
-            _groupPlayerRows.Add(new GroupPlayerRowVm { PlayerName = player, JoinCount = count });
+            _groupPlayerRows.Add(new GroupPlayerRowVm { PlayerName = player, JoinCount = count, Lang = _state.Ai.UiLanguage });
         GroupPlayersEmptyText.Visibility = _groupPlayerRows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void RefreshPlayTimeAndAuecDisplay()
     {
-        StatsPlayTimeText.Text = ShipTimeRowVm.FormatDuration(_state.Ai.PlayTimeSeconds);
+        StatsPlayTimeText.Text = ShipTimeRowVm.FormatDuration(_state.Ai.PlayTimeSeconds, _state.Ai.UiLanguage);
         StatsAuecSentText.Text = $"{_state.Ai.AuecSent.ToString("#,##0", System.Globalization.CultureInfo.GetCultureInfo("fr-FR"))} aUEC";
     }
 

@@ -32,6 +32,13 @@ internal static class UiLocalizationViewModels
                 ["shipsheet.point.deleteLabel"] = "Supprimer",
                 ["schemas.row.deleteLabel"] = "Supprimer",
                 ["schemas.row.newTooltip"] = "Nouveau schéma — clique pour le marquer comme vu",
+                ["stats.duration.hoursMinutes"] = "{0} h {1:D2} min",
+                ["stats.duration.minutesSeconds"] = "{0} min {1:D2} s",
+                ["stats.duration.seconds"] = "{0} s",
+                ["stats.visits.one"] = "1 visite",
+                ["stats.visits.many"] = "{0} visites",
+                ["stats.sessions.one"] = "1 session",
+                ["stats.sessions.many"] = "{0} sessions",
             },
             ["en"] = new Dictionary<string, string>
             {
@@ -59,6 +66,13 @@ internal static class UiLocalizationViewModels
                 ["shipsheet.point.deleteLabel"] = "Delete",
                 ["schemas.row.deleteLabel"] = "Delete",
                 ["schemas.row.newTooltip"] = "New schematic — click to mark it as seen",
+                ["stats.duration.hoursMinutes"] = "{0} h {1:D2} min",
+                ["stats.duration.minutesSeconds"] = "{0} min {1:D2} s",
+                ["stats.duration.seconds"] = "{0} s",
+                ["stats.visits.one"] = "1 visit",
+                ["stats.visits.many"] = "{0} visits",
+                ["stats.sessions.one"] = "1 session",
+                ["stats.sessions.many"] = "{0} sessions",
             },
             ["nl"] = new Dictionary<string, string>
             {
@@ -86,6 +100,13 @@ internal static class UiLocalizationViewModels
                 ["shipsheet.point.deleteLabel"] = "Verwijderen",
                 ["schemas.row.deleteLabel"] = "Verwijderen",
                 ["schemas.row.newTooltip"] = "Nieuw schema — klik om het als gezien te markeren",
+                ["stats.duration.hoursMinutes"] = "{0} u {1:D2} min",
+                ["stats.duration.minutesSeconds"] = "{0} min {1:D2} s",
+                ["stats.duration.seconds"] = "{0} s",
+                ["stats.visits.one"] = "1 bezoek",
+                ["stats.visits.many"] = "{0} bezoeken",
+                ["stats.sessions.one"] = "1 sessie",
+                ["stats.sessions.many"] = "{0} sessies",
             },
             ["es"] = new Dictionary<string, string>
             {
@@ -113,6 +134,13 @@ internal static class UiLocalizationViewModels
                 ["shipsheet.point.deleteLabel"] = "Eliminar",
                 ["schemas.row.deleteLabel"] = "Eliminar",
                 ["schemas.row.newTooltip"] = "Esquema nuevo — haz clic para marcarlo como visto",
+                ["stats.duration.hoursMinutes"] = "{0} h {1:D2} min",
+                ["stats.duration.minutesSeconds"] = "{0} min {1:D2} s",
+                ["stats.duration.seconds"] = "{0} s",
+                ["stats.visits.one"] = "1 visita",
+                ["stats.visits.many"] = "{0} visitas",
+                ["stats.sessions.one"] = "1 sesión",
+                ["stats.sessions.many"] = "{0} sesiones",
             },
             ["it"] = new Dictionary<string, string>
             {
@@ -140,6 +168,13 @@ internal static class UiLocalizationViewModels
                 ["shipsheet.point.deleteLabel"] = "Elimina",
                 ["schemas.row.deleteLabel"] = "Elimina",
                 ["schemas.row.newTooltip"] = "Nuovo schema — clicca per contrassegnarlo come visto",
+                ["stats.duration.hoursMinutes"] = "{0} h {1:D2} min",
+                ["stats.duration.minutesSeconds"] = "{0} min {1:D2} s",
+                ["stats.duration.seconds"] = "{0} s",
+                ["stats.visits.one"] = "1 visita",
+                ["stats.visits.many"] = "{0} visite",
+                ["stats.sessions.one"] = "1 sessione",
+                ["stats.sessions.many"] = "{0} sessioni",
             },
             ["de"] = new Dictionary<string, string>
             {
@@ -167,6 +202,13 @@ internal static class UiLocalizationViewModels
                 ["shipsheet.point.deleteLabel"] = "Löschen",
                 ["schemas.row.deleteLabel"] = "Löschen",
                 ["schemas.row.newTooltip"] = "Neuer Bauplan — klicken, um ihn als gesehen zu markieren",
+                ["stats.duration.hoursMinutes"] = "{0} Std {1:D2} Min",
+                ["stats.duration.minutesSeconds"] = "{0} Min {1:D2} s",
+                ["stats.duration.seconds"] = "{0} s",
+                ["stats.visits.one"] = "1 Besuch",
+                ["stats.visits.many"] = "{0} Besuche",
+                ["stats.sessions.one"] = "1 Sitzung",
+                ["stats.sessions.many"] = "{0} Sitzungen",
             },
         };
 }

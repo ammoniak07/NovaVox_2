@@ -1,3 +1,5 @@
+using NovaVox.Core.Localization;
+
 namespace NovaVox.App.ViewModels;
 
 /// <summary>
@@ -9,5 +11,8 @@ public sealed class DestinationVisitRowVm
 {
     public required string DestinationName { get; init; }
     public required int VisitCount { get; init; }
-    public string FormattedCount => VisitCount == 1 ? "1 visite" : $"{VisitCount} visites";
+    public string Lang { get; set; } = UiLocalization.DefaultLanguage;
+    public string FormattedCount => VisitCount == 1
+        ? UiLocalization.T(Lang, "stats.visits.one")
+        : string.Format(UiLocalization.T(Lang, "stats.visits.many"), VisitCount);
 }

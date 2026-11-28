@@ -1,3 +1,5 @@
+using NovaVox.Core.Localization;
+
 namespace NovaVox.App.ViewModels;
 
 /// <summary>
@@ -9,14 +11,15 @@ public sealed class ShipTimeRowVm
 {
     public required string ShipName { get; init; }
     public required double TotalSeconds { get; init; }
-    public string FormattedDuration => FormatDuration(TotalSeconds);
+    public string Lang { get; set; } = UiLocalization.DefaultLanguage;
+    public string FormattedDuration => FormatDuration(TotalSeconds, Lang);
 
     /// <summary>Partagé avec l'affichage du temps de jeu total (voir MainWindow.RefreshPlayTimeAndAuecDisplay).</summary>
-    public static string FormatDuration(double totalSeconds)
+    public static string FormatDuration(double totalSeconds, string? lang = null)
     {
         var span = TimeSpan.FromSeconds(Math.Max(0, totalSeconds));
-        if (span.TotalHours >= 1) return $"{(int)span.TotalHours} h {span.Minutes:D2} min";
-        if (span.TotalMinutes >= 1) return $"{span.Minutes} min {span.Seconds:D2} s";
-        return $"{span.Seconds} s";
+        if (span.TotalHours >= 1) return string.Format(UiLocalization.T(lang, "stats.duration.hoursMinutes"), (int)span.TotalHours, span.Minutes);
+        if (span.TotalMinutes >= 1) return string.Format(UiLocalization.T(lang, "stats.duration.minutesSeconds"), span.Minutes, span.Seconds);
+        return string.Format(UiLocalization.T(lang, "stats.duration.seconds"), span.Seconds);
     }
 }
