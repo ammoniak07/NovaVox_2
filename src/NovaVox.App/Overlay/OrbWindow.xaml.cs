@@ -7,6 +7,7 @@ using System.Windows.Media;
 using System.Windows.Shapes;
 using NovaVox.App.Speech;
 using NovaVox.Core.Config;
+using NovaVox.Core.Localization;
 
 namespace NovaVox.App.Overlay;
 
@@ -32,6 +33,7 @@ public partial class OrbWindow : Window
 
     private IntPtr _hwnd;
     private OrbConfig _config = new();
+    private string _lang = UiLocalization.DefaultLanguage;
     private bool _moveMode;
     private bool _rendering;
     private double _lastFrameSeconds;
@@ -161,6 +163,13 @@ public partial class OrbWindow : Window
         UpdateCaption();
     }
 
+    /// <summary>Langue de l'interface, pour "Glisser pour déplacer"/"Je réfléchis…" — appelé par MainWindow à chaque changement de langue (ApplyUiTranslations).</summary>
+    public void SetLanguage(string? lang)
+    {
+        _lang = lang ?? UiLocalization.DefaultLanguage;
+        UpdateCaption();
+    }
+
     /// <summary>Écoute lancée ou non : la bulle est grise au repos tant que l'écoute est arrêtée.</summary>
     public void SetListeningActive(bool active) => _listeningActive = active;
 
@@ -218,11 +227,11 @@ public partial class OrbWindow : Window
     {
         if (_moveMode)
         {
-            CaptionText.Text = "Glisser pour déplacer";
+            CaptionText.Text = UiLocalization.T(_lang, "orb.caption.dragToMove");
             CaptionText.Visibility = Visibility.Visible;
             return;
         }
-        CaptionText.Text = "Je réfléchis…";
+        CaptionText.Text = UiLocalization.T(_lang, "orb.caption.thinking");
         CaptionText.Visibility = _thinking && !_speaking && _config.ShowCaption ? Visibility.Visible : Visibility.Collapsed;
     }
 

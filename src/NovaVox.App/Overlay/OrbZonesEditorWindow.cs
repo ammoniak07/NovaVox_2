@@ -4,6 +4,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using NovaVox.Core.Config;
+using NovaVox.Core.Localization;
 
 namespace NovaVox.App.Overlay;
 
@@ -40,10 +41,13 @@ public sealed class OrbZonesEditorWindow : Window
     /// <summary>Zones validées (fractions de l'écran), null si annulé.</summary>
     public List<OrbZone>? Result { get; private set; }
 
-    public OrbZonesEditorWindow(Rect screen, IEnumerable<OrbZone> zones, Rect? orbPreview, IEnumerable<Rect>? automaticZones = null)
+    private readonly string _lang;
+
+    public OrbZonesEditorWindow(Rect screen, IEnumerable<OrbZone> zones, Rect? orbPreview, IEnumerable<Rect>? automaticZones = null, string? lang = null)
     {
         _screen = screen;
-        Title = "Zones interdites de la bulle";
+        _lang = lang ?? UiLocalization.DefaultLanguage;
+        Title = UiLocalization.T(_lang, "orbzones.title");
         WindowStyle = WindowStyle.None;
         AllowsTransparency = true;
         Background = Brushes.Transparent;
@@ -86,7 +90,7 @@ public sealed class OrbZonesEditorWindow : Window
                 BorderBrush = Brushes.LightSteelBlue,
                 BorderThickness = new Thickness(2),
                 IsHitTestVisible = false,
-                Child = new TextBlock { Text = "Overlay (évité automatiquement)", Foreground = Brushes.White, FontSize = 12, Margin = new Thickness(6, 4, 6, 4), TextWrapping = TextWrapping.Wrap },
+                Child = new TextBlock { Text = UiLocalization.T(_lang, "orbzones.autoAvoided"), Foreground = Brushes.White, FontSize = 12, Margin = new Thickness(6, 4, 6, 4), TextWrapping = TextWrapping.Wrap },
             };
             Canvas.SetLeft(auto, area.Left - screen.Left);
             Canvas.SetTop(auto, area.Top - screen.Top);
@@ -118,19 +122,19 @@ public sealed class OrbZonesEditorWindow : Window
         var panel = new StackPanel { Orientation = Orientation.Vertical };
         panel.Children.Add(new TextBlock
         {
-            Text = "Dessine les cadres où la bulle ne doit jamais aller (cliquer-glisser dans le vide).\nGlisser un cadre : le déplacer.  Glisser un bord ou un coin : changer sa taille.  ✖ ou clic droit sur un cadre : le supprimer.  Entrée : valider.  Échap : annuler.",
+            Text = UiLocalization.T(_lang, "orbzones.instructions"),
             Foreground = Brushes.White,
             FontSize = 14,
             TextAlignment = TextAlignment.Center,
             Margin = new Thickness(0, 0, 0, 8),
         });
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
-        buttons.Children.Add(MakeButton("✔ Valider", (_, _) => Validate()));
-        buttons.Children.Add(MakeButton("🗑 Tout effacer", (_, _) =>
+        buttons.Children.Add(MakeButton(UiLocalization.T(_lang, "orbzones.validate"), (_, _) => Validate()));
+        buttons.Children.Add(MakeButton(UiLocalization.T(_lang, "orbzones.clearAll"), (_, _) =>
         {
             foreach (var z in _zones.ToList()) RemoveZone(z);
         }));
-        buttons.Children.Add(MakeButton("✖ Annuler", (_, _) => Close()));
+        buttons.Children.Add(MakeButton(UiLocalization.T(_lang, "orbzones.cancel"), (_, _) => Close()));
         panel.Children.Add(buttons);
 
         var border = new Border
@@ -182,7 +186,7 @@ public sealed class OrbZonesEditorWindow : Window
             Background = new SolidColorBrush(Color.FromArgb(0xe0, 0xb0, 0x20, 0x30)),
             BorderBrush = Brushes.White,
             Cursor = Cursors.Hand,
-            ToolTip = "Supprimer ce cadre",
+            ToolTip = UiLocalization.T(_lang, "orbzones.deleteFrame"),
         };
         delete.Click += (_, _) => RemoveZone(shape);
         Panel.SetZIndex(delete, 5);

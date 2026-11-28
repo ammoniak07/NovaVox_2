@@ -368,7 +368,7 @@
                                  LostFocus="RowColorPickerHexBox_LostFocus" />
                     </StackPanel>
                     <controls:HsvColorPicker x:Name="RowColorPicker" Margin="0,10,0,0" ColorChanged="RowColorPicker_ColorChanged" />
-                    <Button Content="Rétablir la couleur par défaut" Margin="0,10,0,0" Click="RowColorPickerReset_Click" />
+                    <Button x:Name="RowColorPickerResetButton" Content="Rétablir la couleur par défaut" Margin="0,10,0,0" Click="RowColorPickerReset_Click" />
                 </StackPanel>
             </Border>
         </Popup>

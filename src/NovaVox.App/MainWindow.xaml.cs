@@ -2353,6 +2353,8 @@ public partial class MainWindow : Window
         foreach (var row in _schemaRows) row.Lang = lang;
         SchemaCategoryCombo.ItemsSource = SchemaCategories.All.Prepend(AllSchemaCategoriesLabel).ToList();
         SchemaCategoryCombo.SelectedIndex = 0;
+        _orbWindow?.SetLanguage(lang);
+        _overlayWindow?.SetLanguage(lang);
 
         // Recouvrement 📊 Statistiques.
         StatsTitleText.Text = T("stats.title");
@@ -4058,6 +4060,7 @@ public partial class MainWindow : Window
     private void InitializeOverlay()
     {
         _overlayWindow = new OverlayWindow(_state.OverlayConfigStore);
+        _overlayWindow.SetLanguage(_state.Ai.UiLanguage);
         _overlayWindow.LoadFromConfig();
         // État initial explicite : au lancement, l'écoute n'a pas encore été
         // démarrée (VoiceOrchestrator ne préviendra qu'au premier Start/Stop),
@@ -4247,6 +4250,7 @@ public partial class MainWindow : Window
     {
         _orbWindow = new OrbWindow();
         _orbWindow.ApplyConfig(_state.Orb);
+        _orbWindow.SetLanguage(_state.Ai.UiLanguage);
         _orbWindow.SetListeningActive(false); // écoute pas encore lancée au démarrage
         // La bulle baladeuse évite toujours le premier overlay quand il est affiché.
         _orbWindow.ExtraForbiddenAreas = () => _overlayWindow is { IsVisible: true } overlay
@@ -4624,7 +4628,7 @@ public partial class MainWindow : Window
     {
         if (_orbWindow is null) return;
         var editor = new OrbZonesEditorWindow(_orbWindow.CurrentScreen(), _state.Orb.ForbiddenZones, _orbWindow.HomeOrbRect(),
-            _orbWindow.ExtraForbiddenAreas?.Invoke() ?? Array.Empty<Rect>());
+            _orbWindow.ExtraForbiddenAreas?.Invoke() ?? Array.Empty<Rect>(), _state.Ai.UiLanguage);
         editor.ShowDialog();
         if (editor.Result is null) return;
         _state.Orb.ForbiddenZones = editor.Result;

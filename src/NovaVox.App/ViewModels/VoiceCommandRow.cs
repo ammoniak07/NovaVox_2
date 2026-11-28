@@ -56,6 +56,8 @@ public sealed class VoiceCommandRow : INotifyPropertyChanged
             Raise(nameof(ExtraStepDelaySeparator));
             Raise(nameof(SpeakJoystickLabel));
             Raise(nameof(SpeakJoystickTooltip));
+            Raise(nameof(SynonymsCountLabel));
+            Raise(nameof(ExtraStepsCountLabel));
         }
     }
 
@@ -163,14 +165,14 @@ public sealed class VoiceCommandRow : INotifyPropertyChanged
     public bool SynonymsExpanded { get => _synonymsExpanded; set { _synonymsExpanded = value; Raise(); Raise(nameof(SynonymsCountLabel)); } }
 
     public bool HasSynonyms => Synonyms.Count > 0;
-    public string SynonymsCountLabel => $"{(SynonymsExpanded ? "▾" : "▸")} {Synonyms.Count} syn";
+    public string SynonymsCountLabel => $"{(SynonymsExpanded ? "▾" : "▸")} {string.Format(UiLocalization.T(Lang, "commands.row.synonymsCount"), Synonyms.Count)}";
 
     private bool _extraStepsExpanded;
     /// <summary>État d'affichage (repliée/dépliée) de la liste d'étapes supplémentaires — jamais persisté, purement pour l'UI (même principe que SynonymsExpanded).</summary>
     public bool ExtraStepsExpanded { get => _extraStepsExpanded; set { _extraStepsExpanded = value; Raise(); Raise(nameof(ExtraStepsCountLabel)); } }
 
     public bool HasExtraSteps => ExtraSteps.Count > 0;
-    public string ExtraStepsCountLabel => $"{(ExtraStepsExpanded ? "▾" : "▸")} {ExtraSteps.Count} étape(s)";
+    public string ExtraStepsCountLabel => $"{(ExtraStepsExpanded ? "▾" : "▸")} {string.Format(UiLocalization.T(Lang, "commands.row.extraStepsCount"), ExtraSteps.Count)}";
 
     private bool _isDropTargetTop;
     /// <summary>État d'affichage (survol pendant un glisser) — jamais persisté, purement pour l'UI.</summary>

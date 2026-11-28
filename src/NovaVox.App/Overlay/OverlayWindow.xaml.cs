@@ -9,6 +9,7 @@ using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using NovaVox.Core;
 using NovaVox.Core.Config;
+using NovaVox.Core.Localization;
 
 namespace NovaVox.App.Overlay;
 
@@ -674,18 +675,37 @@ public partial class OverlayWindow : Window
 
     private bool _micActive = true;
     private bool _listeningActive = true;
+    private bool _armisticeActive;
+    private string? _lastShipSheetName;
+    private string _lang = UiLocalization.DefaultLanguage;
+
+    /// <summary>Langue de l'interface, pour les libellés de lignes et les valeurs figées (En cours/Arrêtée, Actif/Coupé, Oui/Non, aucun vaisseau sélectionné) — appelé par MainWindow à chaque changement de langue (ApplyUiTranslations).</summary>
+    public void SetLanguage(string? lang)
+    {
+        _lang = lang ?? UiLocalization.DefaultLanguage;
+        ListeningLabel.Text = UiLocalization.T(_lang, "ingameoverlay.listeningLabel");
+        MicLabel.Text = UiLocalization.T(_lang, "ingameoverlay.micLabel");
+        ZoneLabel.Text = UiLocalization.T(_lang, "ingameoverlay.zoneLabel");
+        ArmisticeLabel.Text = UiLocalization.T(_lang, "ingameoverlay.armisticeLabel");
+        JuridictionLabel.Text = UiLocalization.T(_lang, "ingameoverlay.juridictionLabel");
+        ListeningValue.Text = UiLocalization.T(_lang, _listeningActive ? "ingameoverlay.listening.active" : "ingameoverlay.listening.stopped");
+        MicValue.Text = UiLocalization.T(_lang, _micActive ? "ingameoverlay.mic.active" : "ingameoverlay.mic.off");
+        ArmisticeValue.Text = UiLocalization.T(_lang, _armisticeActive ? "ingameoverlay.yes" : "ingameoverlay.no");
+        if (string.IsNullOrEmpty(_lastShipSheetName)) ShipSheetTitle.Text = UiLocalization.T(_lang, "ingameoverlay.noShipSelected");
+        RowColorPickerResetButton.Content = UiLocalization.T(_lang, "ingameoverlay.resetColorButton");
+    }
 
     public void SetListening(bool active)
     {
         _listeningActive = active;
-        ListeningValue.Text = active ? "En cours" : "Arrêtée";
+        ListeningValue.Text = UiLocalization.T(_lang, active ? "ingameoverlay.listening.active" : "ingameoverlay.listening.stopped");
         RefreshBorderColor();
     }
 
     public void SetMicActive(bool active)
     {
         _micActive = active;
-        MicValue.Text = active ? "Actif" : "Coupé";
+        MicValue.Text = UiLocalization.T(_lang, active ? "ingameoverlay.mic.active" : "ingameoverlay.mic.off");
         RefreshBorderColor();
     }
 
@@ -702,8 +722,9 @@ public partial class OverlayWindow : Window
     /// </summary>
     public void SetArmistice(bool active)
     {
+        _armisticeActive = active;
         ArmisticeIcon.Text = active ? "🚫" : "⚔";
-        ArmisticeValue.Text = active ? "Oui" : "Non";
+        ArmisticeValue.Text = UiLocalization.T(_lang, active ? "ingameoverlay.yes" : "ingameoverlay.no");
     }
     public void SetLastCommand(string? text) => LastCmdValue.Text = string.IsNullOrEmpty(text) ? "—" : text;
 
@@ -716,7 +737,8 @@ public partial class OverlayWindow : Window
     /// </summary>
     public void SetShipSheet(string? shipName, IReadOnlyList<ShipSheetPoint> points)
     {
-        ShipSheetTitle.Text = string.IsNullOrEmpty(shipName) ? "Aucun vaisseau sélectionné" : shipName;
+        _lastShipSheetName = shipName;
+        ShipSheetTitle.Text = string.IsNullOrEmpty(shipName) ? UiLocalization.T(_lang, "ingameoverlay.noShipSelected") : shipName;
         ShipSheetPointsList.ItemsSource = points;
     }
 

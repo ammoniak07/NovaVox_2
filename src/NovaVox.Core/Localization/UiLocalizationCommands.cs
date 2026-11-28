@@ -44,6 +44,8 @@ internal static class UiLocalizationCommands
                 ["commands.row.speakJoystick.tooltip.foundInGame"] = "Trouvé automatiquement dans les assignations de Star Citizen : {0}.",
                 ["commands.row.defaultPhrase"] = "nouvelle commande",
                 ["commands.row.defaultGroupTitle"] = "Nouveau groupe",
+                ["commands.row.synonymsCount"] = "{0} syn",
+                ["commands.row.extraStepsCount"] = "{0} étape(s)",
             },
             ["en"] = new Dictionary<string, string>
             {
@@ -83,6 +85,8 @@ internal static class UiLocalizationCommands
                 ["commands.row.speakJoystick.tooltip.foundInGame"] = "Found automatically in Star Citizen's bindings: {0}.",
                 ["commands.row.defaultPhrase"] = "new command",
                 ["commands.row.defaultGroupTitle"] = "New group",
+                ["commands.row.synonymsCount"] = "{0} syn",
+                ["commands.row.extraStepsCount"] = "{0} step(s)",
             },
             ["nl"] = new Dictionary<string, string>
             {
@@ -122,6 +126,8 @@ internal static class UiLocalizationCommands
                 ["commands.row.speakJoystick.tooltip.foundInGame"] = "Automatisch gevonden in de toewijzingen van Star Citizen: {0}.",
                 ["commands.row.defaultPhrase"] = "nieuwe opdracht",
                 ["commands.row.defaultGroupTitle"] = "Nieuwe groep",
+                ["commands.row.synonymsCount"] = "{0} syn",
+                ["commands.row.extraStepsCount"] = "{0} stap(pen)",
             },
             ["es"] = new Dictionary<string, string>
             {
@@ -161,6 +167,8 @@ internal static class UiLocalizationCommands
                 ["commands.row.speakJoystick.tooltip.foundInGame"] = "Encontrado automáticamente en las asignaciones de Star Citizen: {0}.",
                 ["commands.row.defaultPhrase"] = "nuevo comando",
                 ["commands.row.defaultGroupTitle"] = "Nuevo grupo",
+                ["commands.row.synonymsCount"] = "{0} sin",
+                ["commands.row.extraStepsCount"] = "{0} paso(s)",
             },
             ["it"] = new Dictionary<string, string>
             {
@@ -200,6 +208,8 @@ internal static class UiLocalizationCommands
                 ["commands.row.speakJoystick.tooltip.foundInGame"] = "Trovato automaticamente nelle assegnazioni di Star Citizen: {0}.",
                 ["commands.row.defaultPhrase"] = "nuovo comando",
                 ["commands.row.defaultGroupTitle"] = "Nuovo gruppo",
+                ["commands.row.synonymsCount"] = "{0} sin",
+                ["commands.row.extraStepsCount"] = "{0} passo(i)",
             },
             ["de"] = new Dictionary<string, string>
             {
@@ -239,6 +249,8 @@ internal static class UiLocalizationCommands
                 ["commands.row.speakJoystick.tooltip.foundInGame"] = "Automatisch in den Star-Citizen-Zuweisungen gefunden: {0}.",
                 ["commands.row.defaultPhrase"] = "neuer Befehl",
                 ["commands.row.defaultGroupTitle"] = "Neue Gruppe",
+                ["commands.row.synonymsCount"] = "{0} Syn",
+                ["commands.row.extraStepsCount"] = "{0} Schritt(e)",
             },
         };
 }
