@@ -43,8 +43,84 @@ public sealed class GeminiClient
     })
     { Timeout = TimeSpan.FromSeconds(65) };
 
+    /// <summary>
+    /// Langue utilisée pour traduire les messages de ConnectPreferIPv4Async
+    /// (callback statique, partagé par tout le HttpClient statique, donc sans
+    /// accès direct à Config.UiLanguage) — mise à jour juste avant chaque appel
+    /// réseau par BuildReplyAsync/BuildWikiReferenceBlockAsync. Un seul assistant
+    /// Gemini tournant à la fois dans l'appli, donc pas de conflit en pratique.
+    /// </summary>
+    private static volatile string _lastConnectLang = UiLocalization.DefaultLanguage;
+
+    private static readonly IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> ConnectSentences = new Dictionary<string, IReadOnlyDictionary<string, string>>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["fr"] = new Dictionary<string, string>
+        {
+            ["noAttempt"] = "aucune tentative",
+            ["dnsFailed"] = "résolution DNS de {0} impossible ({1})",
+            ["connectOk"] = "{0} {1} OK en {2} ms",
+            ["connectFailed"] = "{0} {1} échec ({2})",
+            ["noResponseIn5s"] = "pas de réponse en 5 s",
+            ["noAddressFor"] = "aucune adresse pour {0}",
+            ["totalMsSuffix"] = " (total {0} ms)",
+        },
+        ["en"] = new Dictionary<string, string>
+        {
+            ["noAttempt"] = "no attempt",
+            ["dnsFailed"] = "DNS resolution of {0} failed ({1})",
+            ["connectOk"] = "{0} {1} OK in {2} ms",
+            ["connectFailed"] = "{0} {1} failed ({2})",
+            ["noResponseIn5s"] = "no response in 5 s",
+            ["noAddressFor"] = "no address for {0}",
+            ["totalMsSuffix"] = " (total {0} ms)",
+        },
+        ["nl"] = new Dictionary<string, string>
+        {
+            ["noAttempt"] = "geen poging",
+            ["dnsFailed"] = "DNS-resolutie van {0} mislukt ({1})",
+            ["connectOk"] = "{0} {1} OK in {2} ms",
+            ["connectFailed"] = "{0} {1} mislukt ({2})",
+            ["noResponseIn5s"] = "geen reactie binnen 5 s",
+            ["noAddressFor"] = "geen adres voor {0}",
+            ["totalMsSuffix"] = " (totaal {0} ms)",
+        },
+        ["es"] = new Dictionary<string, string>
+        {
+            ["noAttempt"] = "sin intento",
+            ["dnsFailed"] = "resolución DNS de {0} fallida ({1})",
+            ["connectOk"] = "{0} {1} OK en {2} ms",
+            ["connectFailed"] = "{0} {1} fallo ({2})",
+            ["noResponseIn5s"] = "sin respuesta en 5 s",
+            ["noAddressFor"] = "sin dirección para {0}",
+            ["totalMsSuffix"] = " (total {0} ms)",
+        },
+        ["it"] = new Dictionary<string, string>
+        {
+            ["noAttempt"] = "nessun tentativo",
+            ["dnsFailed"] = "risoluzione DNS di {0} non riuscita ({1})",
+            ["connectOk"] = "{0} {1} OK in {2} ms",
+            ["connectFailed"] = "{0} {1} fallito ({2})",
+            ["noResponseIn5s"] = "nessuna risposta in 5 s",
+            ["noAddressFor"] = "nessun indirizzo per {0}",
+            ["totalMsSuffix"] = " (totale {0} ms)",
+        },
+        ["de"] = new Dictionary<string, string>
+        {
+            ["noAttempt"] = "kein Versuch",
+            ["dnsFailed"] = "DNS-Auflösung von {0} fehlgeschlagen ({1})",
+            ["connectOk"] = "{0} {1} OK in {2} ms",
+            ["connectFailed"] = "{0} {1} fehlgeschlagen ({2})",
+            ["noResponseIn5s"] = "keine Antwort in 5 s",
+            ["noAddressFor"] = "keine Adresse für {0}",
+            ["totalMsSuffix"] = " (gesamt {0} ms)",
+        },
+    };
+
+    private static string ConnectSentence(string key) =>
+        (ConnectSentences.TryGetValue(_lastConnectLang, out var dict) ? dict : ConnectSentences["fr"]).GetValueOrDefault(key, key);
+
     /// <summary>Dernier résultat de connexion (adresses essayées, durée) — ajouté aux messages d'erreur pour le diagnostic.</summary>
-    private static volatile string _lastConnectInfo = "aucune tentative";
+    private static volatile string _lastConnectInfo = ConnectSentence("noAttempt");
 
     private static async ValueTask<Stream> ConnectPreferIPv4Async(SocketsHttpConnectionContext context, CancellationToken cancellationToken)
     {
@@ -58,7 +134,7 @@ public sealed class GeminiClient
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
-            _lastConnectInfo = $"résolution DNS de {host} impossible ({e.Message})";
+            _lastConnectInfo = string.Format(ConnectSentence("dnsFailed"), host, e.Message);
             throw;
         }
         var attempts = new List<string>();
@@ -73,7 +149,7 @@ public sealed class GeminiClient
                 using var attempt = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
                 attempt.CancelAfter(TimeSpan.FromSeconds(5));
                 await socket.ConnectAsync(new IPEndPoint(address, port), attempt.Token).ConfigureAwait(false);
-                attempts.Add($"{family} {address} OK en {attemptClock.ElapsedMilliseconds} ms");
+                attempts.Add(string.Format(ConnectSentence("connectOk"), family, address, attemptClock.ElapsedMilliseconds));
                 _lastConnectInfo = string.Join(" ; ", attempts);
                 return new NetworkStream(socket, ownsSocket: true);
             }
@@ -81,7 +157,7 @@ public sealed class GeminiClient
             {
                 socket.Dispose();
                 lastError = e;
-                attempts.Add($"{family} {address} échec ({(e is OperationCanceledException ? "pas de réponse en 5 s" : e.Message)})");
+                attempts.Add(string.Format(ConnectSentence("connectFailed"), family, address, e is OperationCanceledException ? ConnectSentence("noResponseIn5s") : e.Message));
                 _lastConnectInfo = string.Join(" ; ", attempts);
             }
             catch
@@ -90,7 +166,7 @@ public sealed class GeminiClient
                 throw;
             }
         }
-        _lastConnectInfo = attempts.Count == 0 ? $"aucune adresse pour {host}" : string.Join(" ; ", attempts) + $" (total {clock.ElapsedMilliseconds} ms)";
+        _lastConnectInfo = attempts.Count == 0 ? string.Format(ConnectSentence("noAddressFor"), host) : string.Join(" ; ", attempts) + string.Format(ConnectSentence("totalMsSuffix"), clock.ElapsedMilliseconds);
         throw lastError ?? new SocketException((int)SocketError.HostNotFound);
     }
 
@@ -155,6 +231,7 @@ public sealed class GeminiClient
 
     private async Task<(string Text, bool IsError)> BuildReplyAsync(string question)
     {
+        _lastConnectLang = Config.UiLanguage;
         var apiKey = Config.GeminiApiKey.Trim();
         if (apiKey.Length == 0)
         {
