@@ -402,7 +402,7 @@ public sealed class WeaponPenetrationWindow : Window
             (BlockBrush, UiLocalization.T(_lang, "combat.penetration.legendRicochet")),
             (NeutralBrush, UiLocalization.T(_lang, "combat.penetration.legendDistortion"))));
         help.Children.Add(Muted(
-            string.Format(UiLocalization.T(_lang, "combat.penetration.helpText"), CombatDatabase.DataVersionLabel),
+            string.Format(UiLocalization.T(_lang, "combat.penetration.helpText"), CombatDatabase.DataVersionLabelFor(_lang)),
             11, new Thickness(0, 4, 0, 0)));
         Grid.SetRow(help, 5);
         grid.Children.Add(help);

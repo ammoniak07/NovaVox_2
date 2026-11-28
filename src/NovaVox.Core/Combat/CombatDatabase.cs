@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using NovaVox.Core.Localization;
 
 namespace NovaVox.Core.Combat;
 
@@ -174,11 +175,18 @@ public static class CombatDatabase
 
     public static string? GameBuild => Data.Value.GameBuild;
 
-    /// <summary>"Données de la version 4.10.3 build 13220821" (sans le build s'il n'est pas connu).</summary>
+    /// <summary>"Données de la version 4.10.3 build 13220821" (sans le build s'il n'est pas connu) — français, voir DataVersionLabelFor pour la langue choisie dans l'interface.</summary>
     public static string DataVersionLabel => DataVersionText(GameVersion, GameBuild);
 
-    public static string DataVersionText(string version, string? build) =>
-        string.IsNullOrWhiteSpace(build) ? $"Données de la version {version}" : $"Données de la version {version} build {build}";
+    /// <summary>Équivalent de DataVersionLabel traduit dans la langue donnée.</summary>
+    public static string DataVersionLabelFor(string? lang) => DataVersionText(GameVersion, GameBuild, lang);
+
+    public static string DataVersionText(string version, string? build) => DataVersionText(version, build, null);
+
+    public static string DataVersionText(string version, string? build, string? lang) =>
+        string.IsNullOrWhiteSpace(build)
+            ? string.Format(UiLocalization.T(lang, "combat.dataVersion.versionOnly"), version)
+            : string.Format(UiLocalization.T(lang, "combat.dataVersion.versionAndBuild"), version, build);
 
     /// <summary>Vaisseaux, du plus blindé au moins blindé.</summary>
     public static IReadOnlyList<CombatShip> Ships => Data.Value.Ships;

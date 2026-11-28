@@ -344,7 +344,7 @@ public sealed class DefensePanel : Grid
         grid.Children.Add(_detailBox);
 
         var help = Ui.Muted(
-            string.Format(UiLocalization.T(_lang, "combat.defense.helpText"), CombatDatabase.DataVersionLabel),
+            string.Format(UiLocalization.T(_lang, "combat.defense.helpText"), CombatDatabase.DataVersionLabelFor(_lang)),
             11, new Thickness(0, 6, 0, 0));
         SetRow(help, 7);
         grid.Children.Add(help);

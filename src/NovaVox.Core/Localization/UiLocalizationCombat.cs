@@ -199,6 +199,8 @@ internal static class UiLocalizationCombat
                 ["combat.defense.explain.lineFormat"] = "{0} {1} ; {2}",
                 ["combat.defense.explain.torpedoPrefix"] = "torpille, ",
                 ["combat.defense.explain.missilePrefix"] = "missile, ",
+                ["combat.dataVersion.versionOnly"] = "Données de la version {0}",
+                ["combat.dataVersion.versionAndBuild"] = "Données de la version {0} build {1}",
             },
             ["en"] = new Dictionary<string, string>
             {
@@ -393,6 +395,8 @@ internal static class UiLocalizationCombat
                 ["combat.defense.explain.lineFormat"] = "{0} {1}; {2}",
                 ["combat.defense.explain.torpedoPrefix"] = "torpedo, ",
                 ["combat.defense.explain.missilePrefix"] = "missile, ",
+                ["combat.dataVersion.versionOnly"] = "Data from version {0}",
+                ["combat.dataVersion.versionAndBuild"] = "Data from version {0} build {1}",
             },
             ["nl"] = new Dictionary<string, string>
             {
@@ -587,6 +591,8 @@ internal static class UiLocalizationCombat
                 ["combat.defense.explain.lineFormat"] = "{0} {1}; {2}",
                 ["combat.defense.explain.torpedoPrefix"] = "torpedo, ",
                 ["combat.defense.explain.missilePrefix"] = "raket, ",
+                ["combat.dataVersion.versionOnly"] = "Gegevens van versie {0}",
+                ["combat.dataVersion.versionAndBuild"] = "Gegevens van versie {0} build {1}",
             },
             ["es"] = new Dictionary<string, string>
             {
@@ -781,6 +787,8 @@ internal static class UiLocalizationCombat
                 ["combat.defense.explain.lineFormat"] = "{0} {1}; {2}",
                 ["combat.defense.explain.torpedoPrefix"] = "torpedo, ",
                 ["combat.defense.explain.missilePrefix"] = "misil, ",
+                ["combat.dataVersion.versionOnly"] = "Datos de la versión {0}",
+                ["combat.dataVersion.versionAndBuild"] = "Datos de la versión {0} build {1}",
             },
             ["it"] = new Dictionary<string, string>
             {
@@ -975,6 +983,8 @@ internal static class UiLocalizationCombat
                 ["combat.defense.explain.lineFormat"] = "{0} {1}; {2}",
                 ["combat.defense.explain.torpedoPrefix"] = "torpedine, ",
                 ["combat.defense.explain.missilePrefix"] = "missile, ",
+                ["combat.dataVersion.versionOnly"] = "Dati della versione {0}",
+                ["combat.dataVersion.versionAndBuild"] = "Dati della versione {0} build {1}",
             },
             ["de"] = new Dictionary<string, string>
             {
@@ -1169,6 +1179,8 @@ internal static class UiLocalizationCombat
                 ["combat.defense.explain.lineFormat"] = "{0} {1}; {2}",
                 ["combat.defense.explain.torpedoPrefix"] = "Torpedo, ",
                 ["combat.defense.explain.missilePrefix"] = "Rakete, ",
+                ["combat.dataVersion.versionOnly"] = "Daten der Version {0}",
+                ["combat.dataVersion.versionAndBuild"] = "Daten der Version {0} build {1}",
             },
         };
 }
