@@ -1203,7 +1203,7 @@
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="🛰 GAME.LOG — ENTRÉES" FontSize="18" FontWeight="Bold" VerticalAlignment="Center" />
+                        <TextBlock x:Name="GameLogEntriesTitleText" Grid.Column="0" Text="🛰 GAME.LOG — ENTRÉES" FontSize="18" FontWeight="Bold" VerticalAlignment="Center" />
                         <Button Grid.Column="1" Content="✕" Width="28" Height="28" Padding="0" FontSize="13" Click="CloseGameLog_Click" />
                     </Grid>
 
@@ -1223,8 +1223,8 @@
 
                     <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto">
                         <StackPanel>
-                            <TextBlock Text="📢 Phrases annoncées pour les événements du Game.log" FontWeight="Bold" Margin="0,0,0,4" />
-                            <TextBlock Text="Modifie le texte lu à voix haute pour chaque type d'événement détecté. Les champs entre accolades (ex. {dest}) sont remplacés automatiquement ; laisse un champ vide puis enregistre pour revenir au texte par défaut."
+                            <TextBlock x:Name="GameLogPhrasesTitleText" Text="📢 Phrases annoncées pour les événements du Game.log" FontWeight="Bold" Margin="0,0,0,4" />
+                            <TextBlock x:Name="GameLogPhrasesIntroText" Text="Modifie le texte lu à voix haute pour chaque type d'événement détecté. Les champs entre accolades (ex. {dest}) sont remplacés automatiquement ; laisse un champ vide puis enregistre pour revenir au texte par défaut."
                                        Foreground="{DynamicResource MutedBrush}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,10" />
                             <ItemsControl x:Name="GameLogPhrasesList">
                                 <ItemsControl.ItemTemplate>
@@ -1250,7 +1250,7 @@
                                                         <ColumnDefinition Width="Auto" />
                                                     </Grid.ColumnDefinitions>
                                                     <TextBlock Grid.Column="0" Text="{Binding Label}" Foreground="{DynamicResource MutedBrush}" FontSize="11" />
-                                                    <TextBlock Grid.Column="1" Text="● non enregistré" Foreground="{DynamicResource DangerBrush}" FontSize="11" FontWeight="Bold"
+                                                    <TextBlock Grid.Column="1" Text="{Binding UnsavedLabel}" Foreground="{DynamicResource DangerBrush}" FontSize="11" FontWeight="Bold"
                                                                Visibility="{Binding IsDirty, Converter={StaticResource BoolToVis}}" />
                                                 </Grid>
                                                 <Grid Margin="0,4,0,0">
@@ -1259,7 +1259,7 @@
                                                         <ColumnDefinition Width="Auto" />
                                                     </Grid.ColumnDefinitions>
                                                     <TextBox Grid.Column="0" Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,8,0" />
-                                                    <Button Grid.Column="1" Content="Enregistrer" Click="SaveGameLogPhrase_Click" />
+                                                    <Button Grid.Column="1" Content="{Binding SaveLabel}" Click="SaveGameLogPhrase_Click" />
                                                 </Grid>
                                             </StackPanel>
                                         </Border>
@@ -1267,8 +1267,8 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
 
-                            <TextBlock Text="🔧 Corrections de lecture pour des notifications précises" FontWeight="Bold" Margin="0,16,0,4" />
-                            <TextBlock Text="Chaque nouvelle notification HUD du jeu apparaît automatiquement ci-dessous dès qu'elle est détectée. Modifie le texte à lire, ou laisse-le tel quel pour l'entendre lu mot pour mot. {name} (et les autres mots entre accolades) est remplacé par le vrai nom (contrat, objectif, joueur…). « 🎯 Seulement celle-ci » crée une correction pour la dernière notification vue uniquement, sans changer les autres. « ▶ Écouter » lit le texte avant d'enregistrer."
+                            <TextBlock x:Name="GameLogHudTitleText" Text="🔧 Corrections de lecture pour des notifications précises" FontWeight="Bold" Margin="0,16,0,4" />
+                            <TextBlock x:Name="GameLogHudIntroText" Text="Chaque nouvelle notification HUD du jeu apparaît automatiquement ci-dessous dès qu'elle est détectée. Modifie le texte à lire, ou laisse-le tel quel pour l'entendre lu mot pour mot. {name} (et les autres mots entre accolades) est remplacé par le vrai nom (contrat, objectif, joueur…). « 🎯 Seulement celle-ci » crée une correction pour la dernière notification vue uniquement, sans changer les autres. « ▶ Écouter » lit le texte avant d'enregistrer."
                                        Foreground="{DynamicResource MutedBrush}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,10" />
                             <CheckBox x:Name="ShowHiddenHudOverridesCheckbox" Content="Afficher les lignes cachées" Margin="0,0,0,10"
                                       ToolTip="Affiche aussi les corrections cochées « Cacher »" Click="ShowHiddenHudOverridesCheckbox_Click" />
@@ -1303,12 +1303,12 @@
                                                         <ColumnDefinition Width="Auto" />
                                                     </Grid.ColumnDefinitions>
                                                     <TextBlock Grid.Column="0" Foreground="{DynamicResource MutedBrush}" FontSize="11" TextWrapping="Wrap">
-                                                        <Run Text="{Binding DetectedPrefix, Mode=OneWay}" /><Run Text="{Binding RawText, Mode=OneWay}" /><Run Text=" »" />
+                                                        <Run Text="{Binding DetectedPrefix, Mode=OneWay}" /><Run Text="{Binding RawText, Mode=OneWay}" /><Run Text="{Binding LastExampleSuffix, Mode=OneWay}" />
                                                     </TextBlock>
                                                     <StackPanel Grid.Column="1" Orientation="Horizontal">
-                                                        <TextBlock Text="● nouvelle entrée" Foreground="{DynamicResource AmberBrush}" FontSize="11" FontWeight="Bold"
+                                                        <TextBlock Text="{Binding NewLabel}" Foreground="{DynamicResource AmberBrush}" FontSize="11" FontWeight="Bold"
                                                                    Visibility="{Binding IsNew, Converter={StaticResource BoolToVis}}" />
-                                                        <TextBlock Text="● non enregistré" Foreground="{DynamicResource DangerBrush}" FontSize="11" FontWeight="Bold" Margin="8,0,0,0"
+                                                        <TextBlock Text="{Binding UnsavedLabel}" Foreground="{DynamicResource DangerBrush}" FontSize="11" FontWeight="Bold" Margin="8,0,0,0"
                                                                    Visibility="{Binding IsDirty, Converter={StaticResource BoolToVis}}" />
                                                     </StackPanel>
                                                 </Grid>
@@ -1318,10 +1318,10 @@
                                                         <ColumnDefinition Width="Auto" />
                                                     </Grid.ColumnDefinitions>
                                                     <TextBlock Grid.Column="0" Foreground="{DynamicResource MutedBrush}" FontSize="11" TextWrapping="Wrap" VerticalAlignment="Center">
-                                                        <Run Text="Dernière vue : « " /><Run Text="{Binding LastExample, Mode=OneWay}" /><Run Text=" »" />
+                                                        <Run Text="{Binding LastExamplePrefix, Mode=OneWay}" /><Run Text="{Binding LastExample, Mode=OneWay}" /><Run Text="{Binding LastExampleSuffix, Mode=OneWay}" />
                                                     </TextBlock>
-                                                    <Button Grid.Column="1" Content="🎯 Seulement celle-ci" Margin="8,0,0,0" Click="MakeExactHudOverride_Click"
-                                                            ToolTip="Crée une correction pour cette notification précise uniquement — les autres gardent la correction ci-dessous"
+                                                    <Button Grid.Column="1" Content="{Binding MakeExactLabel}" Margin="8,0,0,0" Click="MakeExactHudOverride_Click"
+                                                            ToolTip="{Binding MakeExactTooltip}"
                                                             Visibility="{Binding CanMakeExact, Converter={StaticResource BoolToVis}}" />
                                                 </Grid>
                                                 <Grid Margin="0,4,0,0">
@@ -1333,11 +1333,11 @@
                                                         <ColumnDefinition Width="Auto" />
                                                     </Grid.ColumnDefinitions>
                                                     <TextBox Grid.Column="0" Text="{Binding CustomText, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,8,0" />
-                                                    <Button Grid.Column="1" Content="▶ Écouter" Margin="0,0,6,0" Click="ListenHudOverride_Click"
-                                                            ToolTip="Lit ce texte avec la voix actuelle (avec le dernier nom vu à la place de {name})" />
-                                                    <Button Grid.Column="2" Content="Enregistrer" Click="SaveHudOverride_Click" />
-                                                    <Button Grid.Column="3" Content="Supprimer" Margin="6,0,0,0" Click="DeleteHudOverride_Click" />
-                                                    <CheckBox Grid.Column="4" Content="Cacher" Margin="10,0,0,0" VerticalAlignment="Center"
+                                                    <Button Grid.Column="1" Content="{Binding ListenLabel}" Margin="0,0,6,0" Click="ListenHudOverride_Click"
+                                                            ToolTip="{Binding ListenTooltip}" />
+                                                    <Button Grid.Column="2" Content="{Binding SaveLabel}" Click="SaveHudOverride_Click" />
+                                                    <Button Grid.Column="3" Content="{Binding DeleteLabel}" Margin="6,0,0,0" Click="DeleteHudOverride_Click" />
+                                                    <CheckBox Grid.Column="4" Content="{Binding HideLabel}" Margin="10,0,0,0" VerticalAlignment="Center"
                                                               IsChecked="{Binding IsHidden}" Click="HideHudOverride_Click" />
                                                 </Grid>
                                             </StackPanel>
@@ -1346,8 +1346,8 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
 
-                            <TextBlock Text="🧭 Alias de destinations" FontWeight="Bold" Margin="0,16,0,4" />
-                            <TextBlock Text="Nom personnalisé annoncé pour chaque identifiant brut de destination détecté (route tracée, saut quantique, arrivée)."
+                            <TextBlock x:Name="GameLogAliasTitleText" Text="🧭 Alias de destinations" FontWeight="Bold" Margin="0,16,0,4" />
+                            <TextBlock x:Name="GameLogAliasIntroText" Text="Nom personnalisé annoncé pour chaque identifiant brut de destination détecté (route tracée, saut quantique, arrivée)."
                                        Foreground="{DynamicResource MutedBrush}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,10" />
                             <ItemsControl x:Name="GameLogDestinationAliasesList">
                                 <ItemsControl.ItemTemplate>
@@ -1378,12 +1378,12 @@
                                                         <ColumnDefinition Width="Auto" />
                                                     </Grid.ColumnDefinitions>
                                                     <TextBlock Grid.Column="0" Foreground="{DynamicResource MutedBrush}" FontSize="11">
-                                                        <Run Text="Détecté : « " /><Run Text="{Binding RawKey, Mode=OneWay}" /><Run Text=" »" />
+                                                        <Run Text="{Binding DetectedPrefix, Mode=OneWay}" /><Run Text="{Binding RawKey, Mode=OneWay}" /><Run Text="{Binding DetectedSuffix, Mode=OneWay}" />
                                                     </TextBlock>
                                                     <StackPanel Grid.Column="1" Orientation="Horizontal">
-                                                        <TextBlock Text="● nouvelle entrée" Foreground="{DynamicResource AmberBrush}" FontSize="11" FontWeight="Bold"
+                                                        <TextBlock Text="{Binding NewLabel}" Foreground="{DynamicResource AmberBrush}" FontSize="11" FontWeight="Bold"
                                                                    Visibility="{Binding IsNew, Converter={StaticResource BoolToVis}}" />
-                                                        <TextBlock Text="● non enregistré" Foreground="{DynamicResource DangerBrush}" FontSize="11" FontWeight="Bold" Margin="8,0,0,0"
+                                                        <TextBlock Text="{Binding UnsavedLabel}" Foreground="{DynamicResource DangerBrush}" FontSize="11" FontWeight="Bold" Margin="8,0,0,0"
                                                                    Visibility="{Binding IsDirty, Converter={StaticResource BoolToVis}}" />
                                                     </StackPanel>
                                                 </Grid>
@@ -1394,8 +1394,8 @@
                                                         <ColumnDefinition Width="Auto" />
                                                     </Grid.ColumnDefinitions>
                                                     <TextBox Grid.Column="0" Text="{Binding CustomName, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,8,0" />
-                                                    <Button Grid.Column="1" Content="Enregistrer" Click="SaveDestinationAlias_Click" />
-                                                    <Button Grid.Column="2" Content="Supprimer" Margin="6,0,0,0" Click="DeleteDestinationAlias_Click" />
+                                                    <Button Grid.Column="1" Content="{Binding SaveLabel}" Click="SaveDestinationAlias_Click" />
+                                                    <Button Grid.Column="2" Content="{Binding DeleteLabel}" Margin="6,0,0,0" Click="DeleteDestinationAlias_Click" />
                                                 </Grid>
                                             </StackPanel>
                                         </Border>
@@ -1427,23 +1427,23 @@
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="🚀 AIDE-MÉMOIRE VAISSEAUX" FontSize="18" FontWeight="Bold" VerticalAlignment="Center" />
+                        <TextBlock x:Name="ShipCheatSheetTitleText" Grid.Column="0" Text="🚀 AIDE-MÉMOIRE VAISSEAUX" FontSize="18" FontWeight="Bold" VerticalAlignment="Center" />
                         <Button Grid.Column="1" Content="✕" Width="28" Height="28" Padding="0" FontSize="13" Click="CloseShipCheatSheet_Click" />
                     </Grid>
 
-                    <TextBlock Grid.Row="1" Text="Note tes propres repères (tourelles, côtés, accès...) pour un vaisseau — le vaisseau choisi ci-dessous est celui affiché dans l'overlay en jeu."
+                    <TextBlock x:Name="ShipCheatSheetIntroText" Grid.Row="1" Text="Note tes propres repères (tourelles, côtés, accès...) pour un vaisseau — le vaisseau choisi ci-dessous est celui affiché dans l'overlay en jeu."
                                Foreground="{DynamicResource MutedBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,10" />
 
                     <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
                         <StackPanel>
-                            <TextBlock Text="Vaisseau affiché dans l'overlay" Margin="0,0,0,4" />
+                            <TextBlock x:Name="ShipCheatSheetShownLabelText" Text="Vaisseau affiché dans l'overlay" Margin="0,0,0,4" />
                             <StackPanel Orientation="Horizontal">
                                 <ComboBox x:Name="ShipCheatSheetCombo" Width="220" SelectionChanged="ShipCheatSheetCombo_SelectionChanged" />
-                                <Button Content="Supprimer ce vaisseau" Margin="6,0,0,0" Click="DeleteShipCheatSheet_Click" />
+                                <Button x:Name="DeleteShipCheatSheetButton" Content="Supprimer ce vaisseau" Margin="6,0,0,0" Click="DeleteShipCheatSheet_Click" />
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                                 <TextBox x:Name="NewShipNameBox" Width="220" ToolTip="Nom du nouveau vaisseau (ex. Perseus)" />
-                                <Button Content="+ Ajouter un vaisseau" Margin="6,0,0,0" Click="AddShipCheatSheet_Click" />
+                                <Button x:Name="AddShipCheatSheetButton" Content="+ Ajouter un vaisseau" Margin="6,0,0,0" Click="AddShipCheatSheet_Click" />
                             </StackPanel>
 
                             <!-- Bascule directement OverlayWindow.SetRowVisible ("shipSheet") : contrairement
@@ -1454,7 +1454,7 @@
                             <CheckBox x:Name="ShipSheetOverlayVisibleCheckbox" Content="Afficher dans l'overlay en jeu" Margin="0,10,0,0"
                                       Checked="ShipSheetOverlayVisibleCheckbox_Changed" Unchecked="ShipSheetOverlayVisibleCheckbox_Changed" />
 
-                            <TextBlock Text="Repères" FontWeight="Bold" Margin="0,20,0,10" />
+                            <TextBlock x:Name="ShipCheatSheetLandmarksTitleText" Text="Repères" FontWeight="Bold" Margin="0,20,0,10" />
                             <ItemsControl x:Name="ShipCheatSheetPointsList">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
@@ -1466,7 +1466,7 @@
                                                      les deux étaient auparavant deux TextBox identiques avec juste
                                                      une petite légende grise au-dessus, difficiles à distinguer d'un
                                                      coup d'œil (retour utilisateur). -->
-                                                <TextBlock Text="📍 REPÈRE (ex. Tourelle dorsale, Tribord...)" Foreground="{DynamicResource AccentBrush}" FontSize="10" FontWeight="Bold" />
+                                                <TextBlock Text="{Binding LandmarkCaption}" Foreground="{DynamicResource AccentBrush}" FontSize="10" FontWeight="Bold" />
                                                 <Grid Margin="0,2,0,10">
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="*" />
@@ -1483,10 +1483,10 @@
                                                          ShipCheatSheetPointColorSwatch_Click/ApplyColorPickerHex. -->
                                                     <Button Grid.Column="1" Width="30" Height="30" Style="{StaticResource ColorSwatchButtonStyle}"
                                                             Background="{Binding Color, Converter={StaticResource HexColorToBrush}}"
-                                                            ToolTip="Couleur de ce repère (aussi affichée dans l'overlay en jeu)"
+                                                            ToolTip="{Binding ColorTooltip}"
                                                             Click="ShipCheatSheetPointColorSwatch_Click" />
                                                 </Grid>
-                                                <TextBlock Text="Description" Foreground="{DynamicResource MutedBrush}" FontSize="11" />
+                                                <TextBlock Text="{Binding DescriptionCaption}" Foreground="{DynamicResource MutedBrush}" FontSize="11" />
                                                 <Grid Margin="0,2,0,0">
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="*" />
@@ -1494,14 +1494,14 @@
                                                     </Grid.ColumnDefinitions>
                                                     <TextBox Grid.Column="0" Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}"
                                                              LostFocus="ShipCheatSheetRow_LostFocus" Foreground="{DynamicResource MutedBrush}" Margin="0,0,8,0" />
-                                                    <Button Grid.Column="1" Content="Supprimer" Click="DeleteShipCheatSheetPoint_Click" />
+                                                    <Button Grid.Column="1" Content="{Binding DeleteLabel}" Click="DeleteShipCheatSheetPoint_Click" />
                                                 </Grid>
                                             </StackPanel>
                                         </Border>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
-                            <Button Content="+ Ajouter un repère" HorizontalAlignment="Left" Click="AddShipCheatSheetPoint_Click" />
+                            <Button x:Name="AddShipCheatSheetPointButton" Content="+ Ajouter un repère" HorizontalAlignment="Left" Click="AddShipCheatSheetPoint_Click" />
                         </StackPanel>
                     </ScrollViewer>
                 </Grid>

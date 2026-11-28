@@ -2285,6 +2285,33 @@ public partial class MainWindow : Window
         SystemLogTitleText.Text = T("commands.log.title");
         ClearLogButton.Content = T("commands.log.clear");
         foreach (var row in _state.Commands) row.Lang = lang;
+
+        // Recouvrement 🛰 Game.log — Entrées.
+        GameLogEntriesTitleText.Text = T("gamelog.entries.title");
+        GameLogSearchPlaceholder.Text = T("gamelog.entries.searchPlaceholder");
+        GameLogPhrasesTitleText.Text = T("gamelog.phrases.title");
+        GameLogPhrasesIntroText.Text = T("gamelog.phrases.intro");
+        GameLogHudTitleText.Text = T("gamelog.hud.title");
+        GameLogHudIntroText.Text = T("gamelog.hud.intro");
+        ShowHiddenHudOverridesCheckbox.ToolTip = T("gamelog.hud.showHidden.tooltip");
+        RefreshHiddenHudOverridesCount();
+        GameLogAliasTitleText.Text = T("gamelog.alias.title");
+        GameLogAliasIntroText.Text = T("gamelog.alias.intro");
+        foreach (var row in _gameLogPhraseRows) row.Lang = lang;
+        foreach (var row in _hudOverrideRows) row.Lang = lang;
+        foreach (var row in _destinationAliasRows) row.Lang = lang;
+
+        // Recouvrement 🚀 Aide-mémoire vaisseaux.
+        ShipCheatSheetTitleText.Text = T("shipsheet.title");
+        ShipCheatSheetIntroText.Text = T("shipsheet.intro");
+        ShipCheatSheetShownLabelText.Text = T("shipsheet.shownLabel");
+        DeleteShipCheatSheetButton.Content = T("shipsheet.deleteShip");
+        NewShipNameBox.ToolTip = T("shipsheet.newShipTooltip");
+        AddShipCheatSheetButton.Content = T("shipsheet.addShip");
+        ShipSheetOverlayVisibleCheckbox.Content = T("shipsheet.showInOverlay");
+        ShipCheatSheetLandmarksTitleText.Text = T("shipsheet.landmarksTitle");
+        AddShipCheatSheetPointButton.Content = T("shipsheet.addLandmark");
+        foreach (var row in _shipCheatSheetPointRows) row.Lang = lang;
     }
 
     /// <summary>
@@ -2689,16 +2716,18 @@ public partial class MainWindow : Window
 
     private void InitializeGameLog()
     {
+        var lang = _state.Ai.UiLanguage;
         foreach (var key in GameLogPhraseCatalog.OrderedKeys)
         {
             var meta = GameLogPhraseCatalog.Meta[key];
-            var hint = meta.Placeholders.Count == 0 ? "" : $" — variables : {string.Join(", ", meta.Placeholders.Select(p => "{" + p + "}"))}";
+            var hint = meta.Placeholders.Count == 0 ? "" : string.Format(UiLocalization.T(lang, "gamelog.phrase.variablesHint"), string.Join(", ", meta.Placeholders.Select(p => "{" + p + "}")));
             var row = new GameLogPhraseRowVm
             {
                 Key = key,
                 Label = meta.Label + hint,
                 PlaceholderHint = hint,
                 Text = _state.Ai.GameLogPhrases.GetValueOrDefault(key, GameLogPhraseCatalog.Defaults[key]),
+                Lang = lang,
             };
             HookGameLogPhraseRow(row);
             _gameLogPhraseRows.Add(row);
@@ -2707,13 +2736,13 @@ public partial class MainWindow : Window
 
         foreach (var (rawText, customText) in _state.Ai.GameLogHudOverrides)
         {
-            var row = new HudOverrideRowVm { RawText = rawText, CustomText = customText, IsHidden = _state.Ai.GameLogHudOverridesHidden.Contains(rawText) };
+            var row = new HudOverrideRowVm { RawText = rawText, CustomText = customText, IsHidden = _state.Ai.GameLogHudOverridesHidden.Contains(rawText), Lang = lang };
             HookHudOverrideRow(row);
             _hudOverrideRows.Add(row);
         }
         foreach (var (exactText, customText) in _state.Ai.GameLogHudExactOverrides)
         {
-            var row = new HudOverrideRowVm { RawText = exactText, CustomText = customText, IsExact = true, IsHidden = _state.Ai.GameLogHudOverridesHidden.Contains(exactText) };
+            var row = new HudOverrideRowVm { RawText = exactText, CustomText = customText, IsExact = true, IsHidden = _state.Ai.GameLogHudOverridesHidden.Contains(exactText), Lang = lang };
             HookHudOverrideRow(row);
             InsertExactHudOverrideRow(row);
         }
@@ -2723,7 +2752,7 @@ public partial class MainWindow : Window
 
         foreach (var (rawKey, customName) in _state.Ai.GameLogDestinationAliases)
         {
-            var row = new DestinationAliasRowVm { RawKey = rawKey, CustomName = customName };
+            var row = new DestinationAliasRowVm { RawKey = rawKey, CustomName = customName, Lang = lang };
             HookDestinationAliasRow(row);
             _destinationAliasRows.Add(row);
         }
@@ -3406,7 +3435,7 @@ public partial class MainWindow : Window
             {
                 var color = colors is not null && colors.TryGetValue(label, out var c) && c.Length > 0
                     ? c : ShipCheatSheetPointRowVm.DefaultColor;
-                _shipCheatSheetPointRows.Add(new ShipCheatSheetPointRowVm { Label = label, Description = description, Color = color });
+                _shipCheatSheetPointRows.Add(new ShipCheatSheetPointRowVm { Label = label, Description = description, Color = color, Lang = _state.Ai.UiLanguage });
             }
         }
     }
@@ -3446,7 +3475,7 @@ public partial class MainWindow : Window
             AppendLog("Choisis ou ajoute d'abord un vaisseau (🚀 Vaisseaux) avant d'ajouter un repère.", "warning");
             return;
         }
-        _shipCheatSheetPointRows.Add(new ShipCheatSheetPointRowVm());
+        _shipCheatSheetPointRows.Add(new ShipCheatSheetPointRowVm { Lang = _state.Ai.UiLanguage });
     }
 
     private void DeleteShipCheatSheetPoint_Click(object sender, RoutedEventArgs e)
@@ -3700,7 +3729,7 @@ public partial class MainWindow : Window
 
         if (result.IsNewHudOverride && result.HudOverrideKey is not null)
         {
-            var row = new HudOverrideRowVm { RawText = result.HudOverrideKey, CustomText = _state.Ai.GameLogHudOverrides[result.HudOverrideKey], IsNew = true };
+            var row = new HudOverrideRowVm { RawText = result.HudOverrideKey, CustomText = _state.Ai.GameLogHudOverrides[result.HudOverrideKey], IsNew = true, Lang = _state.Ai.UiLanguage };
             HookHudOverrideRow(row);
             _hudOverrideRows.Insert(0, row);
         }
@@ -3711,7 +3740,7 @@ public partial class MainWindow : Window
         }
         if (result.IsNewDestinationAlias && result.DestinationAliasKey is not null)
         {
-            var row = new DestinationAliasRowVm { RawKey = result.DestinationAliasKey, CustomName = _state.Ai.GameLogDestinationAliases[result.DestinationAliasKey], IsNew = true };
+            var row = new DestinationAliasRowVm { RawKey = result.DestinationAliasKey, CustomName = _state.Ai.GameLogDestinationAliases[result.DestinationAliasKey], IsNew = true, Lang = _state.Ai.UiLanguage };
             HookDestinationAliasRow(row);
             _destinationAliasRows.Insert(0, row);
         }
@@ -3789,6 +3818,7 @@ public partial class MainWindow : Window
             CustomText = GameLogAnnouncer.PreviewHudText(templateRow.CustomText, exactText),
             IsExact = true,
             IsNew = true,
+            Lang = _state.Ai.UiLanguage,
         };
         HookHudOverrideRow(row);
         row.IsDirty = true;
@@ -3851,7 +3881,7 @@ public partial class MainWindow : Window
     private void ShowHiddenHudOverridesCheckbox_Click(object sender, RoutedEventArgs e) => RefreshGameLogSearchVisibility();
 
     private void RefreshHiddenHudOverridesCount() =>
-        ShowHiddenHudOverridesCheckbox.Content = $"Afficher les lignes cachées ({_hudOverrideRows.Count(r => r.IsHidden)})";
+        ShowHiddenHudOverridesCheckbox.Content = string.Format(UiLocalization.T(_state.Ai.UiLanguage, "gamelog.hud.showHidden"), _hudOverrideRows.Count(r => r.IsHidden));
 
     private void SaveDestinationAlias_Click(object sender, RoutedEventArgs e)
     {

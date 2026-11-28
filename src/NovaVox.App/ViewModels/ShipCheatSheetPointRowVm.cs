@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
+using NovaVox.Core.Localization;
 
 namespace NovaVox.App.ViewModels;
 
@@ -11,6 +12,13 @@ public sealed class ShipCheatSheetPointRowVm : INotifyPropertyChanged
 
     public event PropertyChangedEventHandler? PropertyChanged;
     private void Raise([CallerMemberName] string? name = null) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+
+    private string _lang = UiLocalization.DefaultLanguage;
+    public string Lang { get => _lang; set { _lang = value; Raise(nameof(LandmarkCaption)); Raise(nameof(DescriptionCaption)); Raise(nameof(ColorTooltip)); Raise(nameof(DeleteLabel)); } }
+    public string LandmarkCaption => UiLocalization.T(Lang, "shipsheet.point.landmarkCaption");
+    public string DescriptionCaption => UiLocalization.T(Lang, "shipsheet.point.descriptionCaption");
+    public string ColorTooltip => UiLocalization.T(Lang, "shipsheet.point.colorTooltip");
+    public string DeleteLabel => UiLocalization.T(Lang, "shipsheet.point.deleteLabel");
 
     private string _label = "";
     public string Label { get => _label; set { _label = value; Raise(); } }

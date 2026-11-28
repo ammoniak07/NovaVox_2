@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
+using NovaVox.Core.Localization;
 
 namespace NovaVox.App.ViewModels;
 
@@ -8,6 +9,11 @@ public sealed class GameLogPhraseRowVm : INotifyPropertyChanged
 {
     public event PropertyChangedEventHandler? PropertyChanged;
     private void Raise([CallerMemberName] string? name = null) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+
+    private string _lang = UiLocalization.DefaultLanguage;
+    public string Lang { get => _lang; set { _lang = value; Raise(nameof(SaveLabel)); Raise(nameof(UnsavedLabel)); } }
+    public string SaveLabel => UiLocalization.T(Lang, "gamelog.row.saveLabel");
+    public string UnsavedLabel => UiLocalization.T(Lang, "gamelog.row.unsavedLabel");
 
     public required string Key { get; init; }
     public required string Label { get; init; }
