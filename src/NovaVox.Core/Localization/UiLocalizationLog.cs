@@ -15,6 +15,8 @@ internal static class UiLocalizationLog
                 ["log.piper.engineInstallFailed"] = "[Erreur Piper] Échec de l'installation du moteur (voir détails ci-dessus).",
                 ["log.piper.voiceDownloaded"] = "Voix Piper « {0} » téléchargée.",
                 ["log.piper.voiceDownloadFailed"] = "[Erreur Piper] Téléchargement de la voix « {0} » échoué.",
+                ["log.commands.created"] = "Commande créée.",
+                ["log.commands.titleCreated"] = "Titre de groupe créé.",
             },
             ["en"] = new Dictionary<string, string>
             {
@@ -25,6 +27,8 @@ internal static class UiLocalizationLog
                 ["log.piper.engineInstallFailed"] = "[Piper error] Engine installation failed (see details above).",
                 ["log.piper.voiceDownloaded"] = "Piper voice « {0} » downloaded.",
                 ["log.piper.voiceDownloadFailed"] = "[Piper error] Download of voice « {0} » failed.",
+                ["log.commands.created"] = "Command created.",
+                ["log.commands.titleCreated"] = "Group title created.",
             },
             ["nl"] = new Dictionary<string, string>
             {
@@ -35,6 +39,8 @@ internal static class UiLocalizationLog
                 ["log.piper.engineInstallFailed"] = "[Piper-fout] Installatie van de motor mislukt (zie details hierboven).",
                 ["log.piper.voiceDownloaded"] = "Piper-stem « {0} » gedownload.",
                 ["log.piper.voiceDownloadFailed"] = "[Piper-fout] Download van stem « {0} » mislukt.",
+                ["log.commands.created"] = "Opdracht aangemaakt.",
+                ["log.commands.titleCreated"] = "Groepstitel aangemaakt.",
             },
             ["es"] = new Dictionary<string, string>
             {
@@ -45,6 +51,8 @@ internal static class UiLocalizationLog
                 ["log.piper.engineInstallFailed"] = "[Error de Piper] Fallo al instalar el motor (ver detalles arriba).",
                 ["log.piper.voiceDownloaded"] = "Voz Piper « {0} » descargada.",
                 ["log.piper.voiceDownloadFailed"] = "[Error de Piper] Fallo al descargar la voz « {0} ».",
+                ["log.commands.created"] = "Comando creado.",
+                ["log.commands.titleCreated"] = "Título de grupo creado.",
             },
             ["it"] = new Dictionary<string, string>
             {
@@ -55,6 +63,8 @@ internal static class UiLocalizationLog
                 ["log.piper.engineInstallFailed"] = "[Errore Piper] Installazione del motore non riuscita (vedi dettagli sopra).",
                 ["log.piper.voiceDownloaded"] = "Voce Piper « {0} » scaricata.",
                 ["log.piper.voiceDownloadFailed"] = "[Errore Piper] Download della voce « {0} » non riuscito.",
+                ["log.commands.created"] = "Comando creato.",
+                ["log.commands.titleCreated"] = "Titolo di gruppo creato.",
             },
             ["de"] = new Dictionary<string, string>
             {
@@ -65,6 +75,8 @@ internal static class UiLocalizationLog
                 ["log.piper.engineInstallFailed"] = "[Piper-Fehler] Installation der Engine fehlgeschlagen (siehe Details oben).",
                 ["log.piper.voiceDownloaded"] = "Piper-Stimme „{0}“ heruntergeladen.",
                 ["log.piper.voiceDownloadFailed"] = "[Piper-Fehler] Download der Stimme „{0}“ fehlgeschlagen.",
+                ["log.commands.created"] = "Befehl erstellt.",
+                ["log.commands.titleCreated"] = "Gruppentitel erstellt.",
             },
         };
 }

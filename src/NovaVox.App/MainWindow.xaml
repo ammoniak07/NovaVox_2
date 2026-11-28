@@ -188,11 +188,11 @@
                      voir la même technique sur la rangée de boutons d'en-tête ci-dessus. -->
                 <ScrollViewer Grid.Row="0" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Margin="0,0,0,8">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="Profil :" VerticalAlignment="Center" Margin="0,0,6,0" />
+                        <TextBlock x:Name="ProfileLabelText" Text="Profil :" VerticalAlignment="Center" Margin="0,0,6,0" />
                         <ComboBox x:Name="ProfileCombo" Width="180" DisplayMemberPath="Name" SelectionChanged="ProfileCombo_SelectionChanged" />
-                        <Button Content="Nouveau" Margin="6,0,0,0" Click="NewProfile_Click" />
-                        <Button Content="Renommer" Margin="6,0,0,0" Click="RenameProfile_Click" />
-                        <Button Content="Supprimer" Margin="6,0,0,0" Click="DeleteProfile_Click" />
+                        <Button x:Name="NewProfileButton" Content="Nouveau" Margin="6,0,0,0" Click="NewProfile_Click" />
+                        <Button x:Name="RenameProfileButton" Content="Renommer" Margin="6,0,0,0" Click="RenameProfile_Click" />
+                        <Button x:Name="DeleteProfileButton" Content="Supprimer" Margin="6,0,0,0" Click="DeleteProfile_Click" />
                     </StackPanel>
                 </ScrollViewer>
 
@@ -229,12 +229,12 @@
                              120px) ne doit pas bloquer le redimensionnement de la fenêtre. -->
                         <ScrollViewer Grid.Row="0" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Margin="0,0,0,8">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="COMMANDES" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                <TextBlock x:Name="CommandsListTitleText" Text="COMMANDES" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
                                 <Border Style="{StaticResource CountBadgeStyle}" Margin="8,0,0,0">
                                     <TextBlock x:Name="CommandCountText" Text="0" Foreground="{DynamicResource AccentBrush}" FontWeight="Bold" FontSize="12" />
                                 </Border>
-                                <Button Content="+ Commande" Margin="16,0,0,0" Click="AddCommand_Click" />
-                                <Button Content="+ Titre" Margin="6,0,0,0" Click="AddTitle_Click" />
+                                <Button x:Name="AddCommandButton" Content="+ Commande" Margin="16,0,0,0" Click="AddCommand_Click" />
+                                <Button x:Name="AddTitleButton" Content="+ Titre" Margin="6,0,0,0" Click="AddTitle_Click" />
                                 <!-- Filtre texte (phrase / touche / synonyme) : ne touche jamais
                                      à _state.Commands lui-même (glisser-déposer et ordre intacts),
                                      seulement à VoiceCommandRow.RowVisible — voir
@@ -269,7 +269,7 @@
                                                     <ColumnDefinition Width="Auto" />
                                                 </Grid.ColumnDefinitions>
                                                 <Border Grid.Column="0" Width="30" Background="Transparent" Cursor="SizeAll" VerticalAlignment="Stretch"
-                                                        ToolTip="Glisser pour réordonner" MouseLeftButtonDown="DragHandle_MouseLeftButtonDown">
+                                                        ToolTip="{Binding DragHandleTooltip}" MouseLeftButtonDown="DragHandle_MouseLeftButtonDown">
                                                     <Path Data="{StaticResource DragHandleGeometry}" Fill="{DynamicResource MutedBrush}"
                                                           Width="14" Height="20" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                                 </Border>
@@ -277,8 +277,8 @@
                                                          Background="Transparent" BorderThickness="0" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" />
                                                 <StackPanel Grid.Column="2" Orientation="Horizontal">
                                                     <Button Width="34" Height="34" Padding="0" FontSize="15" Content="{Binding CollapseGlyph}"
-                                                            Click="ToggleTitleCollapsed_Click" ToolTip="Replier/déplier ce groupe" />
-                                                    <Button Style="{StaticResource DeleteIconButtonStyle}" Width="34" Height="34" Margin="4,0,0,0" Click="DeleteRow_Click" ToolTip="Supprimer">
+                                                            Click="ToggleTitleCollapsed_Click" ToolTip="{Binding CollapseToggleTooltip}" />
+                                                    <Button Style="{StaticResource DeleteIconButtonStyle}" Width="34" Height="34" Margin="4,0,0,0" Click="DeleteRow_Click" ToolTip="{Binding DeleteTooltip}">
                                                         <TextBlock Style="{StaticResource DeleteIconGlyphStyle}" FontSize="16" />
                                                     </Button>
                                                 </StackPanel>
@@ -300,7 +300,7 @@
                                                     </Grid.ColumnDefinitions>
 
                                                     <Border Grid.Column="0" Width="30" Background="Transparent" Cursor="SizeAll" VerticalAlignment="Stretch"
-                                                            ToolTip="Glisser pour réordonner" MouseLeftButtonDown="DragHandle_MouseLeftButtonDown">
+                                                            ToolTip="{Binding DragHandleTooltip}" MouseLeftButtonDown="DragHandle_MouseLeftButtonDown">
                                                         <Path Data="{StaticResource DragHandleGeometry}" Fill="{DynamicResource MutedBrush}"
                                                               Width="14" Height="20" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                                     </Border>
@@ -308,32 +308,32 @@
                                                     <Button Grid.Column="1" Content="{Binding KeysDisplayWithBadges}" FontFamily="Consolas" FontWeight="Bold"
                                                             Background="{DynamicResource PanelBrush}" Foreground="{DynamicResource AccentBrush}"
                                                             BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1" Padding="8,3" Margin="0,0,8,0"
-                                                            ToolTip="Cliquer pour choisir la ou les touches (clavier interactif)" Click="CommandKeysButton_Click" />
+                                                            ToolTip="{Binding KeysButtonTooltip}" Click="CommandKeysButton_Click" />
 
                                                     <TextBox Grid.Column="2" Text="{Binding Phrase, UpdateSourceTrigger=PropertyChanged}"
-                                                             ToolTip="Phrase à dire" Background="Transparent" BorderThickness="0" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                                             ToolTip="{Binding PhraseTooltip}" Background="Transparent" BorderThickness="0" VerticalAlignment="Center" Margin="0,0,8,0" />
 
                                                     <Button Grid.Column="3" Content="{Binding SynonymsCountLabel}" Visibility="{Binding HasSynonyms, Converter={StaticResource BoolToVis}}"
                                                             Background="{DynamicResource PanelBrush}" Foreground="{DynamicResource AccentBrush}"
                                                             BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1"
-                                                            ToolTip="Afficher/masquer les synonymes" Click="ToggleSynonyms_Click" Margin="0,0,6,0" />
+                                                            ToolTip="{Binding SynonymsToggleTooltip}" Click="ToggleSynonyms_Click" Margin="0,0,6,0" />
 
                                                     <StackPanel Grid.Column="4" Orientation="Horizontal">
-                                                        <CheckBox Content="Lire" IsChecked="{Binding SpeakOnKeyPress, Mode=TwoWay}" VerticalAlignment="Center" Margin="0,0,8,0"
-                                                                  ToolTip="Si coché : quand tu appuies toi-même sur la touche de cette commande, Nova lit la phrase" />
+                                                        <CheckBox Content="{Binding SpeakOnKeyPressLabel}" IsChecked="{Binding SpeakOnKeyPress, Mode=TwoWay}" VerticalAlignment="Center" Margin="0,0,8,0"
+                                                                  ToolTip="{Binding SpeakOnKeyPressTooltip}" />
                                                         <Button Content="{Binding SpeakJoystickLabel}" Height="34" Margin="0,0,8,0" Padding="6,0"
                                                                 Visibility="{Binding SpeakOnKeyPress, Converter={StaticResource BoolToVis}}"
                                                                 Click="SpeakJoystickButton_Click" MouseRightButtonUp="SpeakJoystickButton_RightClick"
                                                                 ToolTip="{Binding SpeakJoystickTooltip}" />
-                                                        <Button Width="34" Height="34" Padding="0" FontSize="15" Click="SpeakCommand_Click" ToolTip="Écouter la phrase" Content="▶️" />
-                                                        <Button Content="+ syn" Height="34" Margin="6,0,0,0" Click="AddSynonym_Click" ToolTip="Ajouter un synonyme" />
+                                                        <Button Width="34" Height="34" Padding="0" FontSize="15" Click="SpeakCommand_Click" ToolTip="{Binding SpeakCommandTooltip}" Content="▶️" />
+                                                        <Button Content="{Binding AddSynonymLabel}" Height="34" Margin="6,0,0,0" Click="AddSynonym_Click" ToolTip="{Binding AddSynonymTooltip}" />
                                                         <Button Content="{Binding ExtraStepsCountLabel}" Visibility="{Binding HasExtraSteps, Converter={StaticResource BoolToVis}}"
                                                                 Background="{DynamicResource PanelBrush}" Foreground="{DynamicResource AccentBrush}"
                                                                 BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1" Height="34" Margin="6,0,0,0"
-                                                                ToolTip="Afficher/masquer les étapes supplémentaires" Click="ToggleExtraSteps_Click" />
-                                                        <Button Content="+ étape" Height="34" Margin="6,0,0,0" Click="AddExtraStep_Click"
-                                                                ToolTip="Ajouter une étape : une suite de touches jouée après l'action principale" />
-                                                        <Button Style="{StaticResource DeleteIconButtonStyle}" Width="34" Height="34" Margin="6,0,0,0" Click="DeleteRow_Click" ToolTip="Supprimer">
+                                                                ToolTip="{Binding ExtraStepsToggleTooltip}" Click="ToggleExtraSteps_Click" />
+                                                        <Button Content="{Binding AddExtraStepLabel}" Height="34" Margin="6,0,0,0" Click="AddExtraStep_Click"
+                                                                ToolTip="{Binding AddExtraStepTooltip}" />
+                                                        <Button Style="{StaticResource DeleteIconButtonStyle}" Width="34" Height="34" Margin="6,0,0,0" Click="DeleteRow_Click" ToolTip="{Binding DeleteTooltip}">
                                                             <TextBlock Style="{StaticResource DeleteIconGlyphStyle}" FontSize="16" />
                                                         </Button>
                                                     </StackPanel>
@@ -351,10 +351,10 @@
                                                                 <TextBlock Grid.Column="0" Text="{Binding}" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" />
                                                                 <Button Grid.Column="1" Width="32" Height="30" Padding="0" FontSize="14"
                                                                         Tag="{Binding RelativeSource={RelativeSource AncestorType=ListBoxItem}, Path=DataContext}"
-                                                                        Click="EditSynonym_Click" ToolTip="Modifier ce synonyme" Content="✏️" />
+                                                                        Click="EditSynonym_Click" ToolTip="{Binding RelativeSource={RelativeSource AncestorType=ListBoxItem}, Path=DataContext.SynonymEditTooltip}" Content="✏️" />
                                                                 <Button Grid.Column="2" Style="{StaticResource DeleteIconButtonStyle}" Width="32" Height="30" Margin="4,0,0,0"
                                                                         Tag="{Binding RelativeSource={RelativeSource AncestorType=ListBoxItem}, Path=DataContext}"
-                                                                        Click="DeleteSynonym_Click" ToolTip="Supprimer ce synonyme">
+                                                                        Click="DeleteSynonym_Click" ToolTip="{Binding RelativeSource={RelativeSource AncestorType=ListBoxItem}, Path=DataContext.SynonymDeleteTooltip}">
                                                                     <TextBlock Style="{StaticResource DeleteIconGlyphStyle}" FontSize="14" />
                                                                 </Button>
                                                             </Grid>
@@ -375,15 +375,15 @@
                                                                 </Grid.ColumnDefinitions>
                                                                 <TextBlock Grid.Column="0" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center">
                                                                     <Run Text="{Binding Keys, Mode=OneWay}" FontFamily="Consolas" />
-                                                                    <Run Text=" — délai " />
+                                                                    <Run Text="{Binding RelativeSource={RelativeSource AncestorType=ListBoxItem}, Path=DataContext.ExtraStepDelaySeparator}" />
                                                                     <Run Text="{Binding DelayBefore, Mode=OneWay, StringFormat={}{0:F1}s}" />
                                                                 </TextBlock>
                                                                 <Button Grid.Column="1" Width="32" Height="30" Padding="0" FontSize="14"
                                                                         Tag="{Binding RelativeSource={RelativeSource AncestorType=ListBoxItem}, Path=DataContext}"
-                                                                        Click="EditExtraStep_Click" ToolTip="Modifier cette étape" Content="✏️" />
+                                                                        Click="EditExtraStep_Click" ToolTip="{Binding RelativeSource={RelativeSource AncestorType=ListBoxItem}, Path=DataContext.ExtraStepEditTooltip}" Content="✏️" />
                                                                 <Button Grid.Column="2" Style="{StaticResource DeleteIconButtonStyle}" Width="32" Height="30" Margin="4,0,0,0"
                                                                         Tag="{Binding RelativeSource={RelativeSource AncestorType=ListBoxItem}, Path=DataContext}"
-                                                                        Click="DeleteExtraStep_Click" ToolTip="Supprimer cette étape">
+                                                                        Click="DeleteExtraStep_Click" ToolTip="{Binding RelativeSource={RelativeSource AncestorType=ListBoxItem}, Path=DataContext.ExtraStepDeleteTooltip}">
                                                                     <TextBlock Style="{StaticResource DeleteIconGlyphStyle}" FontSize="14" />
                                                                 </Button>
                                                             </Grid>
@@ -417,8 +417,8 @@
                     <!-- ScrollViewer : même raison que les autres rangées de boutons ci-dessus. -->
                     <ScrollViewer Grid.Row="0" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Margin="0,0,0,8">
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="JOURNAL SYSTÈME" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
-                            <Button Content="Effacer" Margin="16,0,0,0" Click="ClearLog_Click" />
+                            <TextBlock x:Name="SystemLogTitleText" Text="JOURNAL SYSTÈME" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            <Button x:Name="ClearLogButton" Content="Effacer" Margin="16,0,0,0" Click="ClearLog_Click" />
                         </StackPanel>
                     </ScrollViewer>
 

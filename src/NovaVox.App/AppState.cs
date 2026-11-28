@@ -64,7 +64,11 @@ public sealed class AppState
     {
         Commands.Clear();
         foreach (var cmd in CommandStore.LoadCommands())
-            Commands.Add(VoiceCommandRow.FromModel(cmd));
+        {
+            var row = VoiceCommandRow.FromModel(cmd);
+            row.Lang = Ai.UiLanguage;
+            Commands.Add(row);
+        }
     }
 
     /// <summary>Ne recharge que les profils de commandes du mode de jeu actif — un profil Star Citizen n'est ni visible ni sélectionnable en mode "Autre jeu", et inversement.</summary>

@@ -554,14 +554,16 @@ public partial class MainWindow : Window
 
     private void AddCommand_Click(object sender, RoutedEventArgs e)
     {
-        _state.Commands.Insert(0, new VoiceCommandRow { Phrase = "nouvelle commande", Keys = "n" });
-        AppendLog("Commande créée.", "diagnostic");
+        var lang = _state.Ai.UiLanguage;
+        _state.Commands.Insert(0, new VoiceCommandRow { Phrase = UiLocalization.T(lang, "commands.row.defaultPhrase"), Keys = "n", Lang = lang });
+        AppendLog(UiLocalization.T(lang, "log.commands.created"), "diagnostic");
     }
 
     private void AddTitle_Click(object sender, RoutedEventArgs e)
     {
-        _state.Commands.Insert(0, new VoiceCommandRow { IsTitle = true, Phrase = "Nouveau groupe" });
-        AppendLog("Titre de groupe créé.", "diagnostic");
+        var lang = _state.Ai.UiLanguage;
+        _state.Commands.Insert(0, new VoiceCommandRow { IsTitle = true, Phrase = UiLocalization.T(lang, "commands.row.defaultGroupTitle"), Lang = lang });
+        AppendLog(UiLocalization.T(lang, "log.commands.titleCreated"), "diagnostic");
     }
 
     private static VoiceCommandRow? RowFromSender(object sender) =>
@@ -2046,6 +2048,11 @@ public partial class MainWindow : Window
         TopbarSubtitleText.Text = T("topbar.subtitle");
         RefreshGeminiAssistantLabel();
         SetHeaderButtonLabel(GameLogHeaderButton, T("topbar.gamelog"));
+        SetHeaderButtonLabel(ShipCheatSheetHeaderButton, T("topbar.ships"));
+        SetHeaderButtonLabel(SchemasHeaderButton, T("topbar.schemas"));
+        SetHeaderButtonLabel(StatsHeaderButton, T("topbar.stats"));
+        PenetrationHeaderButton.Content = _headerButtonsCompact ? "🎯" : T("topbar.penetration");
+        PenetrationHeaderButton.ToolTip = T("topbar.penetration.tooltip");
         SettingsButton.ToolTip = T("topbar.settings");
         ThemeCombo.ToolTip = T("topbar.theme");
         SettingsTitleText.Text = T("settings.title");
@@ -2264,6 +2271,20 @@ public partial class MainWindow : Window
         OrbCaptionCheckbox.Content = T("settings.orb.caption");
         UpdateOrbZonesText();
         OrbGagMinutesValueText.Text = string.Format(T("settings.orb.gagFrequency.value"), (int)Math.Round(OrbGagMinutesSlider.Value));
+
+        // Zone des commandes et journal système.
+        ProfileLabelText.Text = T("commands.profile.label");
+        NewProfileButton.Content = T("commands.profile.new");
+        RenameProfileButton.Content = T("commands.profile.rename");
+        DeleteProfileButton.Content = T("commands.profile.delete");
+        CommandsListTitleText.Text = T("commands.list.title");
+        AddCommandButton.Content = T("commands.list.addCommand");
+        AddTitleButton.Content = T("commands.list.addTitle");
+        CommandsSearchBox.ToolTip = T("commands.list.searchTooltip");
+        CommandsSearchPlaceholder.Text = T("commands.list.searchPlaceholder");
+        SystemLogTitleText.Text = T("commands.log.title");
+        ClearLogButton.Content = T("commands.log.clear");
+        foreach (var row in _state.Commands) row.Lang = lang;
     }
 
     /// <summary>
@@ -2314,12 +2335,13 @@ public partial class MainWindow : Window
         _headerButtonsCompact = shouldBeCompact;
 
         RefreshGeminiAssistantLabel();
-        SetHeaderButtonLabel(GameLogHeaderButton, UiLocalization.T(_state.Ai.UiLanguage, "topbar.gamelog"));
-        SetHeaderButtonLabel(ShipCheatSheetHeaderButton, "🚀 Vaisseaux");
-        SetHeaderButtonLabel(SchemasHeaderButton, "📐 Schémas");
-        SetHeaderButtonLabel(StatsHeaderButton, "📊 Statistiques");
+        var lang = _state.Ai.UiLanguage;
+        SetHeaderButtonLabel(GameLogHeaderButton, UiLocalization.T(lang, "topbar.gamelog"));
+        SetHeaderButtonLabel(ShipCheatSheetHeaderButton, UiLocalization.T(lang, "topbar.ships"));
+        SetHeaderButtonLabel(SchemasHeaderButton, UiLocalization.T(lang, "topbar.schemas"));
+        SetHeaderButtonLabel(StatsHeaderButton, UiLocalization.T(lang, "topbar.stats"));
         // Pénétration garde son infobulle explicative : seul le texte du bouton change.
-        PenetrationHeaderButton.Content = _headerButtonsCompact ? "🎯" : "🎯 Pénétration";
+        PenetrationHeaderButton.Content = _headerButtonsCompact ? "🎯" : UiLocalization.T(lang, "topbar.penetration");
     }
 
     private void MainWindow_SizeChanged(object sender, SizeChangedEventArgs e) => UpdateHeaderButtonsCompactMode(e.NewSize.Width);

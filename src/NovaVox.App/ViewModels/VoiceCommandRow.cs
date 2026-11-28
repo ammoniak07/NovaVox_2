@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using NovaVox.Core.Commands;
+using NovaVox.Core.Localization;
 
 namespace NovaVox.App.ViewModels;
 
@@ -17,6 +18,66 @@ public sealed class VoiceCommandRow : INotifyPropertyChanged
 
     private void Raise([CallerMemberName] string? name = null) =>
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+
+    /// <summary>
+    /// Langue de l'interface, pour les libellés/tooltips ci-dessous traduits
+    /// via UiLocalization — tous les éléments statiques de cette ligne sont
+    /// dans un DataTemplate (ListBox.ItemTemplate de CommandsList), donc pas
+    /// directement accessibles par x:Name depuis ApplyUiTranslations
+    /// (MainWindow.xaml.cs) : ils passent par ces propriétés calculées à la
+    /// place, mises à jour par AppState (création des lignes) et MainWindow
+    /// (ApplyUiTranslations, à chaque changement de langue).
+    /// </summary>
+    private string _lang = UiLocalization.DefaultLanguage;
+    public string Lang
+    {
+        get => _lang;
+        set
+        {
+            _lang = value;
+            Raise(nameof(DragHandleTooltip));
+            Raise(nameof(CollapseToggleTooltip));
+            Raise(nameof(DeleteTooltip));
+            Raise(nameof(KeysButtonTooltip));
+            Raise(nameof(PhraseTooltip));
+            Raise(nameof(SynonymsToggleTooltip));
+            Raise(nameof(SpeakOnKeyPressLabel));
+            Raise(nameof(SpeakOnKeyPressTooltip));
+            Raise(nameof(SpeakCommandTooltip));
+            Raise(nameof(AddSynonymLabel));
+            Raise(nameof(AddSynonymTooltip));
+            Raise(nameof(ExtraStepsToggleTooltip));
+            Raise(nameof(AddExtraStepLabel));
+            Raise(nameof(AddExtraStepTooltip));
+            Raise(nameof(SynonymEditTooltip));
+            Raise(nameof(SynonymDeleteTooltip));
+            Raise(nameof(ExtraStepEditTooltip));
+            Raise(nameof(ExtraStepDeleteTooltip));
+            Raise(nameof(ExtraStepDelaySeparator));
+            Raise(nameof(SpeakJoystickLabel));
+            Raise(nameof(SpeakJoystickTooltip));
+        }
+    }
+
+    public string DragHandleTooltip => UiLocalization.T(Lang, "commands.row.dragHandle.tooltip");
+    public string CollapseToggleTooltip => UiLocalization.T(Lang, "commands.row.collapseToggle.tooltip");
+    public string DeleteTooltip => UiLocalization.T(Lang, "commands.row.delete.tooltip");
+    public string KeysButtonTooltip => UiLocalization.T(Lang, "commands.row.keysButton.tooltip");
+    public string PhraseTooltip => UiLocalization.T(Lang, "commands.row.phrase.tooltip");
+    public string SynonymsToggleTooltip => UiLocalization.T(Lang, "commands.row.synonymsToggle.tooltip");
+    public string SpeakOnKeyPressLabel => UiLocalization.T(Lang, "commands.row.speakOnKeyPress.label");
+    public string SpeakOnKeyPressTooltip => UiLocalization.T(Lang, "commands.row.speakOnKeyPress.tooltip");
+    public string SpeakCommandTooltip => UiLocalization.T(Lang, "commands.row.speakCommand.tooltip");
+    public string AddSynonymLabel => UiLocalization.T(Lang, "commands.row.addSynonym.label");
+    public string AddSynonymTooltip => UiLocalization.T(Lang, "commands.row.addSynonym.tooltip");
+    public string ExtraStepsToggleTooltip => UiLocalization.T(Lang, "commands.row.extraStepsToggle.tooltip");
+    public string AddExtraStepLabel => UiLocalization.T(Lang, "commands.row.addExtraStep.label");
+    public string AddExtraStepTooltip => UiLocalization.T(Lang, "commands.row.addExtraStep.tooltip");
+    public string SynonymEditTooltip => UiLocalization.T(Lang, "commands.row.synonymEdit.tooltip");
+    public string SynonymDeleteTooltip => UiLocalization.T(Lang, "commands.row.synonymDelete.tooltip");
+    public string ExtraStepEditTooltip => UiLocalization.T(Lang, "commands.row.extraStepEdit.tooltip");
+    public string ExtraStepDeleteTooltip => UiLocalization.T(Lang, "commands.row.extraStepDelete.tooltip");
+    public string ExtraStepDelaySeparator => UiLocalization.T(Lang, "commands.row.extraStepDelaySeparator");
 
     private bool _isTitle;
     public bool IsTitle
@@ -83,14 +144,14 @@ public sealed class VoiceCommandRow : INotifyPropertyChanged
     }
 
     public string SpeakJoystickLabel =>
-        SpeakJoystickCapturing ? "🕹 appuie…"
+        SpeakJoystickCapturing ? UiLocalization.T(Lang, "commands.row.speakJoystick.capturing")
         : NovaVox.Core.Hotkeys.JoystickHotkeyCodec.Decode(SpeakJoystickButton) is { Button: { } button } ? $"🕹 {button}"
-        : GameJoystickHint.Length > 0 ? $"🕹 {GameJoystickHint} (jeu)"
+        : GameJoystickHint.Length > 0 ? string.Format(UiLocalization.T(Lang, "commands.row.speakJoystick.gameHint"), GameJoystickHint)
         : "🕹 +";
 
     public string SpeakJoystickTooltip =>
-        "Bouton de joystick qui déclenche aussi la lecture (clic : choisir le bouton, clic droit : le retirer)."
-        + (GameJoystickHint.Length > 0 ? $"\nTrouvé automatiquement dans les assignations de Star Citizen : {GameJoystickHint}." : "");
+        UiLocalization.T(Lang, "commands.row.speakJoystick.tooltip")
+        + (GameJoystickHint.Length > 0 ? "\n" + string.Format(UiLocalization.T(Lang, "commands.row.speakJoystick.tooltip.foundInGame"), GameJoystickHint) : "");
 
     public ObservableCollection<string> Synonyms { get; } = new();
 
