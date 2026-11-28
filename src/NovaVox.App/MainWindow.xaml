@@ -591,20 +591,20 @@
                                 <Slider x:Name="TtsVolumeSlider" Minimum="0.1" Maximum="1.5" ValueChanged="TtsVolumeSlider_ValueChanged" />
                                 <TextBlock x:Name="NumberStyleLabelText" Text="Prononciation des nombres (français)" Margin="0,12,0,4" />
                                 <ComboBox x:Name="FrenchNumberStyleCombo" SelectionChanged="FrenchNumberStyleCombo_SelectionChanged">
-                                    <ComboBoxItem Content="Français (France) — soixante-dix, quatre-vingt-dix" Tag="france" />
-                                    <ComboBoxItem Content="Français (Belgique) — septante, nonante" Tag="belgique" />
+                                    <ComboBoxItem x:Name="FrenchNumberStyleFranceItem" Content="Français (France) — soixante-dix, quatre-vingt-dix" Tag="france" />
+                                    <ComboBoxItem x:Name="FrenchNumberStyleBelgiumItem" Content="Français (Belgique) — septante, nonante" Tag="belgique" />
                                 </ComboBox>
                                 <CheckBox x:Name="ConfirmCommandsCheckbox" Content="Confirmer les commandes à voix haute" Margin="0,16,0,0"
                                           Checked="ConfirmCommandsCheckbox_Changed" Unchecked="ConfirmCommandsCheckbox_Changed" />
                                 <CheckBox x:Name="RadioEffectCheckbox" Content="Effet radio de vaisseau" Margin="0,8,0,0" Checked="RadioEffectCheckbox_Changed" Unchecked="RadioEffectCheckbox_Changed" />
 
-                                <TextBlock Text="Moteur vocal (Piper)" FontWeight="Bold" Margin="0,16,0,6" />
+                                <TextBlock x:Name="PiperEngineLabelText" Text="Moteur vocal (Piper)" FontWeight="Bold" Margin="0,16,0,6" />
                                 <StackPanel Orientation="Horizontal">
                                     <Button x:Name="InstallPiperEngineButton" Content="Installer le moteur Piper" Click="InstallPiperEngine_Click" />
                                     <TextBlock x:Name="PiperEngineStatusText" Text="" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Margin="8,0,0,0" TextWrapping="Wrap" />
                                 </StackPanel>
 
-                                <TextBlock Text="Voix disponibles" FontWeight="Bold" Margin="0,16,0,6" />
+                                <TextBlock x:Name="PiperVoicesLabelText" Text="Voix disponibles" FontWeight="Bold" Margin="0,16,0,6" />
                                 <ItemsControl x:Name="PiperVoicesList">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
@@ -615,9 +615,9 @@
                                                                      Content="{Binding Label}" IsEnabled="{Binding IsInstalled}" VerticalAlignment="Center" />
                                                     </StackPanel>
                                                     <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                                                        <Button Content="Télécharger" Visibility="{Binding CanDownload, Converter={StaticResource BoolToVis}}" Click="DownloadPiperVoice_Click" />
-                                                        <Button Content="Supprimer" Visibility="{Binding IsInstalled, Converter={StaticResource BoolToVis}}" Click="DeletePiperVoice_Click" Margin="6,0,0,0" />
-                                                        <Button Content="Tester" Visibility="{Binding IsInstalled, Converter={StaticResource BoolToVis}}" Click="TestPiperVoice_Click" Margin="6,0,0,0" />
+                                                        <Button Content="{Binding DownloadLabel}" Visibility="{Binding CanDownload, Converter={StaticResource BoolToVis}}" Click="DownloadPiperVoice_Click" />
+                                                        <Button Content="{Binding DeleteLabel}" Visibility="{Binding IsInstalled, Converter={StaticResource BoolToVis}}" Click="DeletePiperVoice_Click" Margin="6,0,0,0" />
+                                                        <Button Content="{Binding TestLabel}" Visibility="{Binding IsInstalled, Converter={StaticResource BoolToVis}}" Click="TestPiperVoice_Click" Margin="6,0,0,0" />
                                                         <TextBlock Text="{Binding StatusText}" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Margin="8,0,0,0" />
                                                     </StackPanel>
                                                 </StackPanel>
@@ -626,9 +626,9 @@
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
 
-                                <TextBlock Text="Vitesse (length_scale)" Margin="0,16,0,0" />
+                                <TextBlock x:Name="PiperSpeedLabelText" Text="Vitesse (length_scale)" Margin="0,16,0,0" />
                                 <Slider x:Name="PiperLengthScaleSlider" Minimum="0.5" Maximum="2.0" ValueChanged="PiperLengthScaleSlider_ValueChanged" />
-                                <TextBlock Text="Expressivité (noise_scale)" />
+                                <TextBlock x:Name="PiperExpressivityLabelText" Text="Expressivité (noise_scale)" />
                                 <Slider x:Name="PiperNoiseScaleSlider" Minimum="0.0" Maximum="1.5" ValueChanged="PiperNoiseScaleSlider_ValueChanged" />
                             </StackPanel>
                             </ScrollViewer>
@@ -641,22 +641,22 @@
                                 <CheckBox x:Name="GeminiWikiEnabledCheckbox" Content="Rechercher du contexte sur le wiki Star Citizen" Margin="0,6,0,0"
                                           ToolTip="À désactiver pour un profil sans rapport avec Star Citizen (voir Profil > 🕹 Autre jeu)."
                                           Checked="GeminiWikiEnabledCheckbox_Changed" Unchecked="GeminiWikiEnabledCheckbox_Changed" />
-                                <TextBlock Text="Clé API" Margin="0,12,0,4" />
+                                <TextBlock x:Name="GeminiApiKeyLabelText" Text="Clé API" Margin="0,12,0,4" />
                                 <TextBox x:Name="GeminiApiKeyBox" LostFocus="GeminiApiKeyBox_LostFocus" />
-                                <TextBlock Text="Modèle" Margin="0,12,0,4" />
+                                <TextBlock x:Name="GeminiModelLabelText" Text="Modèle" Margin="0,12,0,4" />
                                 <ComboBox x:Name="GeminiModelCombo" DisplayMemberPath="Label" SelectionChanged="GeminiModelCombo_SelectionChanged" />
                                 <TextBlock x:Name="GeminiModelDescText" Foreground="{DynamicResource MutedBrush}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0" />
-                                <TextBlock Text="Nom de l'assistante" Margin="0,12,0,4" />
+                                <TextBlock x:Name="GeminiNameLabelText" Text="Nom de l'assistante" Margin="0,12,0,4" />
                                 <TextBox x:Name="GeminiNameBox" LostFocus="GeminiNameBox_LostFocus" />
-                                <TextBlock Text="Ton prénom" Margin="0,12,0,4" />
+                                <TextBlock x:Name="UserNameLabelText" Text="Ton prénom" Margin="0,12,0,4" />
                                 <TextBox x:Name="UserNameBox" LostFocus="UserNameBox_LostFocus" ToolTip="Gemini t'appellera par ce prénom dans ses réponses — laisse vide pour ne pas le préciser." />
-                                <TextBlock Text="Longueur des réponses" Margin="0,12,0,4" />
+                                <TextBlock x:Name="GeminiResponseLengthLabelText" Text="Longueur des réponses" Margin="0,12,0,4" />
                                 <ComboBox x:Name="GeminiResponseLengthCombo" SelectionChanged="GeminiResponseLengthCombo_SelectionChanged">
-                                    <ComboBoxItem Content="Courte" Tag="short" />
-                                    <ComboBoxItem Content="Normale" Tag="normal" />
-                                    <ComboBoxItem Content="Longue" Tag="long" />
+                                    <ComboBoxItem x:Name="GeminiResponseLengthShortItem" Content="Courte" Tag="short" />
+                                    <ComboBoxItem x:Name="GeminiResponseLengthNormalItem" Content="Normale" Tag="normal" />
+                                    <ComboBoxItem x:Name="GeminiResponseLengthLongItem" Content="Longue" Tag="long" />
                                 </ComboBox>
-                                <TextBlock Text="Contexte personnalisé" Margin="0,12,0,4" />
+                                <TextBlock x:Name="GeminiContextLabelText" Text="Contexte personnalisé" Margin="0,12,0,4" />
                                 <TextBox x:Name="GeminiContextBox" AcceptsReturn="True" Height="70" TextWrapping="Wrap"
                                          VerticalScrollBarVisibility="Auto" LostFocus="GeminiContextBox_LostFocus" />
 
@@ -669,33 +669,33 @@
                                 <CheckBox x:Name="GameLogEnabledCheckbox" Content="Surveiller le Game.log" Checked="GameLogEnabledCheckbox_Changed" Unchecked="GameLogEnabledCheckbox_Changed" />
                                 <CheckBox x:Name="GameLogAnnounceCheckbox" Content="Lire les annonces à voix haute" Margin="0,8,0,0"
                                           Checked="GameLogAnnounceCheckbox_Changed" Unchecked="GameLogAnnounceCheckbox_Changed" />
-                                <TextBlock Text="Types d'annonces lues (décocher pour ne plus l'entendre — toujours affichée dans le journal système) :"
+                                <TextBlock x:Name="GameLogAnnounceCategoriesHintText" Text="Types d'annonces lues (décocher pour ne plus l'entendre — toujours affichée dans le journal système) :"
                                            Foreground="{DynamicResource MutedBrush}" FontSize="11" TextWrapping="Wrap" Margin="20,8,0,0" />
                                 <StackPanel x:Name="AnnouncementCategoriesPanel" Margin="20,0,0,0"
                                             IsEnabled="{Binding IsChecked, ElementName=GameLogAnnounceCheckbox}" />
-                                <TextBlock Text="Pseudo RSI" Margin="0,16,0,4" />
+                                <TextBlock x:Name="PlayerHandleLabelText" Text="Pseudo RSI" Margin="0,16,0,4" />
                                 <TextBox x:Name="PlayerHandleBox" LostFocus="PlayerHandleBox_LostFocus" />
 
                                 <!-- Rarement utile (détection automatique) : replié par défaut, déplié
                                      au chargement si un chemin personnalisé est déjà renseigné. -->
                                 <CheckBox x:Name="GameLogAdvancedCheckbox" Content="Afficher les réglages avancés (emplacements des fichiers)" Margin="0,16,0,0" />
                                 <StackPanel Margin="20,4,0,0" Visibility="{Binding IsChecked, ElementName=GameLogAdvancedCheckbox, Converter={StaticResource BoolToVis}}">
-                                    <TextBlock Text="Emplacement du Game.log" Margin="0,4,0,4" />
-                                    <TextBlock Text="Laisse vide pour une détection automatique (tous les disques sont essayés). À renseigner seulement si Star Citizen est installé ailleurs qu'un emplacement standard."
+                                    <TextBlock x:Name="GameLogPathLabelText" Text="Emplacement du Game.log" Margin="0,4,0,4" />
+                                    <TextBlock x:Name="GameLogPathHintText" Text="Laisse vide pour une détection automatique (tous les disques sont essayés). À renseigner seulement si Star Citizen est installé ailleurs qu'un emplacement standard."
                                         Foreground="{DynamicResource MutedBrush}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,6" />
                                     <StackPanel Orientation="Horizontal">
                                         <TextBox x:Name="GameLogPathBox" Width="280" LostFocus="GameLogPathBox_LostFocus"
                                             ToolTip="Chemin complet vers Game.log (ex. D:\StarCitizen\LIVE\Game.log)" />
-                                        <Button Content="Parcourir…" Margin="6,0,0,0" Click="GameLogPathBrowseButton_Click" />
+                                        <Button x:Name="GameLogPathBrowseButton" Content="Parcourir…" Margin="6,0,0,0" Click="GameLogPathBrowseButton_Click" />
                                     </StackPanel>
 
-                                    <TextBlock Text="Emplacement du dossier logbackups" Margin="0,16,0,4" />
-                                    <TextBlock Text="Laisse vide pour utiliser le dossier « logbackups » juste à côté du Game.log ci-dessus. À renseigner seulement si tes archives sont ailleurs (ex. copiées sur un autre disque) — utilisé par « 🔍 Scanner les archives » dans Réglages > 📐 Schémas."
+                                    <TextBlock x:Name="GameLogBackupsPathLabelText" Text="Emplacement du dossier logbackups" Margin="0,16,0,4" />
+                                    <TextBlock x:Name="GameLogBackupsPathHintText" Text="Laisse vide pour utiliser le dossier « logbackups » juste à côté du Game.log ci-dessus. À renseigner seulement si tes archives sont ailleurs (ex. copiées sur un autre disque) — utilisé par « 🔍 Scanner les archives » dans Réglages > 📐 Schémas."
                                         Foreground="{DynamicResource MutedBrush}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,6" />
                                     <StackPanel Orientation="Horizontal">
                                         <TextBox x:Name="GameLogBackupsPathBox" Width="280" LostFocus="GameLogBackupsPathBox_LostFocus"
                                             ToolTip="Chemin complet vers le dossier logbackups (ex. D:\StarCitizen\LIVE\logbackups)" />
-                                        <Button Content="Parcourir…" Margin="6,0,0,0" Click="GameLogBackupsPathBrowseButton_Click" />
+                                        <Button x:Name="GameLogBackupsPathBrowseButton" Content="Parcourir…" Margin="6,0,0,0" Click="GameLogBackupsPathBrowseButton_Click" />
                                     </StackPanel>
                                 </StackPanel>
                             </StackPanel>
@@ -711,29 +711,29 @@
                         <TabItem x:Name="OverlaySettingsTab" Header="🖥 Overlay">
                             <ScrollViewer VerticalScrollBarVisibility="Auto">
                             <StackPanel Margin="10">
-                                <TextBlock Text="Overlay en jeu" FontWeight="Bold" Margin="0,0,0,6" />
+                                <TextBlock x:Name="OverlayInGameLabelText" Text="Overlay en jeu" FontWeight="Bold" Margin="0,0,0,6" />
                                 <CheckBox x:Name="OverlayEnabledCheckbox" Content="Activer l'overlay" Checked="OverlayEnabledCheckbox_Changed" Unchecked="OverlayEnabledCheckbox_Changed" />
                                 <!-- Réglages de l'overlay : visibles seulement quand il est activé. -->
                                 <StackPanel x:Name="OverlayOptionsPanel">
                                     <Button x:Name="ToggleOverlayEditButton" Content="Déplacer l'overlay" Margin="0,8,0,0" HorizontalAlignment="Left" Click="ToggleOverlayEditButton_Click" />
 
-                                    <TextBlock Text="Apparence" FontWeight="Bold" Margin="0,16,0,4" />
+                                    <TextBlock x:Name="OverlayAppearanceLabelText" Text="Apparence" FontWeight="Bold" Margin="0,16,0,4" />
                                     <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="Fond :" VerticalAlignment="Center" />
+                                        <TextBlock x:Name="OverlayBgLabelText" Text="Fond :" VerticalAlignment="Center" />
                                         <Button x:Name="OverlayBgColorSwatch" Width="26" Height="26" Margin="6,0,0,0"
                                                 Style="{StaticResource ColorSwatchButtonStyle}" ToolTip="Choisir une couleur"
                                                 Click="OverlayBgColorSwatch_Click" />
                                         <TextBox x:Name="OverlayBgColorBox" Width="80" Margin="6,0" LostFocus="OverlayAppearance_Changed" />
-                                        <TextBlock Text="Opacité :" VerticalAlignment="Center" Margin="12,0,0,0" />
+                                        <TextBlock x:Name="OverlayBgOpacityLabelText" Text="Opacité :" VerticalAlignment="Center" Margin="12,0,0,0" />
                                         <Slider x:Name="OverlayBgOpacitySlider" Minimum="0" Maximum="100" Width="100" Margin="6,0" ValueChanged="OverlayAppearance_Changed" />
                                     </StackPanel>
                                     <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                                        <TextBlock Text="Texte :" VerticalAlignment="Center" />
+                                        <TextBlock x:Name="OverlayTextLabelText" Text="Texte :" VerticalAlignment="Center" />
                                         <Button x:Name="OverlayTextColorSwatch" Width="26" Height="26" Margin="6,0,0,0"
                                                 Style="{StaticResource ColorSwatchButtonStyle}" ToolTip="Choisir une couleur"
                                                 Click="OverlayTextColorSwatch_Click" />
                                         <TextBox x:Name="OverlayTextColorBox" Width="80" Margin="6,0" LostFocus="OverlayAppearance_Changed" />
-                                        <TextBlock Text="Opacité :" VerticalAlignment="Center" Margin="12,0,0,0" />
+                                        <TextBlock x:Name="OverlayTextOpacityLabelText" Text="Opacité :" VerticalAlignment="Center" Margin="12,0,0,0" />
                                         <Slider x:Name="OverlayTextOpacitySlider" Minimum="0" Maximum="100" Width="100" Margin="6,0" ValueChanged="OverlayAppearance_Changed" />
                                     </StackPanel>
                                     <!-- Une seule échelle pour tout l'overlay (texte, icônes, espacements) —
@@ -741,7 +741,7 @@
                                          séparé à gérer : agrandir la règle agrandit tout proportionnellement,
                                          comme demandé ("overlay plus grand, texte plus grand"). -->
                                     <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                                        <TextBlock Text="Taille :" VerticalAlignment="Center" />
+                                        <TextBlock x:Name="OverlayScaleLabelText" Text="Taille :" VerticalAlignment="Center" />
                                         <Slider x:Name="OverlayScaleSlider" Minimum="0.7" Maximum="1.6" SmallChange="0.05" LargeChange="0.1"
                                                 Width="140" Margin="6,0" ValueChanged="OverlayScale_Changed" />
                                         <TextBlock x:Name="OverlayScaleValueText" Text="100%" VerticalAlignment="Center" Margin="6,0,0,0" Foreground="{DynamicResource MutedBrush}" />
@@ -752,7 +752,7 @@
                                          au-delà, cette valeur ne fait qu'éviter un overlay trop étroit par
                                          défaut. -->
                                     <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                                        <TextBlock Text="Largeur :" VerticalAlignment="Center" />
+                                        <TextBlock x:Name="OverlayWidthLabelText" Text="Largeur :" VerticalAlignment="Center" />
                                         <Slider x:Name="OverlayBaseWidthSlider" Minimum="150" Maximum="600" SmallChange="10" LargeChange="30"
                                                 Width="140" Margin="6,0" ValueChanged="OverlayBaseWidth_Changed" />
                                         <TextBlock x:Name="OverlayBaseWidthValueText" Text="330px" VerticalAlignment="Center" Margin="6,0,0,0" Foreground="{DynamicResource MutedBrush}" />
@@ -760,14 +760,14 @@
                                 </StackPanel>
 
                                 <!-- Deuxième overlay : bulle animée (voir Overlay/OrbWindow). -->
-                                <TextBlock Text="Bulle animée" FontWeight="Bold" Margin="0,20,0,4" Background="Transparent" MouseLeftButtonUp="OrbTitle_MouseLeftButtonUp" />
-                                <TextBlock Text="Une goutte lumineuse, séparée de l'overlay, qui s'anime au rythme de la voix : une couleur au repos, une quand NovaVox parle, une pendant que Gemini réfléchit et une quand elle t'entend parler au micro — toutes réglables ci-dessous."
+                                <TextBlock x:Name="OrbTitleText" Text="Bulle animée" FontWeight="Bold" Margin="0,20,0,4" Background="Transparent" MouseLeftButtonUp="OrbTitle_MouseLeftButtonUp" />
+                                <TextBlock x:Name="OrbIntroText" Text="Une goutte lumineuse, séparée de l'overlay, qui s'anime au rythme de la voix : une couleur au repos, une quand NovaVox parle, une pendant que Gemini réfléchit et une quand elle t'entend parler au micro — toutes réglables ci-dessous."
                                            Foreground="{DynamicResource MutedBrush}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,8" />
                                 <CheckBox x:Name="OrbEnabledCheckbox" Content="Afficher la bulle animée" Checked="OrbEnabledCheckbox_Changed" Unchecked="OrbEnabledCheckbox_Changed" />
                                 <!-- Réglages de la bulle : visibles seulement quand elle est affichée. -->
                                 <StackPanel x:Name="OrbOptionsPanel">
                                     <Button x:Name="ToggleOrbMoveButton" Content="Déplacer la bulle" Margin="0,8,0,0" HorizontalAlignment="Left" Click="ToggleOrbMoveButton_Click" />
-                                    <TextBlock Text="Forme de l'avatar :" Margin="0,10,0,0" FontWeight="SemiBold" />
+                                    <TextBlock x:Name="OrbAvatarShapeLabelText" Text="Forme de l'avatar :" Margin="0,10,0,0" FontWeight="SemiBold" />
                                     <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
                                         <RadioButton x:Name="OrbStyleBubbleRadio" GroupName="OrbStyle" Content="Bulle" Checked="OrbStyleRadio_Checked"
                                                      ToolTip="Une goutte lumineuse qui s'anime au rythme de la voix" />
@@ -778,7 +778,7 @@
                                     </StackPanel>
                                     <StackPanel x:Name="OrbHeadOptionsPanel">
                                         <StackPanel Orientation="Horizontal" Margin="20,6,0,0">
-                                            <TextBlock Text="Visage :" VerticalAlignment="Center" />
+                                            <TextBlock x:Name="OrbHeadFaceLabelText" Text="Visage :" VerticalAlignment="Center" />
                                             <RadioButton x:Name="OrbHeadMaleRadio" GroupName="OrbHeadGender" Content="Homme" Margin="10,0,0,0" VerticalAlignment="Center" Checked="OrbHeadGenderRadio_Checked"
                                                          ToolTip="Arcades et mâchoire marquées, menton carré, cou épais, pomme d'Adam" />
                                             <RadioButton x:Name="OrbHeadFemaleRadio" GroupName="OrbHeadGender" Content="Femme" Margin="16,0,0,0" VerticalAlignment="Center" Checked="OrbHeadGenderRadio_Checked"
@@ -794,20 +794,20 @@
                                                   Checked="OrbHeadFaceOnlyCheckbox_Changed" Unchecked="OrbHeadFaceOnlyCheckbox_Changed" />
                                     </StackPanel>
                                     <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                                        <TextBlock Text="Taille :" VerticalAlignment="Center" />
+                                        <TextBlock x:Name="OrbSizeLabelText" Text="Taille :" VerticalAlignment="Center" />
                                         <Slider x:Name="OrbSizeSlider" Minimum="60" Maximum="1000" SmallChange="10" LargeChange="50"
                                                 Width="220" Margin="6,0" ValueChanged="OrbSizeSlider_ValueChanged" />
                                         <TextBlock x:Name="OrbSizeValueText" Text="160px" VerticalAlignment="Center" Margin="6,0,0,0" Foreground="{DynamicResource MutedBrush}" />
                                     </StackPanel>
-                                    <StackPanel Orientation="Horizontal" Margin="0,6,0,0"
+                                    <StackPanel x:Name="OrbRestSizeRow" Orientation="Horizontal" Margin="0,6,0,0"
                                                 ToolTip="La bulle rétrécit à cette taille quand elle est au repos (couleur de repos, écoute arrêtée ou endormie), et reprend sa taille dès qu'elle t'entend, parle ou réfléchit">
-                                        <TextBlock Text="Taille au repos :" VerticalAlignment="Center" />
+                                        <TextBlock x:Name="OrbRestSizeLabelText" Text="Taille au repos :" VerticalAlignment="Center" />
                                         <Slider x:Name="OrbRestSizeSlider" Minimum="30" Maximum="100" SmallChange="5" LargeChange="10"
                                                 Width="140" Margin="6,0" ValueChanged="OrbRestSizeSlider_ValueChanged" />
                                         <TextBlock x:Name="OrbRestSizeValueText" Text="60 %" VerticalAlignment="Center" Margin="6,0,0,0" Foreground="{DynamicResource MutedBrush}" />
                                     </StackPanel>
                                     <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                                        <TextBlock Text="Opacité :" VerticalAlignment="Center" />
+                                        <TextBlock x:Name="OrbOpacityLabelText" Text="Opacité :" VerticalAlignment="Center" />
                                         <Slider x:Name="OrbOpacitySlider" Minimum="10" Maximum="100" SmallChange="5" LargeChange="10"
                                                 Width="140" Margin="6,0" ValueChanged="OrbOpacitySlider_ValueChanged" />
                                         <TextBlock x:Name="OrbOpacityValueText" Text="100 %" VerticalAlignment="Center" Margin="6,0,0,0" Foreground="{DynamicResource MutedBrush}" />
@@ -815,48 +815,48 @@
                                     <!-- Couleurs : sans effet en ROxieWOOki (tons roses à elle). -->
                                     <StackPanel x:Name="OrbColorsPanel">
                                         <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                                            <TextBlock Text="Couleur au repos :" VerticalAlignment="Center" />
+                                            <TextBlock x:Name="OrbIdleColorLabelText" Text="Couleur au repos :" VerticalAlignment="Center" />
                                             <Button x:Name="OrbIdleColorSwatch" Width="26" Height="26" Margin="6,0,0,0"
                                                     Style="{StaticResource ColorSwatchButtonStyle}" ToolTip="Choisir une couleur"
                                                     Click="OrbIdleColorSwatch_Click" />
                                             <TextBox x:Name="OrbIdleColorBox" Width="80" Margin="6,0" LostFocus="OrbColorBox_LostFocus" />
                                         </StackPanel>
                                         <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                                            <TextBlock Text="Couleur quand elle parle :" VerticalAlignment="Center" />
+                                            <TextBlock x:Name="OrbSpeakingColorLabelText" Text="Couleur quand elle parle :" VerticalAlignment="Center" />
                                             <Button x:Name="OrbSpeakingColorSwatch" Width="26" Height="26" Margin="6,0,0,0"
                                                     Style="{StaticResource ColorSwatchButtonStyle}" ToolTip="Choisir une couleur"
                                                     Click="OrbSpeakingColorSwatch_Click" />
                                             <TextBox x:Name="OrbSpeakingColorBox" Width="80" Margin="6,0" LostFocus="OrbColorBox_LostFocus" />
                                         </StackPanel>
                                         <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                                            <TextBlock Text="Couleur quand elle réfléchit :" VerticalAlignment="Center" />
+                                            <TextBlock x:Name="OrbThinkingColorLabelText" Text="Couleur quand elle réfléchit :" VerticalAlignment="Center" />
                                             <Button x:Name="OrbThinkingColorSwatch" Width="26" Height="26" Margin="6,0,0,0"
                                                     Style="{StaticResource ColorSwatchButtonStyle}" ToolTip="Choisir une couleur"
                                                     Click="OrbThinkingColorSwatch_Click" />
                                             <TextBox x:Name="OrbThinkingColorBox" Width="80" Margin="6,0" LostFocus="OrbColorBox_LostFocus" />
                                         </StackPanel>
                                         <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                                            <TextBlock Text="Couleur quand elle t'entend :" VerticalAlignment="Center" />
+                                            <TextBlock x:Name="OrbListeningColorLabelText" Text="Couleur quand elle t'entend :" VerticalAlignment="Center" />
                                             <Button x:Name="OrbListeningColorSwatch" Width="26" Height="26" Margin="6,0,0,0"
                                                     Style="{StaticResource ColorSwatchButtonStyle}" ToolTip="Choisir une couleur"
                                                     Click="OrbListeningColorSwatch_Click" />
                                             <TextBox x:Name="OrbListeningColorBox" Width="80" Margin="6,0" LostFocus="OrbColorBox_LostFocus" />
                                         </StackPanel>
-                                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0"
+                                        <StackPanel x:Name="OrbInactiveColorRow" Orientation="Horizontal" Margin="0,6,0,0"
                                                     ToolTip="Couleur au repos tant que l'écoute n'est pas lancée (elle reprend ses couleurs dès qu'elle parle ou réfléchit)">
-                                            <TextBlock Text="Couleur quand l'écoute est arrêtée :" VerticalAlignment="Center" />
+                                            <TextBlock x:Name="OrbInactiveColorLabelText" Text="Couleur quand l'écoute est arrêtée :" VerticalAlignment="Center" />
                                             <Button x:Name="OrbInactiveColorSwatch" Width="26" Height="26" Margin="6,0,0,0"
                                                     Style="{StaticResource ColorSwatchButtonStyle}" ToolTip="Choisir une couleur"
                                                     Click="OrbInactiveColorSwatch_Click" />
                                             <TextBox x:Name="OrbInactiveColorBox" Width="80" Margin="6,0" LostFocus="OrbColorBox_LostFocus" />
                                         </StackPanel>
                                     </StackPanel>
-                                    <TextBlock Text="Profondeur :" Margin="0,10,0,0" FontWeight="SemiBold" />
+                                    <TextBlock x:Name="OrbDepthSectionLabelText" Text="Profondeur :" Margin="0,10,0,0" FontWeight="SemiBold" />
                                     <CheckBox x:Name="OrbDepthCheckbox" Content="Effet de profondeur (elle s'approche pour parler)" Margin="0,6,0,0"
                                               ToolTip="Tu es au centre de l'écran : au repos, la bulle flotte plus loin (plus petite) ; quand elle parle ou t'entend, elle s'approche à 1 m (sa taille réglée) et s'écarte un peu du centre, comme en 3D. Remplace la « Taille au repos »"
                                               Checked="OrbDepthCheckbox_Changed" Unchecked="OrbDepthCheckbox_Changed" />
                                     <StackPanel x:Name="OrbFarDistanceRow" Orientation="Horizontal" Margin="20,6,0,0">
-                                        <TextBlock Text="Distance au repos :" VerticalAlignment="Center" />
+                                        <TextBlock x:Name="OrbFarDistanceLabelText" Text="Distance au repos :" VerticalAlignment="Center" />
                                         <Slider x:Name="OrbFarDistanceSlider" Minimum="1.2" Maximum="4" SmallChange="0.1" LargeChange="0.5"
                                                 Width="140" Margin="6,0" ValueChanged="OrbFarDistanceSlider_ValueChanged" />
                                         <TextBlock x:Name="OrbFarDistanceValueText" Text="2,0 m" VerticalAlignment="Center" Margin="6,0,0,0" Foreground="{DynamicResource MutedBrush}" />
@@ -864,21 +864,21 @@
                                     <CheckBox x:Name="OrbSpatialSoundCheckbox" Content="Son spatialisé (la voix vient du côté de la bulle)" Margin="0,6,0,0"
                                               ToolTip="La voix de Nova et les sons de la bulle viennent de son côté de l'écran (gauche/droite) et suivent ses déplacements ; plus faibles et un peu étouffés quand elle est loin. Plus net avec un casque"
                                               Checked="OrbSpatialSoundCheckbox_Changed" Unchecked="OrbSpatialSoundCheckbox_Changed" />
-                                    <TextBlock Text="Déplacements :" Margin="0,10,0,0" FontWeight="SemiBold" />
+                                    <TextBlock x:Name="OrbMovementSectionLabelText" Text="Déplacements :" Margin="0,10,0,0" FontWeight="SemiBold" />
                                     <CheckBox x:Name="OrbRoamCheckbox" Content="Se balade dans l'écran" Margin="0,6,0,0"
                                               ToolTip="La bulle va de place en place sur l'écran où tu l'as placée, sans jamais entrer dans les zones interdites. Elle s'arrête quand elle t'écoute ou réfléchit et ralentit quand elle parle"
                                               Checked="OrbRoamCheckbox_Changed" Unchecked="OrbRoamCheckbox_Changed" />
                                     <StackPanel x:Name="OrbRoamOptionsPanel">
-                                        <StackPanel Orientation="Horizontal" Margin="20,6,0,0"
+                                        <StackPanel x:Name="OrbRoamSpeedMinRow" Orientation="Horizontal" Margin="20,6,0,0"
                                                     ToolTip="Chaque trajet prend une vitesse au hasard entre le minimum et le maximum (mets les deux au même nombre pour une vitesse fixe)">
-                                            <TextBlock Text="Vitesse min :" VerticalAlignment="Center" Width="80" />
+                                            <TextBlock x:Name="OrbRoamSpeedMinLabelText" Text="Vitesse min :" VerticalAlignment="Center" Width="80" />
                                             <Slider x:Name="OrbRoamSpeedMinSlider" Minimum="25" Maximum="1000" SmallChange="5" LargeChange="50"
                                                     Width="160" Margin="6,0" ValueChanged="OrbRoamSpeedSlider_ValueChanged" />
                                             <TextBlock x:Name="OrbRoamSpeedMinValueText" Text="60 %" VerticalAlignment="Center" Margin="6,0,0,0" Foreground="{DynamicResource MutedBrush}" />
                                         </StackPanel>
-                                        <StackPanel Orientation="Horizontal" Margin="20,6,0,0"
+                                        <StackPanel x:Name="OrbRoamSpeedMaxRow" Orientation="Horizontal" Margin="20,6,0,0"
                                                     ToolTip="Chaque trajet prend une vitesse au hasard entre le minimum et le maximum (mets les deux au même nombre pour une vitesse fixe)">
-                                            <TextBlock Text="Vitesse max :" VerticalAlignment="Center" Width="80" />
+                                            <TextBlock x:Name="OrbRoamSpeedMaxLabelText" Text="Vitesse max :" VerticalAlignment="Center" Width="80" />
                                             <Slider x:Name="OrbRoamSpeedMaxSlider" Minimum="25" Maximum="1000" SmallChange="5" LargeChange="50"
                                                     Width="160" Margin="6,0" ValueChanged="OrbRoamSpeedSlider_ValueChanged" />
                                             <TextBlock x:Name="OrbRoamSpeedMaxValueText" Text="150 %" VerticalAlignment="Center" Margin="6,0,0,0" Foreground="{DynamicResource MutedBrush}" />
@@ -894,13 +894,13 @@
                                               Checked="OrbHideAtRestCheckbox_Changed" Unchecked="OrbHideAtRestCheckbox_Changed" />
                                     <!-- Section secrète : affichée en cliquant 5 fois de suite sur le titre « Bulle animée ». -->
                                     <StackPanel x:Name="OrbHumourPanel" Visibility="Collapsed">
-                                        <TextBlock Text="Humour :" Margin="0,10,0,0" FontWeight="SemiBold" />
+                                        <TextBlock x:Name="OrbHumourSectionLabelText" Text="Humour :" Margin="0,10,0,0" FontWeight="SemiBold" />
                                         <CheckBox x:Name="OrbGagsCheckbox" Content="Petits gags quand elle s'ennuie (pet discret, hoquet, éternuement…)" Margin="0,6,0,0"
                                                   ToolTip="De temps en temps, seulement au calme (jamais pendant une conversation) : petit pet puis « C'est pas moi », hoquet, éternuement, bâillement, répliques Star Citizen, ronflement quand elle dort"
                                                   Checked="OrbGagsCheckbox_Changed" Unchecked="OrbGagsCheckbox_Changed" />
                                         <StackPanel x:Name="OrbGagOptionsPanel">
                                             <StackPanel Orientation="Horizontal" Margin="20,6,0,0">
-                                                <TextBlock Text="Fréquence :" VerticalAlignment="Center" />
+                                                <TextBlock x:Name="OrbGagFrequencyLabelText" Text="Fréquence :" VerticalAlignment="Center" />
                                                 <Slider x:Name="OrbGagMinutesSlider" Minimum="3" Maximum="60" SmallChange="1" LargeChange="5"
                                                         Width="140" Margin="6,0" ValueChanged="OrbGagMinutesSlider_ValueChanged" />
                                                 <TextBlock x:Name="OrbGagMinutesValueText" Text="toutes les 15 min environ" VerticalAlignment="Center" Margin="6,0,0,0" Foreground="{DynamicResource MutedBrush}" />
@@ -911,18 +911,18 @@
                                                 <Button x:Name="OrbGagTestAllButton" Content="▶▶ Tester tous les gags" Margin="8,0,0,0" Click="OrbGagTestAllButton_Click"
                                                         ToolTip="Enchaîne tous les gags à la suite (environ 35 secondes) : pet, hoquet, éternuement, bâillement, réplique Star Citizen, ronflement" />
                                             </StackPanel>
-                                            <TextBlock Text="Sons par blague (dossier « sons_gags » à côté de NovaVox) :" Margin="20,10,0,0" />
+                                            <TextBlock x:Name="OrbGagSoundsLabelText" Text="Sons par blague (dossier « sons_gags » à côté de NovaVox) :" Margin="20,10,0,0" />
                                             <StackPanel x:Name="OrbGagSoundsPanel" Margin="20,4,0,0" />
                                             <StackPanel Orientation="Horizontal" Margin="20,6,0,0">
-                                                <Button Content="📂 Ouvrir le dossier des sons" Click="OrbGagFolderButton_Click"
+                                                <Button x:Name="OrbGagFolderButton" Content="📂 Ouvrir le dossier des sons" Click="OrbGagFolderButton_Click"
                                                         ToolTip="Dépose tes sons ici : pet1.wav, hoquet1.mp3, eternuement1.wav, baillement1.wav, ronflement1.wav..." />
-                                                <Button Content="🔄 Actualiser" Margin="8,0,0,0" Click="OrbGagRefreshButton_Click"
+                                                <Button x:Name="OrbGagRefreshButton" Content="🔄 Actualiser" Margin="8,0,0,0" Click="OrbGagRefreshButton_Click"
                                                         ToolTip="Relit le dossier après avoir ajouté ou retiré des sons" />
                                             </StackPanel>
                                         </StackPanel>
                                     </StackPanel>
                                     <StackPanel x:Name="OrbBubbleEffectsPanel">
-                                        <TextBlock Text="Effets de la bulle :" Margin="0,10,0,0" FontWeight="SemiBold" />
+                                        <TextBlock x:Name="OrbBubbleEffectsLabelText" Text="Effets de la bulle :" Margin="0,10,0,0" FontWeight="SemiBold" />
                                         <CheckBox x:Name="OrbCoreCheckbox" Content="Noyau lumineux (la présence de Nova)" Margin="0,6,0,0"
                                                   ToolTip="Un cœur d'énergie au centre : il pulse, s'intensifie quand Nova parle, regarde autour de lui et cligne"
                                                   Checked="OrbCoreCheckbox_Changed" Unchecked="OrbCoreCheckbox_Changed" />
@@ -945,7 +945,7 @@
                                                   ToolTip="Deux oreilles sortent des côtés de la bulle quand elle t'entend parler au micro"
                                                   Checked="OrbEarsCheckbox_Changed" Unchecked="OrbEarsCheckbox_Changed" />
                                     </StackPanel>
-                                    <TextBlock Text="Effets :" Margin="0,10,0,0" FontWeight="SemiBold" />
+                                    <TextBlock x:Name="OrbEffectsSectionLabelText" Text="Effets :" Margin="0,10,0,0" FontWeight="SemiBold" />
                                     <CheckBox x:Name="OrbReactionsCheckbox" Content="Réactions (commande, erreur)" Margin="0,6,0,0"
                                               ToolTip="Reflet lumineux quand une commande est exécutée, glitch holographique en cas d'erreur"
                                               Checked="OrbReactionsCheckbox_Changed" Unchecked="OrbReactionsCheckbox_Changed" />
@@ -962,7 +962,7 @@
                                 <CheckBox x:Name="AutolaunchCheckbox" Content="Lancer NovaVox automatiquement au démarrage de Star Citizen"
                                           Checked="AutolaunchCheckbox_Changed" Unchecked="AutolaunchCheckbox_Changed" />
 
-                                <TextBlock Text="Interface" FontWeight="Bold" Margin="0,16,0,6" />
+                                <TextBlock x:Name="InterfaceSectionLabelText" Text="Interface" FontWeight="Bold" Margin="0,16,0,6" />
                                 <CheckBox x:Name="ShowSystemLogCheckbox" Content="Afficher le journal système"
                                           Checked="ShowSystemLogCheckbox_Changed" Unchecked="ShowSystemLogCheckbox_Changed" />
 
@@ -972,8 +972,8 @@
                                      GameModeCombo_SelectionChanged (MainWindow.xaml.cs). -->
                                 <TextBlock x:Name="GameModeLabelText" Text="Mode de jeu" FontWeight="Bold" Margin="0,16,0,6" />
                                 <ComboBox x:Name="GameModeCombo" SelectionChanged="GameModeCombo_SelectionChanged">
-                                    <ComboBoxItem Content="🚀 Star Citizen" Tag="sc" />
-                                    <ComboBoxItem Content="🎮 Autre jeu" Tag="other" />
+                                    <ComboBoxItem x:Name="GameModeScItem" Content="🚀 Star Citizen" Tag="sc" />
+                                    <ComboBoxItem x:Name="GameModeOtherItem" Content="🎮 Autre jeu" Tag="other" />
                                 </ComboBox>
 
                                 <!-- Thème de couleurs de l'interface : liste construite dynamiquement à partir de
@@ -998,25 +998,25 @@
                                 <!-- Disposition du clavier utilisée pour les touches des commandes. -->
                                 <TextBlock x:Name="KbLayoutLabelText" Text="Disposition clavier" FontWeight="Bold" Margin="0,24,0,6" />
                                 <ComboBox x:Name="KbLayoutCombo" SelectionChanged="KbLayoutCombo_SelectionChanged">
-                                    <ComboBoxItem Content="AZERTY (France)" Tag="azerty_fr" />
-                                    <ComboBoxItem Content="AZERTY (Belgique)" Tag="azerty_be" />
+                                    <ComboBoxItem x:Name="KbLayoutAzertyFrItem" Content="AZERTY (France)" Tag="azerty_fr" />
+                                    <ComboBoxItem x:Name="KbLayoutAzertyBeItem" Content="AZERTY (Belgique)" Tag="azerty_be" />
                                     <ComboBoxItem Content="QWERTY" Tag="qwerty" />
                                 </ComboBox>
 
-                                <TextBlock Text="Configuration" FontWeight="Bold" Margin="0,24,0,6" />
+                                <TextBlock x:Name="ConfigSectionLabelText" Text="Configuration" FontWeight="Bold" Margin="0,24,0,6" />
                                 <StackPanel Orientation="Horizontal">
-                                    <Button Content="Exporter la config" Click="ExportConfig_Click" />
-                                    <Button Content="Exporter (avec tous les profils)" Margin="8,0,0,0" Click="ExportConfigAllProfiles_Click" />
+                                    <Button x:Name="ExportConfigButton" Content="Exporter la config" Click="ExportConfig_Click" />
+                                    <Button x:Name="ExportConfigAllProfilesButton" Content="Exporter (avec tous les profils)" Margin="8,0,0,0" Click="ExportConfigAllProfiles_Click" />
                                 </StackPanel>
-                                <Button Content="Importer la config" Margin="0,6,0,0" HorizontalAlignment="Left" Click="ImportConfig_Click" />
+                                <Button x:Name="ImportConfigButton" Content="Importer la config" Margin="0,6,0,0" HorizontalAlignment="Left" Click="ImportConfig_Click" />
 
-                                <TextBlock Text="Mise à jour" FontWeight="Bold" Margin="0,24,0,6" />
-                                <Button Content="Vérifier les mises à jour" HorizontalAlignment="Left" Click="CheckForUpdate_Click" />
+                                <TextBlock x:Name="UpdateSectionLabelText" Text="Mise à jour" FontWeight="Bold" Margin="0,24,0,6" />
+                                <Button x:Name="CheckForUpdateButton" Content="Vérifier les mises à jour" HorizontalAlignment="Left" Click="CheckForUpdate_Click" />
                                 <TextBlock x:Name="UpdateStatusText" Margin="0,4,0,0" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" />
 
                                 <!-- Action sensible, isolée en bas de l'onglet. -->
-                                <TextBlock Text="Zone sensible" FontWeight="Bold" Foreground="{DynamicResource DangerBrush}" Margin="0,32,0,6" />
-                                <Button Content="Réinitialiser l'application" Foreground="{DynamicResource DangerBrush}" BorderBrush="{DynamicResource DangerBrush}"
+                                <TextBlock x:Name="DangerZoneLabelText" Text="Zone sensible" FontWeight="Bold" Foreground="{DynamicResource DangerBrush}" Margin="0,32,0,6" />
+                                <Button x:Name="ResetApplicationButton" Content="Réinitialiser l'application" Foreground="{DynamicResource DangerBrush}" BorderBrush="{DynamicResource DangerBrush}"
                                         HorizontalAlignment="Left" Click="ResetApplication_Click" />
                             </StackPanel>
                             </ScrollViewer>
@@ -1026,31 +1026,31 @@
                             <ScrollViewer VerticalScrollBarVisibility="Auto">
                             <StackPanel Margin="10">
                                 <TextBlock x:Name="VersionText" Text="NovaVox" FontSize="18" FontWeight="Bold" />
-                                <TextBlock Text="Développé par Ammoniak007" Margin="0,8,0,0" />
-                                <TextBlock Margin="0,4,0,0"><Run Text="Site : " /><Hyperlink NavigateUri="https://appnovavox.com/" RequestNavigate="Hyperlink_RequestNavigate">https://appnovavox.com/</Hyperlink></TextBlock>
+                                <TextBlock x:Name="CreditsDeveloperText" Text="Développé par Ammoniak007" Margin="0,8,0,0" />
+                                <TextBlock Margin="0,4,0,0"><Run x:Name="CreditsSiteLabelRun" Text="Site : " /><Hyperlink NavigateUri="https://appnovavox.com/" RequestNavigate="Hyperlink_RequestNavigate">https://appnovavox.com/</Hyperlink></TextBlock>
                                 <TextBlock Text="Discord : NovaVox" Margin="0,4,0,0" />
                                 <TextBlock Margin="0,4,0,0"><Hyperlink NavigateUri="https://discord.gg/2J32PMuFY9" RequestNavigate="Hyperlink_RequestNavigate">https://discord.gg/2J32PMuFY9</Hyperlink></TextBlock>
 
-                                <TextBlock Text="Bibliothèques utilisées" FontWeight="Bold" Margin="0,24,0,6" />
-                                <TextBlock Text="Vosk — reconnaissance vocale hors-ligne" Margin="0,6,0,0" />
+                                <TextBlock x:Name="CreditsLibrariesLabelText" Text="Bibliothèques utilisées" FontWeight="Bold" Margin="0,24,0,6" />
+                                <TextBlock x:Name="CreditsVoskText" Text="Vosk — reconnaissance vocale hors-ligne" Margin="0,6,0,0" />
                                 <TextBlock><Hyperlink NavigateUri="https://github.com/alphacep/vosk-api" RequestNavigate="Hyperlink_RequestNavigate">https://github.com/alphacep/vosk-api</Hyperlink></TextBlock>
-                                <TextBlock Text="Piper — synthèse vocale (TTS)" Margin="0,10,0,0" />
+                                <TextBlock x:Name="CreditsPiperText" Text="Piper — synthèse vocale (TTS)" Margin="0,10,0,0" />
                                 <TextBlock><Hyperlink NavigateUri="https://github.com/rhasspy/piper" RequestNavigate="Hyperlink_RequestNavigate">https://github.com/rhasspy/piper</Hyperlink></TextBlock>
-                                <TextBlock Text="NAudio — lecture/capture audio" Margin="0,10,0,0" />
+                                <TextBlock x:Name="CreditsNAudioText" Text="NAudio — lecture/capture audio" Margin="0,10,0,0" />
                                 <TextBlock><Hyperlink NavigateUri="https://github.com/naudio/NAudio" RequestNavigate="Hyperlink_RequestNavigate">https://github.com/naudio/NAudio</Hyperlink></TextBlock>
-                                <TextBlock Text="Vortice.Windows — accès aux manettes (DirectInput)" Margin="0,10,0,0" />
+                                <TextBlock x:Name="CreditsVorticeText" Text="Vortice.Windows — accès aux manettes (DirectInput)" Margin="0,10,0,0" />
                                 <TextBlock><Hyperlink NavigateUri="https://github.com/amerkoleci/Vortice.Windows" RequestNavigate="Hyperlink_RequestNavigate">https://github.com/amerkoleci/Vortice.Windows</Hyperlink></TextBlock>
-                                <TextBlock Text="Hardcodet.NotifyIcon.Wpf — icône dans la zone de notification" Margin="0,10,0,0" />
+                                <TextBlock x:Name="CreditsNotifyIconText" Text="Hardcodet.NotifyIcon.Wpf — icône dans la zone de notification" Margin="0,10,0,0" />
                                 <TextBlock><Hyperlink NavigateUri="https://github.com/hardcodet/wpf-notifyicon" RequestNavigate="Hyperlink_RequestNavigate">https://github.com/hardcodet/wpf-notifyicon</Hyperlink></TextBlock>
                                 <TextBlock Text="System.Drawing.Common" Margin="0,10,0,0" />
                                 <TextBlock><Hyperlink NavigateUri="https://www.nuget.org/packages/System.Drawing.Common" RequestNavigate="Hyperlink_RequestNavigate">https://www.nuget.org/packages/System.Drawing.Common</Hyperlink></TextBlock>
 
-                                <TextBlock Text="Données" FontWeight="Bold" Margin="0,24,0,6" />
-                                <TextBlock Text="StarCitizenWiki/scunpacked-data — base communautaire des schémas de fabrication (noms, fabricants, descriptions)" Margin="0,6,0,0" TextWrapping="Wrap" />
+                                <TextBlock x:Name="CreditsDataLabelText" Text="Données" FontWeight="Bold" Margin="0,24,0,6" />
+                                <TextBlock x:Name="CreditsScunpackedText" Text="StarCitizenWiki/scunpacked-data — base communautaire des schémas de fabrication (noms, fabricants, descriptions)" Margin="0,6,0,0" TextWrapping="Wrap" />
                                 <TextBlock><Hyperlink NavigateUri="https://github.com/StarCitizenWiki/scunpacked-data" RequestNavigate="Hyperlink_RequestNavigate">https://github.com/StarCitizenWiki/scunpacked-data</Hyperlink></TextBlock>
-                                <TextBlock Text="Star Citizen Wiki (starcitizen.tools) — miniatures des schémas de fabrication" Margin="0,10,0,0" TextWrapping="Wrap" />
+                                <TextBlock x:Name="CreditsScWikiText" Text="Star Citizen Wiki (starcitizen.tools) — miniatures des schémas de fabrication" Margin="0,10,0,0" TextWrapping="Wrap" />
                                 <TextBlock><Hyperlink NavigateUri="https://starcitizen.tools" RequestNavigate="Hyperlink_RequestNavigate">https://starcitizen.tools</Hyperlink></TextBlock>
-                                <TextBlock Text="MediaPipe (Google) — modèle de visage 3D de la tête holographique de Nova (licence Apache 2.0)" Margin="0,10,0,0" TextWrapping="Wrap" />
+                                <TextBlock x:Name="CreditsMediaPipeText" Text="MediaPipe (Google) — modèle de visage 3D de la tête holographique de Nova (licence Apache 2.0)" Margin="0,10,0,0" TextWrapping="Wrap" />
                                 <TextBlock><Hyperlink NavigateUri="https://github.com/google-ai-edge/mediapipe" RequestNavigate="Hyperlink_RequestNavigate">https://github.com/google-ai-edge/mediapipe</Hyperlink></TextBlock>
                             </StackPanel>
                             </ScrollViewer>

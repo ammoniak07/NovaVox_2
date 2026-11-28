@@ -2089,6 +2089,181 @@ public partial class MainWindow : Window
         TtsVolumeLabelText.Text = T("settings.sons.voice.volume");
         NumberStyleLabelText.Text = T("settings.sons.voice.numberStyle");
         AecEnabledCheckbox.Content = T("settings.sons.voice.aec");
+        foreach (var row in _voskModelRows) row.Lang = lang;
+
+        // Onglet 🔊 Voix.
+        FrenchNumberStyleFranceItem.Content = T("settings.voice.numberStyle.france");
+        FrenchNumberStyleBelgiumItem.Content = T("settings.voice.numberStyle.belgium");
+        ConfirmCommandsCheckbox.Content = T("settings.voice.confirmCommands");
+        RadioEffectCheckbox.Content = T("settings.voice.radioEffect");
+        PiperEngineLabelText.Text = T("settings.voice.piperEngineLabel");
+        PiperVoicesLabelText.Text = T("settings.voice.piperVoicesLabel");
+        PiperSpeedLabelText.Text = T("settings.voice.piperSpeed");
+        PiperExpressivityLabelText.Text = T("settings.voice.piperExpressivity");
+        foreach (var row in _piperVoiceRows) row.Lang = lang;
+        RefreshPiperEngineStatus();
+
+        // Onglet 🌟 IA Gemini.
+        GeminiEnabledCheckbox.Content = T("settings.gemini.enable");
+        GeminiWikiEnabledCheckbox.Content = T("settings.gemini.wikiEnable");
+        GeminiWikiEnabledCheckbox.ToolTip = T("settings.gemini.wikiEnable.tooltip");
+        GeminiApiKeyLabelText.Text = T("settings.gemini.apiKey");
+        GeminiModelLabelText.Text = T("settings.gemini.model");
+        GeminiNameLabelText.Text = T("settings.gemini.assistantName");
+        UserNameLabelText.Text = T("settings.gemini.userName");
+        UserNameBox.ToolTip = T("settings.gemini.userName.tooltip");
+        GeminiResponseLengthLabelText.Text = T("settings.gemini.responseLength");
+        GeminiResponseLengthShortItem.Content = T("settings.gemini.responseLength.short");
+        GeminiResponseLengthNormalItem.Content = T("settings.gemini.responseLength.normal");
+        GeminiResponseLengthLongItem.Content = T("settings.gemini.responseLength.long");
+        GeminiContextLabelText.Text = T("settings.gemini.customContext");
+
+        // Onglet 🛰 Game.log (réglages).
+        GameLogEnabledCheckbox.Content = T("settings.gamelog.enable");
+        GameLogAnnounceCheckbox.Content = T("settings.gamelog.announce");
+        GameLogAnnounceCategoriesHintText.Text = T("settings.gamelog.categoriesHint");
+        PlayerHandleLabelText.Text = T("settings.gamelog.playerHandle");
+        GameLogAdvancedCheckbox.Content = T("settings.gamelog.advanced");
+        GameLogPathLabelText.Text = T("settings.gamelog.pathLabel");
+        GameLogPathHintText.Text = T("settings.gamelog.pathHint");
+        GameLogPathBox.ToolTip = T("settings.gamelog.pathTooltip");
+        GameLogPathBrowseButton.Content = T("settings.gamelog.browse");
+        GameLogBackupsPathLabelText.Text = T("settings.gamelog.backupsPathLabel");
+        GameLogBackupsPathHintText.Text = T("settings.gamelog.backupsPathHint");
+        GameLogBackupsPathBox.ToolTip = T("settings.gamelog.backupsPathTooltip");
+        GameLogBackupsPathBrowseButton.Content = T("settings.gamelog.browse");
+
+        // Onglet ⬡ NovaVox (général).
+        AutolaunchCheckbox.Content = T("settings.general.autolaunch");
+        InterfaceSectionLabelText.Text = T("settings.general.interfaceSection");
+        GameModeScItem.Content = T("settings.general.gameMode.sc");
+        GameModeOtherItem.Content = T("settings.general.gameMode.other");
+        KbLayoutAzertyFrItem.Content = T("settings.general.kbLayout.azertyFr");
+        KbLayoutAzertyBeItem.Content = T("settings.general.kbLayout.azertyBe");
+        ConfigSectionLabelText.Text = T("settings.general.configSection");
+        ExportConfigButton.Content = T("settings.general.exportConfig");
+        ExportConfigAllProfilesButton.Content = T("settings.general.exportConfigAllProfiles");
+        ImportConfigButton.Content = T("settings.general.importConfig");
+        UpdateSectionLabelText.Text = T("settings.general.updateSection");
+        CheckForUpdateButton.Content = T("settings.general.checkForUpdate");
+        DangerZoneLabelText.Text = T("settings.general.dangerZone");
+        ResetApplicationButton.Content = T("settings.general.resetApplication");
+
+        // Onglet 🙏 Crédits.
+        CreditsDeveloperText.Text = T("settings.credits.developer");
+        CreditsSiteLabelRun.Text = T("settings.credits.siteLabel");
+        CreditsLibrariesLabelText.Text = T("settings.credits.librariesSection");
+        CreditsVoskText.Text = T("settings.credits.vosk");
+        CreditsPiperText.Text = T("settings.credits.piper");
+        CreditsNAudioText.Text = T("settings.credits.naudio");
+        CreditsVorticeText.Text = T("settings.credits.vortice");
+        CreditsNotifyIconText.Text = T("settings.credits.notifyIcon");
+        CreditsDataLabelText.Text = T("settings.credits.dataSection");
+        CreditsScunpackedText.Text = T("settings.credits.scunpacked");
+        CreditsScWikiText.Text = T("settings.credits.scWiki");
+        CreditsMediaPipeText.Text = T("settings.credits.mediaPipe");
+
+        // Onglet 🖥 Overlay.
+        OverlayInGameLabelText.Text = T("settings.overlay.inGameSection");
+        OverlayEnabledCheckbox.Content = T("settings.overlay.enable");
+        ToggleOverlayEditButton.Content = T(_overlayEditMode ? "settings.overlay.lockOverlay" : "settings.overlay.moveOverlay");
+        OverlayAppearanceLabelText.Text = T("settings.overlay.appearance");
+        OverlayBgLabelText.Text = T("settings.overlay.background");
+        OverlayBgColorSwatch.ToolTip = T("settings.overlay.chooseColor");
+        OverlayBgOpacityLabelText.Text = T("settings.overlay.opacity");
+        OverlayTextLabelText.Text = T("settings.overlay.text");
+        OverlayTextColorSwatch.ToolTip = T("settings.overlay.chooseColor");
+        OverlayTextOpacityLabelText.Text = T("settings.overlay.opacity");
+        OverlayScaleLabelText.Text = T("settings.overlay.scale");
+        OverlayWidthLabelText.Text = T("settings.overlay.width");
+        OrbTitleText.Text = T("settings.orb.title");
+        OrbIntroText.Text = T("settings.orb.intro");
+        OrbEnabledCheckbox.Content = T("settings.orb.enable");
+        ToggleOrbMoveButton.Content = T(_orbMoveMode ? "settings.orb.lockOrb" : "settings.orb.moveOrb");
+        OrbAvatarShapeLabelText.Text = T("settings.orb.avatarShape");
+        OrbStyleBubbleRadio.Content = T("settings.orb.style.bubble");
+        OrbStyleBubbleRadio.ToolTip = T("settings.orb.style.bubble.tooltip");
+        OrbStyleHeadRadio.Content = T("settings.orb.style.head");
+        OrbStyleHeadRadio.ToolTip = T("settings.orb.style.head.tooltip");
+        OrbStyleCatRadio.Content = T("settings.orb.style.cat");
+        OrbStyleCatRadio.ToolTip = T("settings.orb.style.cat.tooltip");
+        OrbHeadFaceLabelText.Text = T("settings.orb.head.face");
+        OrbHeadMaleRadio.Content = T("settings.orb.head.male");
+        OrbHeadMaleRadio.ToolTip = T("settings.orb.head.male.tooltip");
+        OrbHeadFemaleRadio.Content = T("settings.orb.head.female");
+        OrbHeadFemaleRadio.ToolTip = T("settings.orb.head.female.tooltip");
+        OrbHeadBanuRadio.Content = T("settings.orb.head.banu");
+        OrbHeadBanuRadio.ToolTip = T("settings.orb.head.banu.tooltip");
+        OrbHeadPointsCheckbox.Content = T("settings.orb.head.points");
+        OrbHeadPointsCheckbox.ToolTip = T("settings.orb.head.points.tooltip");
+        OrbHeadFaceOnlyCheckbox.Content = T("settings.orb.head.faceOnly");
+        OrbHeadFaceOnlyCheckbox.ToolTip = T("settings.orb.head.faceOnly.tooltip");
+        OrbSizeLabelText.Text = T("settings.orb.size");
+        OrbRestSizeLabelText.Text = T("settings.orb.restSize");
+        OrbRestSizeRow.ToolTip = T("settings.orb.restSize.tooltip");
+        OrbOpacityLabelText.Text = T("settings.overlay.opacity");
+        OrbIdleColorLabelText.Text = T("settings.orb.color.idle");
+        OrbIdleColorSwatch.ToolTip = T("settings.overlay.chooseColor");
+        OrbSpeakingColorLabelText.Text = T("settings.orb.color.speaking");
+        OrbSpeakingColorSwatch.ToolTip = T("settings.overlay.chooseColor");
+        OrbThinkingColorLabelText.Text = T("settings.orb.color.thinking");
+        OrbThinkingColorSwatch.ToolTip = T("settings.overlay.chooseColor");
+        OrbListeningColorLabelText.Text = T("settings.orb.color.listening");
+        OrbListeningColorSwatch.ToolTip = T("settings.overlay.chooseColor");
+        OrbInactiveColorLabelText.Text = T("settings.orb.color.inactive");
+        OrbInactiveColorRow.ToolTip = T("settings.orb.color.inactive.tooltip");
+        OrbInactiveColorSwatch.ToolTip = T("settings.overlay.chooseColor");
+        OrbDepthSectionLabelText.Text = T("settings.orb.depthSection");
+        OrbDepthCheckbox.Content = T("settings.orb.depth");
+        OrbDepthCheckbox.ToolTip = T("settings.orb.depth.tooltip");
+        OrbFarDistanceLabelText.Text = T("settings.orb.farDistance");
+        OrbSpatialSoundCheckbox.Content = T("settings.orb.spatialSound");
+        OrbSpatialSoundCheckbox.ToolTip = T("settings.orb.spatialSound.tooltip");
+        OrbMovementSectionLabelText.Text = T("settings.orb.movementSection");
+        OrbRoamCheckbox.Content = T("settings.orb.roam");
+        OrbRoamCheckbox.ToolTip = T("settings.orb.roam.tooltip");
+        OrbRoamSpeedMinLabelText.Text = T("settings.orb.roamSpeedMin");
+        OrbRoamSpeedMinRow.ToolTip = T("settings.orb.roamSpeed.tooltip");
+        OrbRoamSpeedMaxLabelText.Text = T("settings.orb.roamSpeedMax");
+        OrbRoamSpeedMaxRow.ToolTip = T("settings.orb.roamSpeed.tooltip");
+        OrbZonesButton.Content = T("settings.orb.zonesButton");
+        OrbZonesButton.ToolTip = T("settings.orb.zonesButton.tooltip");
+        OrbHideAtRestCheckbox.Content = T("settings.orb.hideAtRest");
+        OrbHideAtRestCheckbox.ToolTip = T("settings.orb.hideAtRest.tooltip");
+        OrbHumourSectionLabelText.Text = T("settings.orb.humourSection");
+        OrbGagsCheckbox.Content = T("settings.orb.gags");
+        OrbGagsCheckbox.ToolTip = T("settings.orb.gags.tooltip");
+        OrbGagFrequencyLabelText.Text = T("settings.orb.gagFrequency");
+        OrbGagTestButton.Content = T("settings.orb.gagTest");
+        OrbGagTestButton.ToolTip = T("settings.orb.gagTest.tooltip");
+        OrbGagTestAllButton.Content = T("settings.orb.gagTestAll");
+        OrbGagTestAllButton.ToolTip = T("settings.orb.gagTestAll.tooltip");
+        OrbGagSoundsLabelText.Text = T("settings.orb.gagSounds");
+        OrbGagFolderButton.Content = T("settings.orb.gagFolder");
+        OrbGagFolderButton.ToolTip = T("settings.orb.gagFolder.tooltip");
+        OrbGagRefreshButton.Content = T("settings.orb.gagRefresh");
+        OrbGagRefreshButton.ToolTip = T("settings.orb.gagRefresh.tooltip");
+        OrbBubbleEffectsLabelText.Text = T("settings.orb.bubbleEffectsSection");
+        OrbCoreCheckbox.Content = T("settings.orb.core");
+        OrbCoreCheckbox.ToolTip = T("settings.orb.core.tooltip");
+        OrbWaveCheckbox.Content = T("settings.orb.wave");
+        OrbWaveCheckbox.ToolTip = T("settings.orb.wave.tooltip");
+        OrbRingsCheckbox.Content = T("settings.orb.rings");
+        OrbRingsCheckbox.ToolTip = T("settings.orb.rings.tooltip");
+        OrbRingsInsideCheckbox.Content = T("settings.orb.ringsInside");
+        OrbRingsInsideCheckbox.ToolTip = T("settings.orb.ringsInside.tooltip");
+        OrbThinkingCheckbox.Content = T("settings.orb.thinkingNetwork");
+        OrbThinkingCheckbox.ToolTip = T("settings.orb.thinkingNetwork.tooltip");
+        OrbMouthCheckbox.Content = T("settings.orb.mouth");
+        OrbMouthCheckbox.ToolTip = T("settings.orb.mouth.tooltip");
+        OrbEarsCheckbox.Content = T("settings.orb.ears");
+        OrbEarsCheckbox.ToolTip = T("settings.orb.ears.tooltip");
+        OrbEffectsSectionLabelText.Text = T("settings.orb.effectsSection");
+        OrbReactionsCheckbox.Content = T("settings.orb.reactions");
+        OrbReactionsCheckbox.ToolTip = T("settings.orb.reactions.tooltip");
+        OrbCaptionCheckbox.Content = T("settings.orb.caption");
+        UpdateOrbZonesText();
+        OrbGagMinutesValueText.Text = string.Format(T("settings.orb.gagFrequency.value"), (int)Math.Round(OrbGagMinutesSlider.Value));
     }
 
     /// <summary>
@@ -3971,7 +4146,7 @@ public partial class MainWindow : Window
         OrbSpatialSoundCheckbox.IsChecked = orb.SpatialSound;
         OrbGagsCheckbox.IsChecked = orb.Gags;
         OrbGagMinutesSlider.Value = orb.GagMinutes;
-        OrbGagMinutesValueText.Text = $"toutes les {orb.GagMinutes} min environ";
+        OrbGagMinutesValueText.Text = string.Format(UiLocalization.T(_state.Ai.UiLanguage, "settings.orb.gagFrequency.value"), orb.GagMinutes);
         OrbDepthCheckbox.IsChecked = orb.DepthEffect;
         OrbFarDistanceSlider.Value = orb.FarDistance;
         OrbFarDistanceValueText.Text = $"{orb.FarDistance:0.0} m";
@@ -4077,7 +4252,7 @@ public partial class MainWindow : Window
         if (_orbMoveMode && !_orbWindow.IsVisible) _orbWindow.Show();
         else if (!_orbMoveMode && !_state.Orb.Enabled) _orbWindow.Hide();
         _orbWindow.SetMoveMode(_orbMoveMode);
-        ToggleOrbMoveButton.Content = _orbMoveMode ? "Verrouiller la bulle" : "Déplacer la bulle";
+        ToggleOrbMoveButton.Content = UiLocalization.T(_state.Ai.UiLanguage, _orbMoveMode ? "settings.orb.lockOrb" : "settings.orb.moveOrb");
     }
 
     private void OrbSizeSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
@@ -4249,7 +4424,7 @@ public partial class MainWindow : Window
     {
         if (OrbGagMinutesValueText is null) return;
         var value = (int)Math.Round(OrbGagMinutesSlider.Value);
-        OrbGagMinutesValueText.Text = $"toutes les {value} min environ";
+        OrbGagMinutesValueText.Text = string.Format(UiLocalization.T(_state.Ai.UiLanguage, "settings.orb.gagFrequency.value"), value);
         if (_loadingSettings) return;
         _state.Orb.GagMinutes = value;
         SaveAndApplyOrb();
@@ -4297,8 +4472,14 @@ public partial class MainWindow : Window
 
     private void UpdateOrbZonesText()
     {
+        var lang = _state.Ai.UiLanguage;
         var count = _state.Orb.ForbiddenZones.Count;
-        OrbZonesCountText.Text = count switch { 0 => "Aucune zone", 1 => "1 zone", _ => $"{count} zones" };
+        OrbZonesCountText.Text = count switch
+        {
+            0 => UiLocalization.T(lang, "settings.orb.zonesCount.none"),
+            1 => UiLocalization.T(lang, "settings.orb.zonesCount.one"),
+            _ => string.Format(UiLocalization.T(lang, "settings.orb.zonesCount.many"), count),
+        };
     }
 
     /// <summary>Éditeur plein écran des zones interdites, sur l'écran où se trouve la bulle.</summary>
@@ -4516,7 +4697,7 @@ public partial class MainWindow : Window
         if (_overlayWindow is null) return;
         _overlayEditMode = !_overlayEditMode;
         _overlayWindow.SetEditMode(_overlayEditMode);
-        ToggleOverlayEditButton.Content = _overlayEditMode ? "Verrouiller l'overlay" : "Déplacer l'overlay";
+        ToggleOverlayEditButton.Content = UiLocalization.T(_state.Ai.UiLanguage, _overlayEditMode ? "settings.overlay.lockOverlay" : "settings.overlay.moveOverlay");
     }
 
     private bool _overlayEditMode;
@@ -4824,7 +5005,7 @@ public partial class MainWindow : Window
     {
         _voskModelRows.Clear();
         foreach (var model in VoskModelCatalog.ModelsForLanguage(_state.Ai.UiLanguage))
-            _voskModelRows.Add(new VoskModelRowVm { Model = model });
+            _voskModelRows.Add(new VoskModelRowVm { Model = model, Lang = _state.Ai.UiLanguage });
         VoskModelsList.ItemsSource = _voskModelRows;
         RefreshVoskInstalledStates();
     }
@@ -4844,8 +5025,9 @@ public partial class MainWindow : Window
         if (row is null || row.IsDownloading) return;
 
         row.IsDownloading = true;
-        row.StatusText = "Préparation...";
-        void OnProgress(object? _, (int Percent, string Message) p) => row.StatusText = $"{p.Percent}% — {p.Message}";
+        var lang = _state.Ai.UiLanguage;
+        row.StatusText = UiLocalization.T(lang, "settings.sons.model.preparing");
+        void OnProgress(object? _, (int Percent, string Message) p) => row.StatusText = string.Format(UiLocalization.T(lang, "settings.sons.model.progress"), p.Percent, p.Message);
         string? failureMessage = null;
         void OnDone(object? _, (bool Success, string Message) d) { if (!d.Success) failureMessage = d.Message; }
         _voskInstaller.Progress += OnProgress;
@@ -4858,15 +5040,15 @@ public partial class MainWindow : Window
                 _state.Audio.ModelPath = installedPath;
                 SaveAudioAndLog();
                 ModelPathText.Text = installedPath;
-                row.StatusText = "Installé.";
-                AppendLog($"Modèle Vosk « {row.Label} » installé.", "success");
+                row.StatusText = UiLocalization.T(lang, "settings.sons.model.installed");
+                AppendLog(string.Format(UiLocalization.T(lang, "log.vosk.installed"), row.Label), "success");
                 RefreshVoskInstalledStates(); // un seul modèle actif à la fois : celui-ci remplace l'ancien
                 MaybeCompleteFirstLaunchSetup();
             }
             else
             {
-                row.StatusText = "Échec.";
-                AppendLog($"[Erreur] Modèle Vosk « {row.Label} » : {failureMessage}", "error");
+                row.StatusText = UiLocalization.T(lang, "settings.sons.model.failed");
+                AppendLog(string.Format(UiLocalization.T(lang, "log.vosk.installError"), row.Label, failureMessage), "error");
             }
         }
         finally
@@ -4893,7 +5075,7 @@ public partial class MainWindow : Window
         ModelPathText.Text = string.IsNullOrEmpty(_state.Audio.ModelPath)
             ? UiLocalization.T(_state.Ai.UiLanguage, "settings.sons.noModelSelected")
             : _state.Audio.ModelPath;
-        AppendLog($"Modèle Vosk « {row.Label} » désinstallé.", "info");
+        AppendLog(string.Format(UiLocalization.T(_state.Ai.UiLanguage, "log.vosk.uninstalled"), row.Label), "info");
     }
 
     // ------------------------------------------------- Moteur & voix Piper
@@ -4906,6 +5088,7 @@ public partial class MainWindow : Window
             _piperVoiceRows.Add(new PiperVoiceRowVm
             {
                 Voice = voice,
+                Lang = _state.Ai.UiLanguage,
                 IsInstalled = _piperInstaller.IsVoiceInstalled(voice.Id),
                 IsSelected = voice.Id == _state.Ai.PiperVoice,
             });
@@ -4916,11 +5099,10 @@ public partial class MainWindow : Window
 
     private void RefreshPiperEngineStatus()
     {
+        var lang = _state.Ai.UiLanguage;
         var installed = _piperInstaller.IsEngineInstalled;
-        InstallPiperEngineButton.Content = installed ? "Réinstaller le moteur Piper" : "Installer le moteur Piper";
-        PiperEngineStatusText.Text = installed
-            ? "Moteur Piper installé."
-            : "Aucune voix ne pourra être testée tant que le moteur n'est pas installé (~60-70 Mo).";
+        InstallPiperEngineButton.Content = UiLocalization.T(lang, installed ? "settings.voice.piper.reinstallEngine" : "settings.voice.piper.installEngine");
+        PiperEngineStatusText.Text = UiLocalization.T(lang, installed ? "settings.voice.piper.engineInstalled" : "settings.voice.piper.engineNotInstalled");
     }
 
     private static PiperVoiceRowVm? PiperRowFromSender(object sender) => (sender as FrameworkElement)?.DataContext as PiperVoiceRowVm;
@@ -4928,10 +5110,11 @@ public partial class MainWindow : Window
     private async void InstallPiperEngine_Click(object sender, RoutedEventArgs e)
     {
         InstallPiperEngineButton.IsEnabled = false;
+        var lang = _state.Ai.UiLanguage;
         void OnProgress(object? _, string message) => PiperEngineStatusText.Text = message;
         void OnDone(object? _, bool success)
         {
-            AppendLog(success ? "Moteur Piper installé." : "[Erreur Piper] Échec de l'installation du moteur (voir détails ci-dessus).", success ? "success" : "error");
+            AppendLog(UiLocalization.T(lang, success ? "log.piper.engineInstalled" : "log.piper.engineInstallFailed"), success ? "success" : "error");
             if (success) MaybeCompleteFirstLaunchSetup();
         }
         _piperInstaller.EngineProgress += OnProgress;
@@ -4965,8 +5148,9 @@ public partial class MainWindow : Window
         var row = PiperRowFromSender(sender);
         if (row is null || row.IsDownloading || row.IsInstalled) return;
 
+        var lang = _state.Ai.UiLanguage;
         row.IsDownloading = true;
-        row.StatusText = "Préparation...";
+        row.StatusText = UiLocalization.T(lang, "settings.sons.model.preparing");
         void OnProgress(object? _, (string VoiceId, string Message) p)
         {
             if (p.VoiceId == row.Id) row.StatusText = p.Message;
@@ -4976,8 +5160,8 @@ public partial class MainWindow : Window
         {
             await _piperInstaller.DownloadVoiceAsync(row.Id);
             row.IsInstalled = _piperInstaller.IsVoiceInstalled(row.Id);
-            row.StatusText = row.IsInstalled ? "Téléchargée." : "Échec du téléchargement.";
-            AppendLog(row.IsInstalled ? $"Voix Piper « {row.Label} » téléchargée." : $"[Erreur Piper] Téléchargement de la voix « {row.Label} » échoué.",
+            row.StatusText = UiLocalization.T(lang, row.IsInstalled ? "settings.voice.piper.downloaded" : "settings.voice.piper.downloadFailed");
+            AppendLog(string.Format(UiLocalization.T(lang, row.IsInstalled ? "log.piper.voiceDownloaded" : "log.piper.voiceDownloadFailed"), row.Label),
                 row.IsInstalled ? "success" : "error");
             if (row.IsInstalled && _piperVoiceRows.All(r => !r.IsSelected))
             {
@@ -5023,6 +5207,6 @@ public partial class MainWindow : Window
             _testTts.NumberStyle = FrenchNumberExpander.ParseStyle(numberStyleTag);
         _testTts.Volume = _state.Audio.TtsVolume;
         _testTts.OutputDeviceName = _state.Audio.OutputDevice;
-        _testTts.Speak("Ceci est un test de la voix sélectionnée.", row.Id);
+        _testTts.Speak(UiLocalization.T(_state.Ai.UiLanguage, "settings.voice.piper.testPhrase"), row.Id);
     }
 }

@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
+using NovaVox.Core.Localization;
 using NovaVox.Core.Tts;
 
 namespace NovaVox.App.ViewModels;
@@ -16,6 +17,14 @@ public sealed class PiperVoiceRowVm : INotifyPropertyChanged
 
     public string Id => Voice.Id;
     public string Label => Voice.Label;
+
+    /// <summary>Langue de l'interface, pour traduire DownloadLabel/DeleteLabel/TestLabel ci-dessous — mise à jour par MainWindow (création de la ligne + ApplyUiTranslations à chaque changement de langue).</summary>
+    private string _lang = UiLocalization.DefaultLanguage;
+    public string Lang { get => _lang; set { _lang = value; Raise(nameof(DownloadLabel)); Raise(nameof(DeleteLabel)); Raise(nameof(TestLabel)); } }
+
+    public string DownloadLabel => UiLocalization.T(Lang, "settings.voice.piper.download");
+    public string DeleteLabel => UiLocalization.T(Lang, "settings.voice.piper.delete");
+    public string TestLabel => UiLocalization.T(Lang, "settings.voice.piper.test");
 
     private bool _isInstalled;
     public bool IsInstalled { get => _isInstalled; set { _isInstalled = value; Raise(); Raise(nameof(CanDownload)); } }
