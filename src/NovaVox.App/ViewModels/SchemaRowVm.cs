@@ -52,7 +52,7 @@ public sealed class SchemaRowVm : INotifyPropertyChanged
     private bool _rowVisible = true;
     public bool RowVisible { get => _rowVisible; set { _rowVisible = value; Raise(); } }
 
-    /// <summary>Langue de l'interface — seuls DeleteLabel et NewTooltip (chrome UI, pas donnée de jeu) sont réactifs ; Subtitle/Stats/Description/RecipeHeader viennent de SchemaDatabase/SchemaFrenchLabels et sont figés à la création (voir Create), comme le reste des données de schémas (pas encore traduites au-delà du français/anglais).</summary>
+    /// <summary>Langue de l'interface — DeleteLabel et NewTooltip (chrome UI) sont réactifs ; Subtitle/Stats/RecipeHeader/RecipeLines sont traduits via SchemaFrenchLabels/UiLocalization mais figés à la création (voir Create), comme Description (SchemaDatabase.Find) — une nouvelle fiche est recréée avec la bonne langue à chaque changement (voir RefreshSchema*/MainWindow.xaml.cs).</summary>
     private string _lang = UiLocalization.DefaultLanguage;
     public string Lang { get => _lang; set { _lang = value; Raise(nameof(DeleteLabel)); Raise(nameof(NewTooltip)); } }
     public string DeleteLabel => UiLocalization.T(Lang, "schemas.row.deleteLabel");
@@ -70,39 +70,40 @@ public sealed class SchemaRowVm : INotifyPropertyChanged
             IsNew = isNew,
             Category = SchemaCategories.Of(info?.Type),
             Subcategory = SchemaCategories.SubcategoryOf(info?.Type),
-            Subtitle = BuildSubtitle(info),
-            Stats = info?.Stats is { Count: > 0 } stats ? string.Join(" · ", stats.Select(SchemaFrenchLabels.Stat)) : null,
+            Subtitle = BuildSubtitle(info, language),
+            Stats = info?.Stats is { Count: > 0 } stats ? string.Join(" · ", stats.Select(s => SchemaFrenchLabels.Stat(s, language))) : null,
             Description = info?.Description,
             RecipeHeader = info is null ? null : info.QualityEffects is { Count: > 0 }
-                ? "Recette (effet de la qualité du minerai, de 0 à 1000 — survole un ingrédient pour le détail) :"
-                : "Recette (la qualité du minerai n'a aucun effet sur cet objet) :",
-            RecipeLines = SchemaFrenchLabels.RecipeLines(info?.Ingredients, info?.QualityEffects) ?? Array.Empty<SchemaRecipeLine>(),
+                ? UiLocalization.T(language ?? UiLocalization.DefaultLanguage, "schemas.row.recipeHeaderWithEffect")
+                : UiLocalization.T(language ?? UiLocalization.DefaultLanguage, "schemas.row.recipeHeaderNoEffect"),
+            RecipeLines = SchemaFrenchLabels.RecipeLines(info?.Ingredients, info?.QualityEffects, language) ?? Array.Empty<SchemaRecipeLine>(),
             ImagePath = info is null ? null : SchemaImages.FindPath(AppContext.BaseDirectory, info.Name),
         };
     }
 
-    private static string? BuildSubtitle(SchemaInfo? info)
+    private static string? BuildSubtitle(SchemaInfo? info, string? language)
     {
         if (info is null) return null;
+        var lang = language ?? UiLocalization.DefaultLanguage;
         var parts = new List<string>();
         if (!string.IsNullOrEmpty(info.Manufacturer)) parts.Add(info.Manufacturer);
-        if (!string.IsNullOrEmpty(info.ItemType)) parts.Add(SchemaFrenchLabels.ItemType(info.ItemType));
+        if (!string.IsNullOrEmpty(info.ItemType)) parts.Add(SchemaFrenchLabels.ItemType(info.ItemType, language));
         else if (!string.IsNullOrEmpty(info.Type)) parts.Add(info.Type);
-        if (info.DamageReductionPercent is { } reduction) parts.Add($"Résistance aux dégâts {reduction} %");
-        if (info.CapacityMicroScu is { } capacity) parts.Add($"Capacité {(capacity / 1000.0).ToString("0.#", FrenchCulture)}K µSCU");
-        if (info.Size is { } size) parts.Add($"Taille {size}");
-        if (!string.IsNullOrEmpty(info.Grade)) parts.Add(info.Grade == "Bespoke" ? "Grade sur mesure" : $"Grade {info.Grade}");
-        if (!string.IsNullOrEmpty(info.ComponentClass)) parts.Add(SchemaFrenchLabels.Class(info.ComponentClass));
-        if (info.CraftTimeSeconds is { } seconds) parts.Add($"{FormatCraftTime(seconds)}");
+        if (info.DamageReductionPercent is { } reduction) parts.Add(string.Format(UiLocalization.T(lang, "schemas.row.damageResistance"), reduction));
+        if (info.CapacityMicroScu is { } capacity) parts.Add(string.Format(UiLocalization.T(lang, "schemas.row.capacity"), (capacity / 1000.0).ToString("0.#", FrenchCulture)));
+        if (info.Size is { } size) parts.Add(string.Format(UiLocalization.T(lang, "schemas.row.size"), size));
+        if (!string.IsNullOrEmpty(info.Grade)) parts.Add(info.Grade == "Bespoke" ? UiLocalization.T(lang, "schemas.row.gradeCustom") : string.Format(UiLocalization.T(lang, "schemas.row.grade"), info.Grade));
+        if (!string.IsNullOrEmpty(info.ComponentClass)) parts.Add(SchemaFrenchLabels.Class(info.ComponentClass, language));
+        if (info.CraftTimeSeconds is { } seconds) parts.Add(FormatCraftTime(seconds, lang));
         return parts.Count == 0 ? null : string.Join(" · ", parts);
     }
 
     private static readonly System.Globalization.CultureInfo FrenchCulture = new("fr-FR");
 
-    private static string FormatCraftTime(int seconds)
+    private static string FormatCraftTime(int seconds, string lang)
     {
         var minutes = seconds / 60;
         var rem = seconds % 60;
-        return minutes > 0 ? $"{minutes} min {rem:D2} s" : $"{rem} s";
+        return minutes > 0 ? string.Format(UiLocalization.T(lang, "schemas.row.craftTimeMinSec"), minutes, rem.ToString("D2")) : string.Format(UiLocalization.T(lang, "schemas.row.craftTimeSec"), rem);
     }
 }
