@@ -233,7 +233,7 @@ public sealed class DefensePanel : Grid
                 if (_saved is not null) SaveLoadout();
                 Refresh();
             };
-            _shieldRows.Children.Add(Ui.Muted($"{mount.FrenchLabel} (S{mount.MaxSize})", 12, new Thickness(0, 4, 0, 0)));
+            _shieldRows.Children.Add(Ui.Muted($"{mount.LabelFor(_lang)} (S{mount.MaxSize})", 12, new Thickness(0, 4, 0, 0)));
             _shieldRows.Children.Add(combo);
         }
         if (_saved is null)
@@ -612,7 +612,7 @@ public sealed class DefensePanel : Grid
         {
             var alpha = threat.Weapon.Alpha(kind);
             if (alpha <= 0) continue;
-            var name = WeaponPenetration.FrenchName(kind).ToLowerInvariant();
+            var name = WeaponPenetration.NameFor(kind, _lang).ToLowerInvariant();
             if (kind == DamageKind.Distortion)
             {
                 parts.Add(string.Format(UiLocalization.T(_lang, "combat.defense.explain.distortion"), Num(alpha, 1), name));

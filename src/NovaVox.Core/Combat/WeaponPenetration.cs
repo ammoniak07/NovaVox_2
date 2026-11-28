@@ -65,11 +65,22 @@ public static class WeaponPenetration
         return new PenetrationResult(weapon, ship, checks);
     }
 
-    public static string FrenchName(DamageKind kind) => kind switch
+    public static string FrenchName(DamageKind kind) => NameFor(kind, "fr");
+
+    private static readonly IReadOnlyDictionary<string, IReadOnlyDictionary<DamageKind, string>> NamesByLang = new Dictionary<string, IReadOnlyDictionary<DamageKind, string>>(StringComparer.OrdinalIgnoreCase)
     {
-        DamageKind.Physical => "Physique",
-        DamageKind.Energy => "Énergie",
-        DamageKind.Distortion => "Distorsion",
-        _ => kind.ToString(),
+        ["fr"] = new Dictionary<DamageKind, string> { [DamageKind.Physical] = "Physique", [DamageKind.Energy] = "Énergie", [DamageKind.Distortion] = "Distorsion" },
+        ["en"] = new Dictionary<DamageKind, string> { [DamageKind.Physical] = "Physical", [DamageKind.Energy] = "Energy", [DamageKind.Distortion] = "Distortion" },
+        ["nl"] = new Dictionary<DamageKind, string> { [DamageKind.Physical] = "Fysiek", [DamageKind.Energy] = "Energie", [DamageKind.Distortion] = "Distortie" },
+        ["es"] = new Dictionary<DamageKind, string> { [DamageKind.Physical] = "Físico", [DamageKind.Energy] = "Energía", [DamageKind.Distortion] = "Distorsión" },
+        ["it"] = new Dictionary<DamageKind, string> { [DamageKind.Physical] = "Fisico", [DamageKind.Energy] = "Energia", [DamageKind.Distortion] = "Distorsione" },
+        ["de"] = new Dictionary<DamageKind, string> { [DamageKind.Physical] = "Physisch", [DamageKind.Energy] = "Energie", [DamageKind.Distortion] = "Verzerrung" },
     };
+
+    /// <summary>Nom du type de dégâts dans la langue donnée — repli sur le français si la langue est inconnue.</summary>
+    public static string NameFor(DamageKind kind, string? lang)
+    {
+        var names = NamesByLang.TryGetValue(lang ?? "", out var dict) ? dict : NamesByLang["fr"];
+        return names.TryGetValue(kind, out var name) ? name : kind.ToString();
+    }
 }

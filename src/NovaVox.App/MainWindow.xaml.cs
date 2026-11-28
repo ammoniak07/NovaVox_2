@@ -2067,6 +2067,7 @@ public partial class MainWindow : Window
         PenetrationHeaderButton.ToolTip = T("topbar.penetration.tooltip");
         SettingsButton.ToolTip = T("topbar.settings");
         ThemeCombo.ToolTip = T("topbar.theme");
+        InitializeThemeCombo(); // réaffiche les libellés de thème (ThemeManager.AvailableThemes) dans la nouvelle langue
         SettingsTitleText.Text = T("settings.title");
         SonsSettingsTab.Header = T("settings.tab.sons");
         VoiceSettingsTab.Header = T("settings.tab.voice");
@@ -2692,8 +2693,8 @@ public partial class MainWindow : Window
 
         ThemeCombo.SelectionChanged -= ThemeCombo_SelectionChanged;
         ThemeCombo.Items.Clear();
-        foreach (var (id, label) in allowedThemes)
-            ThemeCombo.Items.Add(new ComboBoxItem { Content = label, Tag = id });
+        foreach (var (id, labelKey) in allowedThemes)
+            ThemeCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.T(_state.Ai.UiLanguage, labelKey), Tag = id });
         ThemeCombo.SelectionChanged += ThemeCombo_SelectionChanged;
 
         // Le thème enregistré peut ne plus être proposé pour ce mode (ex. un
@@ -2729,7 +2730,7 @@ public partial class MainWindow : Window
         ThemeManager.Apply(newTheme);
         SyncTitleBarColor();
         LoadPanelsBackgroundImage(); // le fond dépend du thème actif, voir BackgroundSuffixByTheme
-        AppendLog(string.Format(UiLocalization.T(_state.Ai.UiLanguage, "log.theme.changed"), ThemeManager.AvailableThemes.FirstOrDefault(t => t.Id == newTheme).Label), "diagnostic");
+        AppendLog(string.Format(UiLocalization.T(_state.Ai.UiLanguage, "log.theme.changed"), UiLocalization.T(_state.Ai.UiLanguage, ThemeManager.AvailableThemes.FirstOrDefault(t => t.Id == newTheme).LabelKey)), "diagnostic");
     }
 
     /// <summary>Colore la barre de titre native exactement comme le fond de l'en-tête de l'appli, au lieu du gris générique — voir DarkTitleBar.ApplyCaptionColor.</summary>

@@ -293,7 +293,7 @@ public sealed class MyShipsWindow : Window
                 : mount.IsGun ? string.Format(UiLocalization.T(_lang, "combat.myships.gunDetail"), SizeText(mount))
                 : string.Format(UiLocalization.T(_lang, "combat.myships.missileDetail"), mount.Count, SizeText(mount));
             if (!mount.IsShield && !mount.Pilot) detail += UiLocalization.T(_lang, "combat.myships.crewSuffix");
-            _mountRows.Children.Add(Row(mount.FrenchLabel, detail, combo));
+            _mountRows.Children.Add(Row(mount.LabelFor(_lang), detail, combo));
         }
     }
 

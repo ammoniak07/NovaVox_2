@@ -326,7 +326,7 @@ public sealed class WeaponPenetrationWindow : Window
         _weaponInfo.Children.Add(title);
         _weaponInfo.Children.Add(Muted(string.Join(" · ", new[] { string.Format(UiLocalization.T(_lang, "combat.size.format"), w.Size), w.ItemType, w.Manufacturer }.Where(s => !string.IsNullOrWhiteSpace(s))), 12, new Thickness(0, 2, 0, 6)));
 
-        var damage = string.Join(" + ", Kinds(w).Select(k => $"{Num(w.Alpha(k))} {WeaponPenetration.FrenchName(k).ToLowerInvariant()}"));
+        var damage = string.Join(" + ", Kinds(w).Select(k => $"{Num(w.Alpha(k))} {WeaponPenetration.NameFor(k, _lang).ToLowerInvariant()}"));
         InfoLine(UiLocalization.T(_lang, "combat.penetration.damagePerProjectile"), w.Pellets > 1 ? string.Format(UiLocalization.T(_lang, "combat.penetration.pelletsFormat"), damage, w.Pellets) : damage);
         if (w.IsGun)
         {
@@ -629,9 +629,9 @@ public sealed class WeaponPenetrationWindow : Window
     private static IEnumerable<DamageKind> Kinds(CombatWeapon w) =>
         new[] { DamageKind.Physical, DamageKind.Energy, DamageKind.Distortion }.Where(k => w.Alpha(k) > 0);
 
-    private static string DamageTypesText(CombatWeapon w)
+    private string DamageTypesText(CombatWeapon w)
     {
-        var kinds = Kinds(w).Select(WeaponPenetration.FrenchName).ToList();
+        var kinds = Kinds(w).Select(k => WeaponPenetration.NameFor(k, _lang)).ToList();
         return kinds.Count == 0 ? "?" : string.Join(" + ", kinds);
     }
 

@@ -45,15 +45,15 @@ public static class ThemeManager
         ["ocean"] = new("Resources/Theme.Ocean.xaml", UriKind.Relative),
     };
 
-    /// <summary>Id + libellé affiché, dans l'ordre du sélecteur (ThemeCombo, MainWindow.xaml).</summary>
-    public static readonly (string Id, string Label)[] AvailableThemes =
+    /// <summary>Id + clé de traduction du libellé affiché, dans l'ordre du sélecteur (ThemeCombo, MainWindow.xaml) — voir UiLocalization.T.</summary>
+    public static readonly (string Id, string LabelKey)[] AvailableThemes =
     {
-        ("dark", "🌙 Sombre"),
-        ("light", "☀ Clair"),
-        ("military", "🪖 Militaire"),
-        ("cyberpunk", "💜 Cyberpunk"),
-        ("amber", "🟠 Ambre"),
-        ("ocean", "🌊 Océan"),
+        ("dark", "theme.dark"),
+        ("light", "theme.light"),
+        ("military", "theme.military"),
+        ("cyberpunk", "theme.cyberpunk"),
+        ("amber", "theme.amber"),
+        ("ocean", "theme.ocean"),
     };
 
     /// <summary>

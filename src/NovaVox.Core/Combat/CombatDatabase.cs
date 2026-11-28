@@ -78,6 +78,9 @@ public sealed record CombatMount(
 
     /// <summary>Nom lisible en français (« turret top › weapon left » -> « tourelle dessus › arme gauche »).</summary>
     public string FrenchLabel => CombatLabels.French(Label);
+
+    /// <summary>Nom lisible dans la langue donnée (« turret top › weapon left » -> « tourelle dessus › arme gauche » en français) — voir CombatLabels.Translate.</summary>
+    public string LabelFor(string? lang) => CombatLabels.Translate(Label, lang);
 }
 
 /// <summary>Vaisseau attaquable — blindage et bouclier, une entrée de CombatData.json.</summary>
