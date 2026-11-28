@@ -163,11 +163,11 @@ public partial class MainWindow : Window
                 await _state.SaveCommandsAsync();
                 var count = _state.Commands.Count(r => !r.IsTitle);
                 var titles = _state.Commands.Count(r => r.IsTitle);
-                AppendLog($"[Réglages] Commandes enregistrées ({count} commande(s), {titles} titre(s)).", "diagnostic");
+                AppendLog(string.Format(UiLocalization.T(_state.Ai.UiLanguage, "log.settings.commandsSaved"), count, titles), "diagnostic");
             }
             catch (Exception ex)
             {
-                AppendLog($"[Réglages] Échec de l'enregistrement des commandes : {ex.Message}", "erreur");
+                AppendLog(string.Format(UiLocalization.T(_state.Ai.UiLanguage, "log.settings.commandsSaveFailed"), ex.Message), "erreur");
             }
             finally
             {
@@ -215,7 +215,7 @@ public partial class MainWindow : Window
         LocationChanged += (_, _) => SaveWindowConfig();
 
         _micLevelMonitor.LevelChanged += (_, rms) => Dispatcher.BeginInvoke(() => UpdateMicLevelMeter(rms));
-        _micLevelMonitor.ErrorOccurred += (_, msg) => Dispatcher.BeginInvoke(() => AppendLog($"[Micro] Mètre de niveau indisponible : {msg}", "warning"));
+        _micLevelMonitor.ErrorOccurred += (_, msg) => Dispatcher.BeginInvoke(() => AppendLog(string.Format(UiLocalization.T(_state.Ai.UiLanguage, "log.mic.levelMeterUnavailable"), msg), "warning"));
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
@@ -253,7 +253,7 @@ public partial class MainWindow : Window
         InitializeStats();
         InitializeShipCheatSheets();
         LoadAppLogoImage();
-        AppendLog("NovaVox démarré.", "info");
+        AppendLog(UiLocalization.T(_state.Ai.UiLanguage, "log.app.started"), "info");
         InitializeThemeCombo(); // peut corriger _state.Ai.UiTheme (voir la méthode) : avant LoadPanelsBackgroundImage, qui en dépend
         ThemeManager.Apply(_state.Ai.UiTheme);
         LoadPanelsBackgroundImage();
@@ -299,7 +299,7 @@ public partial class MainWindow : Window
         CloseSettingsButton.Visibility = Visibility.Visible;
         SettingsOverlay.Visibility = Visibility.Collapsed;
         _micLevelMonitor.Stop();
-        AppendLog("Configuration initiale terminée : modèle vocal et moteur Piper installés.", "success");
+        AppendLog(UiLocalization.T(_state.Ai.UiLanguage, "log.app.initialSetupDone"), "success");
     }
 
     private void FooterVersionButton_Click(object sender, RoutedEventArgs e)
@@ -417,7 +417,7 @@ public partial class MainWindow : Window
         if (row is null || !row.IsTitle) return;
         row.IsCollapsed = !row.IsCollapsed;
         RefreshCommandsVisibility();
-        AppendLog($"Groupe « {row.Phrase} » {(row.IsCollapsed ? "replié" : "déplié")}.", "info");
+        AppendLog(string.Format(UiLocalization.T(_state.Ai.UiLanguage, row.IsCollapsed ? "log.commands.groupCollapsed" : "log.commands.groupExpanded"), row.Phrase), "info");
     }
 
     /// <summary>
@@ -574,7 +574,7 @@ public partial class MainWindow : Window
         var row = RowFromSender(sender);
         if (row is null) return;
         _state.Commands.Remove(row);
-        AppendLog(row.IsTitle ? $"Titre de groupe supprimé : « {row.Phrase} »." : $"Commande supprimée : « {row.Phrase} ».", "diagnostic");
+        AppendLog(string.Format(UiLocalization.T(_state.Ai.UiLanguage, row.IsTitle ? "log.commands.titleDeleted" : "log.commands.commandDeleted"), row.Phrase), "diagnostic");
     }
 
     private void SpeakCommand_Click(object sender, RoutedEventArgs e)
@@ -583,7 +583,7 @@ public partial class MainWindow : Window
         if (row is null || string.IsNullOrWhiteSpace(row.Phrase)) return;
         EnsureTestTts();
         _testTts!.Speak(row.Phrase);
-        AppendLog($"Test de lecture de la phrase « {row.Phrase} ».", "diagnostic");
+        AppendLog(string.Format(UiLocalization.T(_state.Ai.UiLanguage, "log.commands.testPhrase"), row.Phrase), "diagnostic");
     }
 
     private void ToggleSynonyms_Click(object sender, RoutedEventArgs e)
@@ -603,7 +603,7 @@ public partial class MainWindow : Window
         row.Synonyms.Add(trimmed);
         row.SynonymsExpanded = true;
         ScheduleCommandsSave();
-        AppendLog($"Synonyme ajouté à « {row.Phrase} » : « {trimmed} ».", "diagnostic");
+        AppendLog(string.Format(UiLocalization.T(_state.Ai.UiLanguage, "log.commands.synonymAdded"), row.Phrase, trimmed), "diagnostic");
     }
 
     /// <summary>Tag résolu via RelativeSource AncestorType=ListBoxItem (voir DataTemplate imbriqué du XAML) : la commande parente, alors que le DataContext du bouton lui-même est le synonyme (une simple chaîne).</summary>
@@ -616,7 +616,7 @@ public partial class MainWindow : Window
         if (string.IsNullOrWhiteSpace(updated)) return;
         row.Synonyms[idx] = updated.Trim();
         ScheduleCommandsSave();
-        AppendLog($"Synonyme de « {row.Phrase} » modifié : « {current} » → « {updated.Trim()} ».", "diagnostic");
+        AppendLog(string.Format(UiLocalization.T(_state.Ai.UiLanguage, "log.commands.synonymEdited"), row.Phrase, current, updated.Trim()), "diagnostic");
     }
 
     private void DeleteSynonym_Click(object sender, RoutedEventArgs e)
@@ -624,7 +624,7 @@ public partial class MainWindow : Window
         if (sender is not FrameworkElement { Tag: VoiceCommandRow row, DataContext: string current }) return;
         row.Synonyms.Remove(current);
         ScheduleCommandsSave();
-        AppendLog($"Synonyme de « {row.Phrase} » supprimé : « {current} ».", "diagnostic");
+        AppendLog(string.Format(UiLocalization.T(_state.Ai.UiLanguage, "log.commands.synonymDeleted"), row.Phrase, current), "diagnostic");
     }
 
     // --------------------------------------- Réordonnancement par glisser
@@ -1050,8 +1050,10 @@ public partial class MainWindow : Window
             row.RepeatCount = repeatCount;
             row.RepeatDelay = repeatDelay;
             _state.SaveCommands();
-            AppendLog($"Touche de « {row.Phrase} » réglée sur « {combo} »" +
-                (hold ? " (maintenue)" : "") + (repeatCount > 1 ? $" (répétée {repeatCount}x, {repeatDelay:F1}s)" : "") + ".", "diagnostic");
+            var lang = _state.Ai.UiLanguage;
+            AppendLog(string.Format(UiLocalization.T(lang, "log.commands.keySet"), row.Phrase, combo) +
+                (hold ? UiLocalization.T(lang, "log.commands.keySet.held") : "") +
+                (repeatCount > 1 ? string.Format(UiLocalization.T(lang, "log.commands.keySet.repeated"), repeatCount, repeatDelay) : "") + ".", "diagnostic");
         };
 
         UpdateKbLayoutButtonHighlight();
@@ -1097,7 +1099,7 @@ public partial class MainWindow : Window
         if (sender is not FrameworkElement { Tag: VoiceCommandRow row, DataContext: ExtraStep step }) return;
         row.ExtraSteps.Remove(step);
         ScheduleCommandsSave();
-        AppendLog($"Étape supprimée de « {row.Phrase} ».", "diagnostic");
+        AppendLog(string.Format(UiLocalization.T(_state.Ai.UiLanguage, "log.commands.extraStepDeleted"), row.Phrase), "diagnostic");
     }
 
     /// <summary>
@@ -1130,7 +1132,7 @@ public partial class MainWindow : Window
             if (existingIndex is int idx) row.ExtraSteps[idx] = step; else row.ExtraSteps.Add(step);
             row.ExtraStepsExpanded = true;
             ScheduleCommandsSave();
-            AppendLog($"Étape « {combo} » ({delay:F1}s) {(existingIndex is null ? "ajoutée à" : "modifiée sur")} « {row.Phrase} ».", "diagnostic");
+            AppendLog(string.Format(UiLocalization.T(_state.Ai.UiLanguage, existingIndex is null ? "log.commands.extraStepAdded" : "log.commands.extraStepEdited"), combo, delay, row.Phrase), "diagnostic");
         };
 
         UpdateKbLayoutButtonHighlight();
@@ -1294,7 +1296,7 @@ public partial class MainWindow : Window
         // changement de profil. Repointe explicitement vers la nouvelle
         // instance correspondante.
         SelectActiveProfileInCombo();
-        AppendLog($"Profil actif : « {profile.Name} ».", "info");
+        AppendLog(string.Format(UiLocalization.T(_state.Ai.UiLanguage, "log.profile.active"), profile.Name), "info");
     }
 
     private void NewProfile_Click(object sender, RoutedEventArgs e)
@@ -1307,7 +1309,7 @@ public partial class MainWindow : Window
         CommandsList.ItemsSource = null;
         InitializeCommandsList();
         SelectActiveProfileInCombo();
-        AppendLog($"Profil créé : « {name.Trim()} ».", "success");
+        AppendLog(string.Format(UiLocalization.T(_state.Ai.UiLanguage, "log.profile.created"), name.Trim()), "success");
     }
 
     private void RenameProfile_Click(object sender, RoutedEventArgs e)
@@ -1320,7 +1322,7 @@ public partial class MainWindow : Window
         _state.CommandStore.WriteProfile(profile.Id, name.Trim(), commands, gameMode);
         _state.ReloadProfiles();
         SelectActiveProfileInCombo();
-        AppendLog($"Profil renommé : « {oldName} » → « {name.Trim()} ».", "success");
+        AppendLog(string.Format(UiLocalization.T(_state.Ai.UiLanguage, "log.profile.renamed"), oldName, name.Trim()), "success");
     }
 
     private void DeleteProfile_Click(object sender, RoutedEventArgs e)
@@ -1344,7 +1346,7 @@ public partial class MainWindow : Window
         CommandsList.ItemsSource = null;
         InitializeCommandsList();
         SelectActiveProfileInCombo();
-        AppendLog($"Profil supprimé : « {profile.Name} ».", "success");
+        AppendLog(string.Format(UiLocalization.T(_state.Ai.UiLanguage, "log.profile.deleted"), profile.Name), "success");
     }
 
     private static (int X, int Y, int W, int H)? VirtualScreenBounds()
@@ -1623,7 +1625,7 @@ public partial class MainWindow : Window
         ListenHotkeyBox.Text = "";
         UpdateListenHotkeyDisplay();
         _voiceOrchestrator?.UpdateListenHotkeySettings();
-        AppendLog("Touche d'activation vocale effacée.", "info");
+        AppendLog(UiLocalization.T(_state.Ai.UiLanguage, "log.hotkey.cleared"), "info");
     }
 
     private CancellationTokenSource? _joystickCaptureCts;
@@ -1640,7 +1642,7 @@ public partial class MainWindow : Window
 
         _joystickCaptureCts = new CancellationTokenSource();
         CaptureJoystickButton.Content = UiLocalization.T(_state.Ai.UiLanguage, "settings.sons.hotkey.joystickCapturing");
-        AppendLog("Appuie maintenant sur le bouton du joystick à assigner (15 secondes, ou clique à nouveau pour annuler)...", "info");
+        AppendLog(UiLocalization.T(_state.Ai.UiLanguage, "log.hotkey.pressJoystickButton"), "info");
         try
         {
             CaptureResult result;
@@ -1661,17 +1663,17 @@ public partial class MainWindow : Window
                 SaveAudioAndLog();
                 UpdateListenHotkeyDisplay();
                 _voiceOrchestrator?.UpdateListenHotkeySettings();
-                AppendLog($"Touche d'activation vocale réglée sur « {ListenHotkeyValueText.Text} ».", "success");
+                AppendLog(string.Format(UiLocalization.T(_state.Ai.UiLanguage, "log.hotkey.set"), ListenHotkeyValueText.Text), "success");
             }
             else
             {
-                var message = result.Reason switch
+                var message = UiLocalization.T(_state.Ai.UiLanguage, result.Reason switch
                 {
-                    CaptureFailureReason.NoDevice => "Aucun joystick/manette détecté. Vérifie qu'il est bien branché et reconnu par Windows (le VirPil, par exemple, doit apparaître dans les périphériques de jeu Windows).",
-                    CaptureFailureReason.Timeout => "Aucun bouton détecté (15 secondes écoulées). Réessaie.",
-                    CaptureFailureReason.Cancelled => "Détection annulée.",
-                    _ => "Erreur pendant la détection du bouton.",
-                };
+                    CaptureFailureReason.NoDevice => "log.joystick.noDevice",
+                    CaptureFailureReason.Timeout => "log.joystick.noButtonDetected",
+                    CaptureFailureReason.Cancelled => "log.joystick.cancelled",
+                    _ => "log.joystick.captureError",
+                });
                 AppendLog(message, result.Reason == CaptureFailureReason.Cancelled ? "info" : "error");
             }
         }
@@ -1895,7 +1897,7 @@ public partial class MainWindow : Window
         InitializeVoskCatalog();
         InitializePiperCatalog();
 
-        AppendLog($"Mode de jeu : {(starCitizen ? "Star Citizen" : "Autre jeu")}.", "info");
+        AppendLog(string.Format(UiLocalization.T(_state.Ai.UiLanguage, "log.gameMode.changed"), starCitizen ? "Star Citizen" : UiLocalization.T(_state.Ai.UiLanguage, "settings.general.gameMode.other")), "info");
     }
 
     private void BuildAnnouncementCategoryCheckboxes()
@@ -2705,7 +2707,7 @@ public partial class MainWindow : Window
         ThemeManager.Apply(newTheme);
         SyncTitleBarColor();
         LoadPanelsBackgroundImage(); // le fond dépend du thème actif, voir BackgroundSuffixByTheme
-        AppendLog($"Thème : {ThemeManager.AvailableThemes.FirstOrDefault(t => t.Id == newTheme).Label}.", "diagnostic");
+        AppendLog(string.Format(UiLocalization.T(_state.Ai.UiLanguage, "log.theme.changed"), ThemeManager.AvailableThemes.FirstOrDefault(t => t.Id == newTheme).Label), "diagnostic");
     }
 
     /// <summary>Colore la barre de titre native exactement comme le fond de l'en-tête de l'appli, au lieu du gris générique — voir DarkTitleBar.ApplyCaptionColor.</summary>
@@ -2865,7 +2867,7 @@ public partial class MainWindow : Window
         if (globalIniPath is null)
         {
             GameLogDestinations.RegisterLiveLocationNames(new Dictionary<string, string>());
-            AppendLog("🌐 global.ini introuvable à côté du Game.log — noms de lieux du jeu non chargés (seul le catalogue intégré est utilisé).", "warning");
+            AppendLog(UiLocalization.T(_state.Ai.UiLanguage, "log.gamelog.globalIniMissing"), "warning");
             return;
         }
 
@@ -2881,7 +2883,7 @@ public partial class MainWindow : Window
         GameLogDestinations.RegisterLiveLocationNames(GameLogLocalization.ReadKeyedValues(globalIniPath, GameLogDestinations.IsLiveLocationKey));
         // Notifications que le jeu envoie parfois non traduites ("@Badge_ORS_T1_Title").
         GameLogAnnouncer.RegisterLiveHudKeys(GameLogLocalization.ReadKeyedValues(globalIniPath, GameLogAnnouncer.IsLiveHudKey));
-        AppendLog($"🌐 global.ini chargé : {GameLogDestinations.LiveLocationNameCount} noms de lieux ({globalIniPath}).",
+        AppendLog(string.Format(UiLocalization.T(_state.Ai.UiLanguage, "log.gamelog.globalIniLoaded"), GameLogDestinations.LiveLocationNameCount, globalIniPath),
             GameLogDestinations.LiveLocationNameCount > 0 ? "success" : "warning");
     }
 
@@ -3539,7 +3541,7 @@ public partial class MainWindow : Window
     {
         if (_selectedShipCheatSheetName is null)
         {
-            AppendLog("Choisis ou ajoute d'abord un vaisseau (🚀 Vaisseaux) avant d'ajouter un repère.", "warning");
+            AppendLog(UiLocalization.T(_state.Ai.UiLanguage, "log.shipsheet.chooseShipFirst"), "warning");
             return;
         }
         _shipCheatSheetPointRows.Add(new ShipCheatSheetPointRowVm { Lang = _state.Ai.UiLanguage });
@@ -3663,7 +3665,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            AppendLog($"[Erreur] Image illisible ({Path.GetFileName(path)}) : {ex.Message}", "error");
+            AppendLog(string.Format(UiLocalization.T(_state.Ai.UiLanguage, "log.image.unreadable"), Path.GetFileName(path), ex.Message), "error");
             return null;
         }
     }
@@ -3744,7 +3746,7 @@ public partial class MainWindow : Window
                 _state.Ai.GameLogPlayerHandle = evt.Nickname;
                 SaveAiAndLog();
                 Dispatcher.BeginInvoke(() => PlayerHandleBox.Text = evt.Nickname);
-                AppendLog($"Pseudo RSI détecté automatiquement : « {evt.Nickname} ».", "info");
+                AppendLog(string.Format(UiLocalization.T(_state.Ai.UiLanguage, "log.gamelog.rsiHandleDetected"), evt.Nickname), "info");
             }
             return;
         }
@@ -3790,9 +3792,9 @@ public partial class MainWindow : Window
 
         AppendLog($"{result.Emoji} {result.Text}".Trim(), "info");
         if (result.RawHudText is not null)
-            AppendLog($"   (texte détecté dans le jeu : « {result.RawHudText} »)", "info");
+            AppendLog(string.Format(UiLocalization.T(_state.Ai.UiLanguage, "log.gamelog.rawHudTextDetected"), result.RawHudText), "info");
         if (result.UnresolvedDestinationWarning)
-            AppendLog($"🛰 Nouvelle destination non reconnue dans le Game.log ({result.DestinationAliasKey}) — ajoutée à 🛰 Game.log > Alias de destinations, prête à être renommée.", "warning");
+            AppendLog(string.Format(UiLocalization.T(_state.Ai.UiLanguage, "log.gamelog.unresolvedDestination"), result.DestinationAliasKey), "warning");
 
         if (result.IsNewHudOverride && result.HudOverrideKey is not null)
         {
@@ -3848,7 +3850,7 @@ public partial class MainWindow : Window
         }
         row.IsDirty = false;
         SaveAiAndLog();
-        AppendLog($"Phrase « {row.Label} » enregistrée.", "success");
+        AppendLog(string.Format(UiLocalization.T(_state.Ai.UiLanguage, "log.gamelog.phraseSaved"), row.Label), "success");
     }
 
     /// <summary>Place une correction "notification précise" juste sous la ligne de son gabarit commun (ou à la fin si ce gabarit n'est pas dans la liste).</summary>
@@ -3891,7 +3893,7 @@ public partial class MainWindow : Window
         row.IsDirty = true;
         InsertExactHudOverrideRow(row);
         RefreshGameLogSearchVisibility();
-        AppendLog($"🎯 Correction pour « {exactText} » ajoutée sous son modèle — modifie le texte puis clique sur Enregistrer.", "info");
+        AppendLog(string.Format(UiLocalization.T(_state.Ai.UiLanguage, "log.gamelog.exactCorrectionAdded"), exactText), "info");
     }
 
     private void ListenHudOverride_Click(object sender, RoutedEventArgs e)
@@ -3914,14 +3916,14 @@ public partial class MainWindow : Window
             row.IsNew = false;
             row.IsDirty = false;
             SaveAiAndLog();
-            AppendLog($"🎯 Correction enregistrée pour « {row.RawText} » uniquement.", "success");
+            AppendLog(string.Format(UiLocalization.T(_state.Ai.UiLanguage, "log.gamelog.exactCorrectionSaved"), row.RawText), "success");
             return;
         }
         _state.Ai.GameLogHudOverrides[row.RawText] = custom.Length == 0 ? row.RawText : custom;
         row.IsNew = false;
         row.IsDirty = false;
         SaveAiAndLog();
-        AppendLog("Correction de lecture enregistrée.", "success");
+        AppendLog(UiLocalization.T(_state.Ai.UiLanguage, "log.gamelog.correctionSaved"), "success");
     }
 
     private void DeleteHudOverride_Click(object sender, RoutedEventArgs e)
@@ -3957,7 +3959,7 @@ public partial class MainWindow : Window
         row.IsNew = false;
         row.IsDirty = false;
         SaveAiAndLog();
-        AppendLog("Alias de destination enregistré.", "success");
+        AppendLog(UiLocalization.T(_state.Ai.UiLanguage, "log.gamelog.aliasSaved"), "success");
     }
 
     private void DeleteDestinationAlias_Click(object sender, RoutedEventArgs e)
@@ -4049,11 +4051,11 @@ public partial class MainWindow : Window
         // rouge "micro coupé" tant que l'utilisateur n'a pas basculé l'écoute.
         _overlayWindow.SetListening(false);
         _overlayWindow.SetMicActive(false);
-        AppendLog($"Overlay : activé={_state.Overlay.Enabled}.", "info");
+        AppendLog(string.Format(UiLocalization.T(_state.Ai.UiLanguage, "log.overlay.enabled"), _state.Overlay.Enabled), "info");
         if (_state.Overlay.Enabled)
         {
             _overlayWindow.Show();
-            AppendLog($"Overlay : fenêtre affichée (position {_overlayWindow.Left},{_overlayWindow.Top}). Si le jeu tourne en plein écran EXCLUSIF (pas « fenêtré sans bordure »), aucune fenêtre topmost ne peut s'afficher par-dessus, quel que soit ce que fait NovaVox.", "diagnostic");
+            AppendLog(string.Format(UiLocalization.T(_state.Ai.UiLanguage, "log.overlay.windowShown"), _overlayWindow.Left, _overlayWindow.Top), "diagnostic");
         }
     }
 
@@ -4067,7 +4069,7 @@ public partial class MainWindow : Window
             if (row is not null) ReadCommandAloud(row);
         };
         if (!_keyPressListener.Start())
-            AppendLog("Lecture des touches : impossible d'écouter le clavier (option « Lire » des commandes inactive).", "warning");
+            AppendLog(UiLocalization.T(_state.Ai.UiLanguage, "log.keyboard.listenUnavailable"), "warning");
 
         // Boutons de joystick associés à la lecture : vérifiés ~25 fois par seconde.
         _joystickReadTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(40) };
@@ -4108,7 +4110,7 @@ public partial class MainWindow : Window
             var path = StarCitizenBindings.FindActionMapsPath(logPath);
             if (path is null)
             {
-                if (_gameBindingsPath is not null) AppendLog("Assignations Star Citizen : actionmaps.xml introuvable.", "diagnostic");
+                if (_gameBindingsPath is not null) AppendLog(UiLocalization.T(_state.Ai.UiLanguage, "log.gameBindings.notFound"), "diagnostic");
                 _gameBindings = null;
                 _gameBindingsPath = null;
                 return;
@@ -4118,11 +4120,11 @@ public partial class MainWindow : Window
             _gameBindings = StarCitizenBindings.Load(path);
             _gameBindingsPath = path;
             _gameBindingsWriteTime = writeTime;
-            AppendLog($"Assignations Star Citizen lues ({_gameBindings.ActionCount} actions avec clavier + joystick) : {path}", "diagnostic");
+            AppendLog(string.Format(UiLocalization.T(_state.Ai.UiLanguage, "log.gameBindings.loaded"), _gameBindings.ActionCount, path), "diagnostic");
         }
         catch (Exception ex)
         {
-            AppendLog($"Assignations Star Citizen : lecture impossible ({ex.Message}).", "diagnostic");
+            AppendLog(string.Format(UiLocalization.T(_state.Ai.UiLanguage, "log.gameBindings.readError"), ex.Message), "diagnostic");
         }
     }
 
@@ -4187,7 +4189,7 @@ public partial class MainWindow : Window
         _speakJoystickCaptureCts?.Cancel();
         _speakJoystickCaptureCts = new CancellationTokenSource();
         row.SpeakJoystickCapturing = true;
-        AppendLog($"Appuie sur le bouton du joystick qui doit faire lire « {row.Phrase} » (15 secondes, ou clique à nouveau pour annuler)...", "info");
+        AppendLog(string.Format(UiLocalization.T(_state.Ai.UiLanguage, "log.joystick.pressButtonForSpeak"), row.Phrase), "info");
         try
         {
             CaptureResult result;
@@ -4197,16 +4199,16 @@ public partial class MainWindow : Window
             if (result.Ok && result.JoystickHotkey is not null)
             {
                 row.SpeakJoystickButton = result.JoystickHotkey;
-                AppendLog($"Lecture de « {row.Phrase} » associée au bouton {row.SpeakJoystickLabel.Replace("🕹 ", "")} du joystick.", "success");
+                AppendLog(string.Format(UiLocalization.T(_state.Ai.UiLanguage, "log.joystick.speakButtonAssigned"), row.Phrase, row.SpeakJoystickLabel.Replace("🕹 ", "")), "success");
             }
             else
             {
-                AppendLog(result.Reason switch
+                AppendLog(UiLocalization.T(_state.Ai.UiLanguage, result.Reason switch
                 {
-                    CaptureFailureReason.NoDevice => "Aucun joystick/manette détecté.",
-                    CaptureFailureReason.Timeout => "Aucun bouton détecté (15 secondes écoulées).",
-                    _ => "Détection annulée.",
-                }, result.Reason == CaptureFailureReason.Cancelled ? "info" : "warning");
+                    CaptureFailureReason.NoDevice => "log.joystick.noDevice.short",
+                    CaptureFailureReason.Timeout => "log.joystick.noButtonDetected.short",
+                    _ => "log.joystick.cancelled.short",
+                }), result.Reason == CaptureFailureReason.Cancelled ? "info" : "warning");
             }
         }
         finally
@@ -4404,7 +4406,7 @@ public partial class MainWindow : Window
     {
         if (_orbWindow is null || !_orbWindow.IsVisible)
         {
-            AppendLog("Affiche d'abord la bulle animée pour tester un gag.", "info");
+            AppendLog(UiLocalization.T(_state.Ai.UiLanguage, "log.orb.showOrbFirst.single"), "info");
             return;
         }
         _orbWindow.PlayGagNow();
@@ -4469,7 +4471,7 @@ public partial class MainWindow : Window
             var play = new Button { Content = "▶ Gag", Margin = new Thickness(4, 0, 0, 0), ToolTip = "Joue ce gag sur la bulle" };
             play.Click += (_, _) =>
             {
-                if (_orbWindow is null || !_orbWindow.IsVisible) { AppendLog("Affiche d'abord la bulle animée pour tester les gags.", "info"); return; }
+                if (_orbWindow is null || !_orbWindow.IsVisible) { AppendLog(UiLocalization.T(_state.Ai.UiLanguage, "log.orb.showOrbFirst.plural"), "info"); return; }
                 _orbWindow.PlayGag(gag);
             };
             row.Children.Add(play);
@@ -4497,7 +4499,7 @@ public partial class MainWindow : Window
                 var random = new Random();
                 if (gag == OrbGag.Fart) await NovaVox.App.Speech.SoundEffectPlayer.Play(OrbGags.Fart(random), OrbGags.SampleRate, volume, device);
                 else if (gag == OrbGag.Snore) await NovaVox.App.Speech.SoundEffectPlayer.Play(OrbGags.Snore(random), OrbGags.SampleRate, volume, device);
-                else AppendLog($"Aucun son perso pour cette blague : dépose des fichiers « {OrbGags.CustomSoundPrefix(gag)}1.wav »… dans {GagSoundsFolder}.", "info");
+                else AppendLog(string.Format(UiLocalization.T(_state.Ai.UiLanguage, "log.orb.noCustomSound"), OrbGags.CustomSoundPrefix(gag), GagSoundsFolder), "info");
                 return;
             }
             foreach (var file in files)
@@ -4517,7 +4519,7 @@ public partial class MainWindow : Window
     {
         EnsureGagSoundsFolder();
         try { Process.Start(new ProcessStartInfo("explorer.exe", $"\"{GagSoundsFolder}\"") { UseShellExecute = true }); }
-        catch (Exception ex) { AppendLog($"Impossible d'ouvrir le dossier des sons ({ex.Message}).", "warning"); }
+        catch (Exception ex) { AppendLog(string.Format(UiLocalization.T(_state.Ai.UiLanguage, "log.orb.cannotOpenSoundsFolder"), ex.Message), "warning"); }
     }
 
     private void OrbGagRefreshButton_Click(object sender, RoutedEventArgs e) => RefreshGagSoundsPanel();
@@ -4526,7 +4528,7 @@ public partial class MainWindow : Window
     {
         if (_orbWindow is null || !_orbWindow.IsVisible)
         {
-            AppendLog("Affiche d'abord la bulle animée pour tester les gags.", "info");
+            AppendLog(UiLocalization.T(_state.Ai.UiLanguage, "log.orb.showOrbFirst.plural"), "info");
             return;
         }
         _orbWindow.PlayAllGags();
@@ -4612,7 +4614,7 @@ public partial class MainWindow : Window
         _state.Orb.ForbiddenZones = editor.Result;
         UpdateOrbZonesText();
         SaveAndApplyOrb();
-        AppendLog($"Bulle : {editor.Result.Count} zone(s) interdite(s) enregistrée(s).", "info");
+        AppendLog(string.Format(UiLocalization.T(_state.Ai.UiLanguage, "log.orb.zonesSaved"), editor.Result.Count), "info");
     }
 
     private void OrbRestSizeSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
@@ -4796,18 +4798,18 @@ public partial class MainWindow : Window
         SaveOverlayAndLog();
         if (_overlayWindow is null)
         {
-            AppendLog("Overlay : case cochée mais la fenêtre d'overlay n'existe pas (jamais initialisée).", "error");
+            AppendLog(UiLocalization.T(_state.Ai.UiLanguage, "log.overlay.windowMissing"), "error");
             return;
         }
         if (enabled)
         {
             _overlayWindow.Show();
-            AppendLog($"Overlay : affiché (position {_overlayWindow.Left},{_overlayWindow.Top}, visible={_overlayWindow.IsVisible}).", "diagnostic");
+            AppendLog(string.Format(UiLocalization.T(_state.Ai.UiLanguage, "log.overlay.shown"), _overlayWindow.Left, _overlayWindow.Top, _overlayWindow.IsVisible), "diagnostic");
         }
         else
         {
             _overlayWindow.Hide();
-            AppendLog("Overlay : masqué.", "info");
+            AppendLog(UiLocalization.T(_state.Ai.UiLanguage, "log.overlay.hidden"), "info");
         }
     }
 
