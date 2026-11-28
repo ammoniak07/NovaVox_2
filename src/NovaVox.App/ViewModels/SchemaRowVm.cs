@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using NovaVox.Core.GameLog;
+using NovaVox.Core.Localization;
 
 namespace NovaVox.App.ViewModels;
 
@@ -51,12 +52,19 @@ public sealed class SchemaRowVm : INotifyPropertyChanged
     private bool _rowVisible = true;
     public bool RowVisible { get => _rowVisible; set { _rowVisible = value; Raise(); } }
 
+    /// <summary>Langue de l'interface — seuls DeleteLabel et NewTooltip (chrome UI, pas donnée de jeu) sont réactifs ; Subtitle/Stats/Description/RecipeHeader viennent de SchemaDatabase/SchemaFrenchLabels et sont figés à la création (voir Create), comme le reste des données de schémas (pas encore traduites au-delà du français/anglais).</summary>
+    private string _lang = UiLocalization.DefaultLanguage;
+    public string Lang { get => _lang; set { _lang = value; Raise(nameof(DeleteLabel)); Raise(nameof(NewTooltip)); } }
+    public string DeleteLabel => UiLocalization.T(Lang, "schemas.row.deleteLabel");
+    public string NewTooltip => UiLocalization.T(Lang, "schemas.row.newTooltip");
+
     /// <param name="language">Code langue de l'interface (ex. "fr") pour traduire la description — voir SchemaDatabase.Find. Null/anglais = description source.</param>
     public static SchemaRowVm Create(string name, string? language = null, bool isNew = false)
     {
         var info = SchemaDatabase.Find(name, language);
         return new SchemaRowVm
         {
+            Lang = language ?? UiLocalization.DefaultLanguage,
             Name = name,
             DisplayName = name.StartsWith('@') && info is not null ? info.Name : name,
             IsNew = isNew,

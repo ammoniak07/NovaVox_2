@@ -30,6 +30,8 @@ internal static class UiLocalizationViewModels
                 ["shipsheet.point.descriptionCaption"] = "Description",
                 ["shipsheet.point.colorTooltip"] = "Couleur de ce repère (aussi affichée dans l'overlay en jeu)",
                 ["shipsheet.point.deleteLabel"] = "Supprimer",
+                ["schemas.row.deleteLabel"] = "Supprimer",
+                ["schemas.row.newTooltip"] = "Nouveau schéma — clique pour le marquer comme vu",
             },
             ["en"] = new Dictionary<string, string>
             {
@@ -55,6 +57,8 @@ internal static class UiLocalizationViewModels
                 ["shipsheet.point.descriptionCaption"] = "Description",
                 ["shipsheet.point.colorTooltip"] = "Color of this landmark (also shown in the in-game overlay)",
                 ["shipsheet.point.deleteLabel"] = "Delete",
+                ["schemas.row.deleteLabel"] = "Delete",
+                ["schemas.row.newTooltip"] = "New schematic — click to mark it as seen",
             },
             ["nl"] = new Dictionary<string, string>
             {
@@ -80,6 +84,8 @@ internal static class UiLocalizationViewModels
                 ["shipsheet.point.descriptionCaption"] = "Beschrijving",
                 ["shipsheet.point.colorTooltip"] = "Kleur van dit aandachtspunt (ook weergegeven in de in-game overlay)",
                 ["shipsheet.point.deleteLabel"] = "Verwijderen",
+                ["schemas.row.deleteLabel"] = "Verwijderen",
+                ["schemas.row.newTooltip"] = "Nieuw schema — klik om het als gezien te markeren",
             },
             ["es"] = new Dictionary<string, string>
             {
@@ -105,6 +111,8 @@ internal static class UiLocalizationViewModels
                 ["shipsheet.point.descriptionCaption"] = "Descripción",
                 ["shipsheet.point.colorTooltip"] = "Color de esta referencia (también se muestra en el overlay del juego)",
                 ["shipsheet.point.deleteLabel"] = "Eliminar",
+                ["schemas.row.deleteLabel"] = "Eliminar",
+                ["schemas.row.newTooltip"] = "Esquema nuevo — haz clic para marcarlo como visto",
             },
             ["it"] = new Dictionary<string, string>
             {
@@ -130,6 +138,8 @@ internal static class UiLocalizationViewModels
                 ["shipsheet.point.descriptionCaption"] = "Descrizione",
                 ["shipsheet.point.colorTooltip"] = "Colore di questo riferimento (mostrato anche nell'overlay in gioco)",
                 ["shipsheet.point.deleteLabel"] = "Elimina",
+                ["schemas.row.deleteLabel"] = "Elimina",
+                ["schemas.row.newTooltip"] = "Nuovo schema — clicca per contrassegnarlo come visto",
             },
             ["de"] = new Dictionary<string, string>
             {
@@ -155,6 +165,8 @@ internal static class UiLocalizationViewModels
                 ["shipsheet.point.descriptionCaption"] = "Beschreibung",
                 ["shipsheet.point.colorTooltip"] = "Farbe dieses Orientierungspunkts (auch im Spiel-Overlay angezeigt)",
                 ["shipsheet.point.deleteLabel"] = "Löschen",
+                ["schemas.row.deleteLabel"] = "Löschen",
+                ["schemas.row.newTooltip"] = "Neuer Bauplan — klicken, um ihn als gesehen zu markieren",
             },
         };
 }

@@ -2312,6 +2312,28 @@ public partial class MainWindow : Window
         ShipCheatSheetLandmarksTitleText.Text = T("shipsheet.landmarksTitle");
         AddShipCheatSheetPointButton.Content = T("shipsheet.addLandmark");
         foreach (var row in _shipCheatSheetPointRows) row.Lang = lang;
+
+        // Recouvrement 📐 Schémas reçus.
+        SchemasTitleText.Text = T("schemas.title");
+        NewSchemaNameBox.ToolTip = T("schemas.newNameTooltip");
+        AddSchemaButton.Content = T("schemas.add");
+        ScanSchemaBackupsButton.Content = T("schemas.scanBackups");
+        ScanSchemaBackupsButton.ToolTip = T("schemas.scanBackups.tooltip");
+        DeleteAllSchemasButton.Content = T("schemas.deleteAll");
+        DeleteAllSchemasButton.ToolTip = T("schemas.deleteAll.tooltip");
+        SchemaScanStartLabelText.Text = T("schemas.scanStartLabel");
+        SchemaScanStartDatePicker.ToolTip = T("schemas.scanStartDate.tooltip");
+        ClearSchemaScanStartDateButton.Content = T("schemas.clearScanStartDate");
+        ClearSchemaScanStartDateButton.ToolTip = T("schemas.clearScanStartDate.tooltip");
+        SchemaScanProgressText.Text = T("schemas.scanInProgress");
+        SchemasSearchPlaceholder.Text = T("schemas.searchPlaceholder");
+        SchemaCategoryCombo.ToolTip = T("schemas.categoryFilter.tooltip");
+        SchemaSubcategoryCombo.ToolTip = T("schemas.subcategoryFilter.tooltip");
+        SchemasEmptyText.Text = T("schemas.empty");
+        SchemasNoSearchResultText.Text = T("schemas.noSearchResult");
+        foreach (var row in _schemaRows) row.Lang = lang;
+        SchemaCategoryCombo.ItemsSource = SchemaCategories.All.Prepend(AllSchemaCategoriesLabel).ToList();
+        SchemaCategoryCombo.SelectedIndex = 0;
     }
 
     /// <summary>
@@ -3013,9 +3035,9 @@ public partial class MainWindow : Window
     /// description) — même mécanique que RefreshGameLogSearchVisibility
     /// (RowVisible par ligne, jamais _schemaRows lui-même).
     /// </summary>
-    private const string AllSchemaCategoriesLabel = "Toutes catégories";
+    private string AllSchemaCategoriesLabel => UiLocalization.T(_state.Ai.UiLanguage, "schemas.allCategories");
 
-    private const string AllSchemaSubcategoriesLabel = "Toutes les parties";
+    private string AllSchemaSubcategoriesLabel => UiLocalization.T(_state.Ai.UiLanguage, "schemas.allSubcategories");
 
     /// <summary>
     /// Le filtre "partie du corps" n'apparaît que pour une catégorie qui en a

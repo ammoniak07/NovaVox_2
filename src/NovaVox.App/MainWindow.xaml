@@ -1531,7 +1531,7 @@
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="📐 SCHÉMAS REÇUS" FontSize="18" FontWeight="Bold" VerticalAlignment="Center" />
+                        <TextBlock x:Name="SchemasTitleText" Grid.Column="0" Text="📐 SCHÉMAS REÇUS" FontSize="18" FontWeight="Bold" VerticalAlignment="Center" />
                         <Button Grid.Column="1" Content="✕" Width="28" Height="28" Padding="0" FontSize="13" Click="CloseSchemas_Click" />
                     </Grid>
 
@@ -1560,11 +1560,11 @@
                                 </Border>
                             </Popup>
                         </Grid>
-                        <Button Content="+ Ajouter" Margin="6,0,0,6" Click="AddSchema_Click" />
+                        <Button x:Name="AddSchemaButton" Content="+ Ajouter" Margin="6,0,0,6" Click="AddSchema_Click" />
                         <Button x:Name="ScanSchemaBackupsButton" Content="🔍 Scanner les archives" Margin="12,0,0,6"
                                 ToolTip="Relit tous les anciens Game.log (logbackups) pour retrouver les schémas reçus lors de sessions passées"
                                 Click="ScanSchemaBackups_Click" />
-                        <Button Content="🗑 Tout supprimer" Margin="12,0,0,6"
+                        <Button x:Name="DeleteAllSchemasButton" Content="🗑 Tout supprimer" Margin="12,0,0,6"
                                 ToolTip="Supprime tous les schémas reçus de la liste"
                                 Click="DeleteAllSchemas_Click" />
                     </WrapPanel>
@@ -1575,12 +1575,12 @@
                          GameLogBackups.ScanForReceivedSchemas, paramètre minTimestamp). Vide =
                          aucun filtre (comportement d'avant), comme toujours. -->
                     <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,0,0,10" VerticalAlignment="Center">
-                        <TextBlock Text="Archives à partir du :" VerticalAlignment="Center" Margin="0,0,8,0"
+                        <TextBlock x:Name="SchemaScanStartLabelText" Text="Archives à partir du :" VerticalAlignment="Center" Margin="0,0,8,0"
                                    Foreground="{DynamicResource MutedBrush}" FontSize="12" />
                         <DatePicker x:Name="SchemaScanStartDatePicker" Width="200"
                                     ToolTip="Ignore les archives antérieures à cette date lors du scan (ex. après un wipe des schémas en jeu) — laisser vide pour tout scanner comme avant"
                                     SelectedDateChanged="SchemaScanStartDatePicker_SelectedDateChanged" />
-                        <Button Content="Effacer" Margin="8,0,0,0" Padding="6,2" FontSize="11"
+                        <Button x:Name="ClearSchemaScanStartDateButton" Content="Effacer" Margin="8,0,0,0" Padding="6,2" FontSize="11"
                                 ToolTip="Retire le filtre de date (scanne de nouveau toutes les archives)"
                                 Click="ClearSchemaScanStartDate_Click" />
                     </StackPanel>
@@ -1633,7 +1633,7 @@
                                                             <Setter Property="BorderBrush" Value="#FFD400" />
                                                             <Setter Property="BorderThickness" Value="2" />
                                                             <Setter Property="Cursor" Value="Hand" />
-                                                            <Setter Property="ToolTip" Value="Nouveau schéma — clique pour le marquer comme vu" />
+                                                            <Setter Property="ToolTip" Value="{Binding NewTooltip}" />
                                                         </DataTrigger>
                                                     </Style.Triggers>
                                                 </Style>
@@ -1682,7 +1682,7 @@
                                                     <TextBlock Text="{Binding Description}" Visibility="{Binding HasDescription, Converter={StaticResource BoolToVis}}"
                                                                Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="0,4,0,0" TextWrapping="Wrap" />
                                                 </StackPanel>
-                                                <Button Grid.Column="2" Content="Supprimer" VerticalAlignment="Top" Margin="8,0,0,0" Click="DeleteSchema_Click" />
+                                                <Button Grid.Column="2" Content="{Binding DeleteLabel}" VerticalAlignment="Top" Margin="8,0,0,0" Click="DeleteSchema_Click" />
                                             </Grid>
                                         </Border>
                                     </DataTemplate>
