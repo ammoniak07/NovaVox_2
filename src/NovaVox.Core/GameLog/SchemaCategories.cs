@@ -1,3 +1,5 @@
+using NovaVox.Core.Localization;
+
 namespace NovaVox.Core.GameLog;
 
 public static class SchemaCategories
@@ -65,6 +67,38 @@ public static class SchemaCategories
             _ => OtherPart,
         };
     }
+
+    /// <summary>
+    /// Clé UiLocalization pour chaque catégorie/sous-catégorie (constante
+    /// française ci-dessus, utilisée comme clé de comparaison/filtre stable)
+    /// — voir Translate.
+    /// </summary>
+    private static readonly IReadOnlyDictionary<string, string> TranslationKeys = new Dictionary<string, string>
+    {
+        [Armor] = "schemas.category.armor",
+        [Clothing] = "schemas.category.clothing",
+        [Weapon] = "schemas.category.weapon",
+        [Ammo] = "schemas.category.ammo",
+        [ShipWeapon] = "schemas.category.shipWeapon",
+        [ShipComponent] = "schemas.category.shipComponent",
+        [Tool] = "schemas.category.tool",
+        [Misc] = "schemas.category.misc",
+        [Unknown] = "schemas.category.unknown",
+        [Helmet] = "schemas.subcategory.helmet",
+        [Head] = "schemas.subcategory.head",
+        [Torso] = "schemas.subcategory.torso",
+        [Arms] = "schemas.subcategory.arms",
+        [Hands] = "schemas.subcategory.hands",
+        [Legs] = "schemas.subcategory.legs",
+        [Feet] = "schemas.subcategory.feet",
+        [Backpack] = "schemas.subcategory.backpack",
+        [Undersuit] = "schemas.subcategory.undersuit",
+        [OtherPart] = "schemas.subcategory.otherPart",
+    };
+
+    /// <summary>Traduit une catégorie/sous-catégorie (une des constantes ci-dessus) pour l'affichage — Of/SubcategoryOf/All/SubcategoriesByCategory continuent de renvoyer la constante française stable, utilisée comme clé de comparaison et de filtre.</summary>
+    public static string Translate(string value, string? lang) =>
+        TranslationKeys.TryGetValue(value, out var key) ? UiLocalization.T(lang, key) : value;
 
     public static string Of(string? type)
     {

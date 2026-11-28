@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -95,6 +96,16 @@ public partial class App : Application
 
         MainAppWindow = new MainWindow();
         MainWindow = MainAppWindow;
+
+        // Les contrôles WPF natifs (filigrane du DatePicker, boutons standards
+        // d'un MessageBox...) tirent leur propre texte localisé de la culture
+        // du thread, indépendamment de la langue choisie dans NovaVox — sans
+        // ça ils suivraient la langue de Windows plutôt que celle-ci. Mis à
+        // jour à nouveau à chaque changement de langue (ApplyUiTranslations,
+        // MainWindow.xaml.cs).
+        var startupCulture = NovaVox.Core.Localization.UiLocalization.CultureFor(MainAppWindow.UiLanguage);
+        Thread.CurrentThread.CurrentUICulture = startupCulture;
+        CultureInfo.DefaultThreadCurrentUICulture = startupCulture;
 
         // Toujours créée tout de suite, même en veille (--wait-for-sc,
         // ci-dessous) : sans ça, un lancement au démarrage de Windows

@@ -15,6 +15,21 @@ public static class UiLocalization
     public const string DefaultLanguage = "fr";
     private static readonly string[] Languages = { "fr", "en", "nl", "es", "it", "de" };
 
+    /// <summary>Code de culture .NET pour chaque langue de l'interface — utilisé pour que les contrôles WPF natifs (DatePicker, boutons de MessageBox...) suivent la langue choisie dans NovaVox plutôt que la langue du système, voir CultureInfo.CurrentUICulture (App.xaml.cs/MainWindow.xaml.cs).</summary>
+    private static readonly IReadOnlyDictionary<string, string> CultureTags = new Dictionary<string, string>
+    {
+        ["fr"] = "fr-FR",
+        ["en"] = "en-US",
+        ["nl"] = "nl-NL",
+        ["es"] = "es-ES",
+        ["it"] = "it-IT",
+        ["de"] = "de-DE",
+    };
+
+    /// <summary>Culture .NET correspondant à la langue donnée — repli sur le français si inconnue.</summary>
+    public static System.Globalization.CultureInfo CultureFor(string? lang) =>
+        System.Globalization.CultureInfo.GetCultureInfo(CultureTags.TryGetValue(lang ?? "", out var tag) ? tag : CultureTags[DefaultLanguage]);
+
     public static readonly IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> Strings = Merge(
         UiLocalizationCore.Entries,
         UiLocalizationSettings.Entries,

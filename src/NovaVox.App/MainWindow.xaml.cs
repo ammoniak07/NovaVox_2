@@ -2054,6 +2054,14 @@ public partial class MainWindow : Window
         var lang = _state.Ai.UiLanguage;
         string T(string key) => UiLocalization.T(lang, key);
 
+        // Sans ça, les contrôles WPF natifs qui tirent leur propre texte des
+        // ressources .NET (ex. le filigrane "Select a date"/"Sélectionner une
+        // date" du DatePicker, les boutons standards d'un MessageBox) suivent
+        // la langue du système Windows plutôt que celle choisie ici.
+        var culture = UiLocalization.CultureFor(lang);
+        System.Threading.Thread.CurrentThread.CurrentUICulture = culture;
+        System.Globalization.CultureInfo.DefaultThreadCurrentUICulture = culture;
+
         (Application.Current as App)?.SetTrayLanguage(lang);
         if (_testTts is not null) _testTts.Lang = lang;
 
@@ -2358,7 +2366,7 @@ public partial class MainWindow : Window
         SchemasEmptyText.Text = T("schemas.empty");
         SchemasNoSearchResultText.Text = T("schemas.noSearchResult");
         foreach (var row in _schemaRows) row.Lang = lang;
-        SchemaCategoryCombo.ItemsSource = SchemaCategories.All.Prepend(AllSchemaCategoriesLabel).ToList();
+        SchemaCategoryCombo.ItemsSource = BuildSchemaCategoryComboItems();
         SchemaCategoryCombo.SelectedIndex = 0;
         _orbWindow?.SetLanguage(lang);
         _overlayWindow?.SetLanguage(lang);
@@ -2930,7 +2938,7 @@ public partial class MainWindow : Window
         foreach (var name in OrderSchemasNewestFirst(_state.Ai.SchemasReceived, _state.Ai.SchemasUnseen))
             _schemaRows.Add(SchemaRowVm.Create(name, _state.Ai.UiLanguage, _state.Ai.SchemasUnseen.Contains(name)));
         SchemasList.ItemsSource = _schemaRows;
-        SchemaCategoryCombo.ItemsSource = SchemaCategories.All.Prepend(AllSchemaCategoriesLabel).ToList();
+        SchemaCategoryCombo.ItemsSource = BuildSchemaCategoryComboItems();
         SchemaCategoryCombo.SelectedIndex = 0;
         RefreshSchemasEmptyState();
 
@@ -3109,6 +3117,15 @@ public partial class MainWindow : Window
 
     private string AllSchemaSubcategoriesLabel => UiLocalization.T(_state.Ai.UiLanguage, "schemas.allSubcategories");
 
+    /// <summary>Items du filtre catégorie : Content traduit pour l'affichage, Tag = constante française stable (clé de comparaison/filtre, null pour « Toutes catégories »).</summary>
+    private List<ComboBoxItem> BuildSchemaCategoryComboItems()
+    {
+        var lang = _state.Ai.UiLanguage;
+        var items = new List<ComboBoxItem> { new() { Content = AllSchemaCategoriesLabel, Tag = null } };
+        items.AddRange(SchemaCategories.All.Select(c => new ComboBoxItem { Content = SchemaCategories.Translate(c, lang), Tag = c }));
+        return items;
+    }
+
     /// <summary>
     /// Le filtre "partie du corps" n'apparaît que pour une catégorie qui en a
     /// (Armure, Vêtement), et ne propose que les parties réellement présentes
@@ -3116,11 +3133,14 @@ public partial class MainWindow : Window
     /// </summary>
     private void SchemaCategoryCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        var category = SchemaCategoryCombo.SelectedItem as string;
+        var category = (SchemaCategoryCombo.SelectedItem as ComboBoxItem)?.Tag as string;
         if (category is not null && SchemaCategories.SubcategoriesByCategory.TryGetValue(category, out var parts))
         {
             var present = _schemaRows.Where(r => r.Category == category).Select(r => r.Subcategory).ToHashSet();
-            SchemaSubcategoryCombo.ItemsSource = parts.Where(p => present.Contains(p)).Prepend(AllSchemaSubcategoriesLabel).ToList();
+            var lang = _state.Ai.UiLanguage;
+            var items = new List<ComboBoxItem> { new() { Content = AllSchemaSubcategoriesLabel, Tag = null } };
+            items.AddRange(parts.Where(p => present.Contains(p)).Select(p => new ComboBoxItem { Content = SchemaCategories.Translate(p, lang), Tag = p }));
+            SchemaSubcategoryCombo.ItemsSource = items;
             SchemaSubcategoryCombo.SelectedIndex = 0;
             SchemaSubcategoryCombo.Visibility = Visibility.Visible;
         }
@@ -3137,9 +3157,9 @@ public partial class MainWindow : Window
     private void RefreshSchemasSearchVisibility()
     {
         var query = NormalizeForSearch(SchemasSearchBox.Text.Trim());
-        var category = SchemaCategoryCombo.SelectedItem is string selected && selected != AllSchemaCategoriesLabel ? selected : null;
+        var category = (SchemaCategoryCombo.SelectedItem as ComboBoxItem)?.Tag as string;
         var subcategory = category is not null && SchemaSubcategoryCombo.Visibility == Visibility.Visible
-            && SchemaSubcategoryCombo.SelectedItem is string part && part != AllSchemaSubcategoriesLabel ? part : null;
+            ? (SchemaSubcategoryCombo.SelectedItem as ComboBoxItem)?.Tag as string : null;
         foreach (var row in _schemaRows)
             row.RowVisible = (category is null || row.Category == category)
                 && (subcategory is null || row.Subcategory == subcategory)

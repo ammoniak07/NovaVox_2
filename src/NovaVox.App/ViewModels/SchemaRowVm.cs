@@ -26,8 +26,10 @@ public sealed class SchemaRowVm : INotifyPropertyChanged
     /// <summary>Partie du corps pour une armure ou un vêtement (Casque, Torse, Bras...), sinon null — voir SchemaCategories.SubcategoryOf.</summary>
     public string? Subcategory { get; init; }
 
-    /// <summary>Texte du badge : "Armure · Casque", ou juste la catégorie.</summary>
-    public string CategoryLabel => Subcategory is null ? Category : $"{Category} · {Subcategory}";
+    /// <summary>Texte du badge, traduit pour l'affichage : "Armor · Helmet", ou juste la catégorie — Category/Subcategory eux-mêmes restent la clé française stable (comparaison/filtre, voir RefreshSchemasSearchVisibility).</summary>
+    public string CategoryLabel => Subcategory is null
+        ? SchemaCategories.Translate(Category, Lang)
+        : $"{SchemaCategories.Translate(Category, Lang)} · {SchemaCategories.Translate(Subcategory, Lang)}";
     public string? Subtitle { get; init; }
     public string? Stats { get; init; }
     public string? Description { get; init; }
@@ -54,7 +56,7 @@ public sealed class SchemaRowVm : INotifyPropertyChanged
 
     /// <summary>Langue de l'interface — DeleteLabel et NewTooltip (chrome UI) sont réactifs ; Subtitle/Stats/RecipeHeader/RecipeLines sont traduits via SchemaFrenchLabels/UiLocalization mais figés à la création (voir Create), comme Description (SchemaDatabase.Find) — une nouvelle fiche est recréée avec la bonne langue à chaque changement (voir RefreshSchema*/MainWindow.xaml.cs).</summary>
     private string _lang = UiLocalization.DefaultLanguage;
-    public string Lang { get => _lang; set { _lang = value; Raise(nameof(DeleteLabel)); Raise(nameof(NewTooltip)); } }
+    public string Lang { get => _lang; set { _lang = value; Raise(nameof(DeleteLabel)); Raise(nameof(NewTooltip)); Raise(nameof(CategoryLabel)); } }
     public string DeleteLabel => UiLocalization.T(Lang, "schemas.row.deleteLabel");
     public string NewTooltip => UiLocalization.T(Lang, "schemas.row.newTooltip");
 
