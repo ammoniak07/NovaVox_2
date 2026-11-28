@@ -104,7 +104,7 @@ public partial class App : Application
         // repérer autrement qu'en tuant le processus dans le Gestionnaire
         // des tâches (voir remontée utilisateur). L'icône seule permet
         // maintenant de quitter ou de forcer l'affichage à tout moment.
-        _tray = new TrayIconService(onShow: ShowMainWindow, onQuit: QuitApplication);
+        _tray = new TrayIconService(onShow: ShowMainWindow, onQuit: QuitApplication, lang: MainAppWindow.UiLanguage);
 
         if (e.Args.Contains("--wait-for-sc"))
         {
@@ -141,6 +141,9 @@ public partial class App : Application
             MainAppWindow.WindowState = WindowState.Normal;
         MainAppWindow.Activate();
     }
+
+    /// <summary>Langue des deux entrées du menu tray (Afficher/Quitter) — appelé par MainWindow à chaque changement de langue (ApplyUiTranslations).</summary>
+    public void SetTrayLanguage(string lang) => _tray?.SetLanguage(lang);
 
     /// <summary>Fermeture réelle de l'application (menu tray "Quitter"), contrairement au bouton X de la fenêtre qui masque seulement.</summary>
     public void QuitApplication()

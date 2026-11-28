@@ -7,6 +7,7 @@ using System.Text.Json.Nodes;
 using NovaVox.Core.Config;
 using NovaVox.Core.Gemini;
 using NovaVox.Core.GameLog;
+using NovaVox.Core.Localization;
 
 namespace NovaVox.App.Gemini;
 
@@ -157,8 +158,7 @@ public sealed class GeminiClient
         var apiKey = Config.GeminiApiKey.Trim();
         if (apiKey.Length == 0)
         {
-            return ("[Erreur] Aucune clé API Gemini configurée. Ouvre Réglages > 🌟 IA Gemini " +
-                    "et renseigne ta clé (gratuite sur aistudio.google.com).", true);
+            return (UiLocalization.T(Config.UiLanguage, "gemini.error.noApiKey"), true);
         }
 
         var (used, limit) = GeminiQuota.SyncState(Config);
@@ -168,11 +168,9 @@ public sealed class GeminiClient
             var modelLabel = GeminiModels.AvailableModels.FirstOrDefault(m => m.Id == Config.GeminiModel)?.Label ?? Config.GeminiModel;
             var maxLimit = GeminiModels.AvailableModels.Max(m => GeminiModels.DailyLimitFor(m.Id));
             var switchHint = limit < maxLimit
-                ? " ou passe sur un modèle à quota plus élevé dans les réglages"
+                ? UiLocalization.T(Config.UiLanguage, "gemini.error.quotaSwitchHint")
                 : "";
-            return ($"[Limite atteinte] Tu as utilisé les {limit} requêtes gratuites du jour pour " +
-                    $"{modelLabel}. Le quota se réinitialise à minuit, heure du Pacifique (Californie)" +
-                    $"{switchHint}.", true);
+            return (string.Format(UiLocalization.T(Config.UiLanguage, "gemini.error.quotaReached"), limit, modelLabel, switchHint), true);
         }
 
         var gameStateBlock = GameLogStateProvider is not null ? GameStatePrompt.ToPromptBlock(GameLogStateProvider()) : "";
@@ -206,23 +204,23 @@ public sealed class GeminiClient
             {
                 var msg = GeminiRequestBuilder.ExtractErrorMessage(body);
                 if (msg.Length == 0) msg = response.ReasonPhrase ?? response.StatusCode.ToString();
-                return ($"[Erreur] Gemini a renvoyé une erreur ({(int)response.StatusCode}) : {msg}", true);
+                return (string.Format(UiLocalization.T(Config.UiLanguage, "gemini.error.apiError"), (int)response.StatusCode, msg), true);
             }
 
             var text = GeminiRequestBuilder.ExtractReplyText(body);
-            return (text.Length == 0 ? "(réponse vide du modèle)" : text, false);
+            return (text.Length == 0 ? UiLocalization.T(Config.UiLanguage, "gemini.emptyReply") : text, false);
         }
         catch (TaskCanceledException)
         {
-            return ($"[Erreur] Gemini n'a pas répondu en moins de 60 secondes. Réessaie. (Connexion : {_lastConnectInfo})", true);
+            return (string.Format(UiLocalization.T(Config.UiLanguage, "gemini.error.timeout"), _lastConnectInfo), true);
         }
         catch (HttpRequestException e)
         {
-            return ($"[Erreur] Impossible de contacter Gemini ({e.Message}). Vérifie ta connexion internet. (Connexion : {_lastConnectInfo})", true);
+            return (string.Format(UiLocalization.T(Config.UiLanguage, "gemini.error.cannotContact"), e.Message, _lastConnectInfo), true);
         }
         catch (Exception e)
         {
-            return ($"[Erreur] {e.Message}", true);
+            return (string.Format(UiLocalization.T(Config.UiLanguage, "gemini.error.generic"), e.Message), true);
         }
     }
 
@@ -239,14 +237,14 @@ public sealed class GeminiClient
     {
         if (quotaUsed + 2 > quotaLimit)
         {
-            RaiseLog("[Info] Wiki SC : recherche sautée (quota gratuit du jour presque épuisé).", "info");
+            RaiseLog(UiLocalization.T(Config.UiLanguage, "gemini.wiki.skippedQuotaLow"), "info");
             return "";
         }
 
         // Nom de l'étape en cours, pour que le message d'erreur ci-dessous
         // précise LAQUELLE des 3 requêtes réseau a échoué plutôt qu'un
         // simple "ignorée (...)" sans indiquer où.
-        var step = "identification de l'entité (appel Gemini)";
+        var step = UiLocalization.T(Config.UiLanguage, "gemini.wiki.step.identifyingEntity");
         string term;
         string title;
         string extract;
@@ -272,12 +270,12 @@ public sealed class GeminiClient
             var entityTerm = StarCitizenWiki.ExtractEntityTerm(JsonNode.Parse(entityBodyText));
             if (entityTerm is null)
             {
-                RaiseLog("[Info] Wiki SC : aucune entité précise identifiée dans la question.", "info");
+                RaiseLog(UiLocalization.T(Config.UiLanguage, "gemini.wiki.noEntityIdentified"), "info");
                 return "";
             }
             term = entityTerm;
 
-            step = "recherche de la page (wiki)";
+            step = UiLocalization.T(Config.UiLanguage, "gemini.wiki.step.searchingPage");
             using var searchCts = new CancellationTokenSource(TimeSpan.FromSeconds(8));
             using var searchRequest = new HttpRequestMessage(HttpMethod.Get, StarCitizenWiki.SearchUrl(term));
             searchRequest.Headers.UserAgent.ParseAdd("Mozilla/5.0");
@@ -288,12 +286,12 @@ public sealed class GeminiClient
             var foundTitle = StarCitizenWiki.ExtractSearchTitle(JsonNode.Parse(searchBodyText));
             if (foundTitle is null)
             {
-                RaiseLog($"[Info] Wiki SC : aucune page trouvée pour « {term} ».", "info");
+                RaiseLog(string.Format(UiLocalization.T(Config.UiLanguage, "gemini.wiki.noPageFound"), term), "info");
                 return "";
             }
             title = foundTitle;
 
-            step = "récupération du contenu de la page (wiki)";
+            step = UiLocalization.T(Config.UiLanguage, "gemini.wiki.step.fetchingPageContent");
             using var pageCts = new CancellationTokenSource(TimeSpan.FromSeconds(8));
             using var pageRequest = new HttpRequestMessage(HttpMethod.Get, StarCitizenWiki.PageUrl(title));
             pageRequest.Headers.UserAgent.ParseAdd("Mozilla/5.0");
@@ -304,18 +302,18 @@ public sealed class GeminiClient
             var foundExtract = StarCitizenWiki.ExtractPageText(JsonNode.Parse(pageBodyText));
             if (foundExtract is null)
             {
-                RaiseLog($"[Info] Wiki SC : page « {title} » sans contenu exploitable (vide ou désambiguïsation).", "info");
+                RaiseLog(string.Format(UiLocalization.T(Config.UiLanguage, "gemini.wiki.pageNoUsableContent"), title), "info");
                 return "";
             }
             extract = foundExtract;
         }
         catch (Exception e)
         {
-            RaiseLog($"[Info] Wiki SC : recherche de contexte ignorée pendant {step} ({e.Message}). Connexion : {_lastConnectInfo}", "info");
+            RaiseLog(string.Format(UiLocalization.T(Config.UiLanguage, "gemini.wiki.searchSkippedDuring"), step, e.Message, _lastConnectInfo), "info");
             return "";
         }
 
-        RaiseLog($"[Info] Wiki SC : contexte pour « {term} » → page « {title} » ({extract.Length} caractères).", "info");
+        RaiseLog(string.Format(UiLocalization.T(Config.UiLanguage, "gemini.wiki.contextFound"), term, title, extract.Length), "info");
         return StarCitizenWiki.BuildReferenceBlock(title, extract);
     }
 

@@ -61,6 +61,8 @@ internal static class UiLocalizationCore
                 ["settings.sons.voice.volume"] = "Volume de la voix",
                 ["settings.sons.voice.numberStyle"] = "Prononciation des nombres (français)",
                 ["settings.sons.voice.aec"] = "Annulation d'écho (expérimentale)",
+                ["tray.show"] = "Afficher NOVAVOX",
+                ["tray.quit"] = "Quitter",
             },
             ["en"] = new Dictionary<string, string>
             {
@@ -117,6 +119,8 @@ internal static class UiLocalizationCore
                 ["settings.sons.voice.volume"] = "Voice volume",
                 ["settings.sons.voice.numberStyle"] = "Number pronunciation (French)",
                 ["settings.sons.voice.aec"] = "Echo cancellation (experimental)",
+                ["tray.show"] = "Show NOVAVOX",
+                ["tray.quit"] = "Quit",
             },
             ["nl"] = new Dictionary<string, string>
             {
@@ -173,6 +177,8 @@ internal static class UiLocalizationCore
                 ["settings.sons.voice.volume"] = "Stemvolume",
                 ["settings.sons.voice.numberStyle"] = "Uitspraak van getallen (Frans)",
                 ["settings.sons.voice.aec"] = "Echo-onderdrukking (experimenteel)",
+                ["tray.show"] = "NOVAVOX weergeven",
+                ["tray.quit"] = "Afsluiten",
             },
             ["es"] = new Dictionary<string, string>
             {
@@ -229,6 +235,8 @@ internal static class UiLocalizationCore
                 ["settings.sons.voice.volume"] = "Volumen de la voz",
                 ["settings.sons.voice.numberStyle"] = "Pronunciación de los números (francés)",
                 ["settings.sons.voice.aec"] = "Cancelación de eco (experimental)",
+                ["tray.show"] = "Mostrar NOVAVOX",
+                ["tray.quit"] = "Salir",
             },
             ["it"] = new Dictionary<string, string>
             {
@@ -285,6 +293,8 @@ internal static class UiLocalizationCore
                 ["settings.sons.voice.volume"] = "Volume della voce",
                 ["settings.sons.voice.numberStyle"] = "Pronuncia dei numeri (francese)",
                 ["settings.sons.voice.aec"] = "Cancellazione dell'eco (sperimentale)",
+                ["tray.show"] = "Mostra NOVAVOX",
+                ["tray.quit"] = "Esci",
             },
             ["de"] = new Dictionary<string, string>
             {
@@ -341,6 +351,8 @@ internal static class UiLocalizationCore
                 ["settings.sons.voice.volume"] = "Stimmlautstärke",
                 ["settings.sons.voice.numberStyle"] = "Zahlenaussprache (Französisch)",
                 ["settings.sons.voice.aec"] = "Echounterdrückung (experimentell)",
+                ["tray.show"] = "NOVAVOX anzeigen",
+                ["tray.quit"] = "Beenden",
             },
         };
 }

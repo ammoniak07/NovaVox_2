@@ -2,6 +2,7 @@ using System.IO.Compression;
 using System.Net.Http;
 using System.Text.Json;
 using NovaVox.Core;
+using NovaVox.Core.Localization;
 using NovaVox.Core.Tts;
 
 namespace NovaVox.App.Install;
@@ -31,13 +32,13 @@ public sealed class PiperInstaller
 
     public bool IsVoiceInstalled(string voiceId) => File.Exists(Path.Combine(PiperVoicesDir, $"{voiceId}.onnx"));
 
-    public async Task InstallEngineAsync(CancellationToken cancellationToken = default)
+    public async Task InstallEngineAsync(CancellationToken cancellationToken = default, string? lang = null)
     {
         var tmpZip = Path.Combine(NovaVoxPaths.BaseDirectory, $"piper_{Guid.NewGuid():N}.zip");
         var tmpExtract = Path.Combine(NovaVoxPaths.BaseDirectory, $"piper_extract_{Guid.NewGuid():N}");
         try
         {
-            EngineProgress?.Invoke(this, "Recherche de la dernière version de Piper...");
+            EngineProgress?.Invoke(this, UiLocalization.T(lang, "install.piper.searchingLatest"));
             using var request = new HttpRequestMessage(HttpMethod.Get, GitHubLatestReleaseApi);
             request.Headers.UserAgent.ParseAdd("Mozilla/5.0");
             using var response = await Client.SendAsync(request, cancellationToken);
@@ -60,20 +61,20 @@ public sealed class PiperInstaller
                 }
             }
             if (string.IsNullOrEmpty(assetUrl))
-                throw new InvalidOperationException("Version Windows de Piper introuvable dans la dernière publication GitHub (sa structure a peut-être changé).");
+                throw new InvalidOperationException(UiLocalization.T(lang, "install.piper.windowsAssetNotFound"));
 
-            EngineProgress?.Invoke(this, "Téléchargement de Piper...");
+            EngineProgress?.Invoke(this, UiLocalization.T(lang, "install.piper.downloadingEngine"));
             await FileDownloader.DownloadAsync(assetUrl, tmpZip, (downloaded, total) =>
             {
                 if (total is > 0)
                 {
                     var mo = downloaded / (1024.0 * 1024.0);
                     var totalMo = total.Value / (1024.0 * 1024.0);
-                    EngineProgress?.Invoke(this, $"Téléchargement... {mo:F0} / {totalMo:F0} Mo");
+                    EngineProgress?.Invoke(this, string.Format(UiLocalization.T(lang, "install.download.progressMo"), mo.ToString("F0"), totalMo.ToString("F0")));
                 }
-            }, cancellationToken: cancellationToken);
+            }, cancellationToken: cancellationToken, lang: lang);
 
-            EngineProgress?.Invoke(this, "Extraction...");
+            EngineProgress?.Invoke(this, UiLocalization.T(lang, "install.common.extracting"));
             Directory.CreateDirectory(tmpExtract);
             ZipFile.ExtractToDirectory(tmpZip, tmpExtract);
 
@@ -81,18 +82,18 @@ public sealed class PiperInstaller
                 .Select(Path.GetDirectoryName)
                 .FirstOrDefault();
             if (foundDir is null)
-                throw new InvalidOperationException("piper.exe introuvable dans l'archive téléchargée.");
+                throw new InvalidOperationException(UiLocalization.T(lang, "install.piper.exeNotFoundInArchive"));
 
             if (Directory.Exists(PiperDir)) Directory.Delete(PiperDir, recursive: true);
             Directory.Move(foundDir, PiperDir);
             Directory.CreateDirectory(PiperVoicesDir);
 
-            EngineProgress?.Invoke(this, "Piper installé avec succès.");
+            EngineProgress?.Invoke(this, UiLocalization.T(lang, "install.piper.installedSuccess"));
             EngineInstallDone?.Invoke(this, true);
         }
         catch (Exception ex)
         {
-            EngineProgress?.Invoke(this, $"[Erreur] {ex.Message}");
+            EngineProgress?.Invoke(this, string.Format(UiLocalization.T(lang, "install.common.errorPrefix"), ex.Message));
             EngineInstallDone?.Invoke(this, false);
         }
         finally
@@ -102,7 +103,7 @@ public sealed class PiperInstaller
         }
     }
 
-    public async Task DownloadVoiceAsync(string voiceId, CancellationToken cancellationToken = default)
+    public async Task DownloadVoiceAsync(string voiceId, CancellationToken cancellationToken = default, string? lang = null)
     {
         var info = PiperVoiceCatalog.Find(voiceId);
         if (info is null)
@@ -120,7 +121,7 @@ public sealed class PiperInstaller
             foreach (var (suffix, dest) in new[] { (".onnx", modelPath), (".onnx.json", configPath) })
             {
                 var url = info.UrlBase + suffix;
-                VoiceProgress?.Invoke(this, (voiceId, $"Téléchargement de {Path.GetFileName(dest)}..."));
+                VoiceProgress?.Invoke(this, (voiceId, string.Format(UiLocalization.T(lang, "install.common.downloadingFile"), Path.GetFileName(dest))));
                 var tmpDest = dest + ".part";
 
                 await FileDownloader.DownloadAsync(url, tmpDest, (downloaded, total) =>
@@ -129,9 +130,9 @@ public sealed class PiperInstaller
                     {
                         var mo = downloaded / (1024.0 * 1024.0);
                         var totalMo = total.Value / (1024.0 * 1024.0);
-                        VoiceProgress?.Invoke(this, (voiceId, $"Téléchargement... {mo:F0} / {totalMo:F0} Mo"));
+                        VoiceProgress?.Invoke(this, (voiceId, string.Format(UiLocalization.T(lang, "install.download.progressMo"), mo.ToString("F0"), totalMo.ToString("F0"))));
                     }
-                }, cancellationToken: cancellationToken);
+                }, cancellationToken: cancellationToken, lang: lang);
 
                 File.Move(tmpDest, dest, overwrite: true);
             }

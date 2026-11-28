@@ -2046,10 +2046,16 @@ public partial class MainWindow : Window
     /// panneaux Gemini/Game.log (onglets), ni aux messages du journal
     /// système — non couverts pour l'instant, à étendre progressivement.
     /// </summary>
+    /// <summary>Langue de l'interface — exposée pour TrayIconService (App.xaml.cs), construit avant que cette fenêtre ne soit affichée.</summary>
+    public string UiLanguage => _state.Ai.UiLanguage;
+
     private void ApplyUiTranslations()
     {
         var lang = _state.Ai.UiLanguage;
         string T(string key) => UiLocalization.T(lang, key);
+
+        (Application.Current as App)?.SetTrayLanguage(lang);
+        if (_testTts is not null) _testTts.Lang = lang;
 
         TopbarSubtitleText.Text = T("topbar.subtitle");
         RefreshGeminiAssistantLabel();
@@ -4028,7 +4034,7 @@ public partial class MainWindow : Window
     {
         if (_testTts is not null) return;
         _testTts = new PiperTtsEngine();
-        _testTts.ErrorOccurred += (_, msg) => Dispatcher.BeginInvoke(() => AppendLog($"[Erreur voix] {msg}", "error"));
+        _testTts.ErrorOccurred += (_, msg) => Dispatcher.BeginInvoke(() => AppendLog(string.Format(UiLocalization.T(_state.Ai.UiLanguage, "log.voice.ttsError"), msg), "error"));
         _testTts.Diagnostic += (_, msg) => Dispatcher.BeginInvoke(() => AppendLog(msg, "diagnostic"));
         ApplyLiveVoiceSettings();
     }
@@ -4053,6 +4059,7 @@ public partial class MainWindow : Window
         _testTts.NumberStyle = FrenchNumberExpander.ParseStyle(_state.Ai.FrenchNumberStyle);
         _testTts.Volume = _state.Audio.TtsVolume;
         _testTts.OutputDeviceName = _state.Audio.OutputDevice;
+        _testTts.Lang = _state.Ai.UiLanguage;
     }
 
     // ------------------------------------------------------------- Overlay
@@ -5175,7 +5182,7 @@ public partial class MainWindow : Window
         _voskInstaller.Done += OnDone;
         try
         {
-            var installedPath = await _voskInstaller.InstallAsync(row.Model);
+            var installedPath = await _voskInstaller.InstallAsync(row.Model, lang: lang);
             if (installedPath is not null)
             {
                 _state.Audio.ModelPath = installedPath;
@@ -5262,7 +5269,7 @@ public partial class MainWindow : Window
         _piperInstaller.EngineInstallDone += OnDone;
         try
         {
-            await _piperInstaller.InstallEngineAsync();
+            await _piperInstaller.InstallEngineAsync(lang: lang);
         }
         finally
         {
@@ -5299,7 +5306,7 @@ public partial class MainWindow : Window
         _piperInstaller.VoiceProgress += OnProgress;
         try
         {
-            await _piperInstaller.DownloadVoiceAsync(row.Id);
+            await _piperInstaller.DownloadVoiceAsync(row.Id, lang: lang);
             row.IsInstalled = _piperInstaller.IsVoiceInstalled(row.Id);
             row.StatusText = UiLocalization.T(lang, row.IsInstalled ? "settings.voice.piper.downloaded" : "settings.voice.piper.downloadFailed");
             AppendLog(string.Format(UiLocalization.T(lang, row.IsInstalled ? "log.piper.voiceDownloaded" : "log.piper.voiceDownloadFailed"), row.Label),

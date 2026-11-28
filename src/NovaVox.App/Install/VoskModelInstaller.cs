@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using NovaVox.Core;
+using NovaVox.Core.Localization;
 using NovaVox.Core.Speech;
 
 namespace NovaVox.App.Install;
@@ -49,13 +50,13 @@ public sealed class VoskModelInstaller
         if (Directory.Exists(TargetDir)) Directory.Delete(TargetDir, recursive: true);
     }
 
-    public async Task<string?> InstallAsync(VoskModelInfo model, CancellationToken cancellationToken = default)
+    public async Task<string?> InstallAsync(VoskModelInfo model, CancellationToken cancellationToken = default, string? lang = null)
     {
         var tmpZip = Path.Combine(NovaVoxPaths.BaseDirectory, $"vosk_{Guid.NewGuid():N}.zip");
         var tmpExtractDir = Path.Combine(NovaVoxPaths.BaseDirectory, $"vosk_extract_{Guid.NewGuid():N}");
         try
         {
-            RaiseProgress(0, $"Téléchargement de « {model.Label} »...");
+            RaiseProgress(0, string.Format(UiLocalization.T(lang, "install.vosk.downloadingModel"), model.Label));
             await FileDownloader.DownloadAsync(model.Url, tmpZip, (downloaded, total) =>
             {
                 if (total is > 0)
@@ -63,15 +64,15 @@ public sealed class VoskModelInstaller
                     var percent = (int)(downloaded * 90 / total.Value);
                     var mo = downloaded / (1024.0 * 1024.0);
                     var totalMo = total.Value / (1024.0 * 1024.0);
-                    RaiseProgress(percent, $"Téléchargement... {mo:F0} / {totalMo:F0} Mo");
+                    RaiseProgress(percent, string.Format(UiLocalization.T(lang, "install.download.progressMo"), mo.ToString("F0"), totalMo.ToString("F0")));
                 }
                 else
                 {
-                    RaiseProgress(5, $"Téléchargement... {downloaded / (1024.0 * 1024.0):F0} Mo");
+                    RaiseProgress(5, string.Format(UiLocalization.T(lang, "install.download.progressMoOnly"), (downloaded / (1024.0 * 1024.0)).ToString("F0")));
                 }
-            }, cancellationToken: cancellationToken);
+            }, cancellationToken: cancellationToken, lang: lang);
 
-            RaiseProgress(92, "Extraction de l'archive...");
+            RaiseProgress(92, UiLocalization.T(lang, "install.vosk.extractingArchive"));
             Directory.CreateDirectory(tmpExtractDir);
             ZipFile.ExtractToDirectory(tmpZip, tmpExtractDir);
 
@@ -81,14 +82,14 @@ public sealed class VoskModelInstaller
             var extractedModelDir = entries.Count == 1 && Directory.Exists(entries[0]) ? entries[0] : tmpExtractDir;
 
             if (!IsModelFolderValid(extractedModelDir))
-                throw new InvalidOperationException("L'archive téléchargée ne ressemble pas à un modèle Vosk valide.");
+                throw new InvalidOperationException(UiLocalization.T(lang, "install.vosk.invalidArchive"));
 
-            RaiseProgress(96, "Installation du modèle...");
+            RaiseProgress(96, UiLocalization.T(lang, "install.vosk.installingModel"));
             if (Directory.Exists(TargetDir)) Directory.Delete(TargetDir, recursive: true);
             Directory.Move(extractedModelDir, TargetDir);
             File.WriteAllText(Path.Combine(TargetDir, InstalledMarkerFileName), model.Id);
 
-            RaiseProgress(100, "Modèle installé avec succès.");
+            RaiseProgress(100, UiLocalization.T(lang, "install.vosk.installedSuccess"));
             Done?.Invoke(this, (true, TargetDir));
             return TargetDir;
         }

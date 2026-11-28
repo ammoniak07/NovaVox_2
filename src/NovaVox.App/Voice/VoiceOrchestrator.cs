@@ -5,6 +5,7 @@ using NovaVox.App.Speech;
 using NovaVox.Core;
 using NovaVox.Core.Commands;
 using NovaVox.Core.GameLog;
+using NovaVox.Core.Localization;
 using NovaVox.Core.Tts;
 
 namespace NovaVox.App.Voice;
@@ -41,6 +42,8 @@ public sealed class VoiceOrchestrator : IDisposable
     /// </summary>
     /// <summary>Manettes DirectInput (null si indisponible) — partagé avec l'option "Lire" des commandes.</summary>
     public JoystickManager? Joysticks => _joystickManager;
+
+    private string Lang => _state.Ai.UiLanguage;
 
     public Task<CaptureResult> CaptureJoystickButtonAsync(CancellationToken cancellationToken) =>
         _joystickManager is null
@@ -83,10 +86,10 @@ public sealed class VoiceOrchestrator : IDisposable
     {
         _state = state;
         _commandExecutor = new CommandExecutor(_keySimulator);
-        _keySimulator.OnError = (context, ex) => RaiseLog($"[Erreur touche] {context} : {ex.Message}", "error");
+        _keySimulator.OnError = (context, ex) => RaiseLog(string.Format(UiLocalization.T(Lang, "log.voice.keyError"), context, ex.Message), "error");
         _keySimulator.OnWarning = msg => RaiseLog(msg, "warning");
         _keySimulator.OnKeyPress = keysStr => RaiseLog($"[Touche] {keysStr}", "diagnostic");
-        _tts.ErrorOccurred += (_, msg) => RaiseLog($"[Erreur voix] {msg}", "error");
+        _tts.ErrorOccurred += (_, msg) => RaiseLog(string.Format(UiLocalization.T(Lang, "log.voice.ttsError"), msg), "error");
         _tts.Diagnostic += (_, msg) => RaiseLog(msg, "diagnostic");
 
         try
@@ -122,6 +125,7 @@ public sealed class VoiceOrchestrator : IDisposable
         _tts.NumberStyle = FrenchNumberExpander.ParseStyle(_state.Ai.FrenchNumberStyle);
         _tts.Volume = _state.Audio.TtsVolume;
         _tts.OutputDeviceName = _state.Audio.OutputDevice;
+        _tts.Lang = _state.Ai.UiLanguage;
     }
 
     /// <summary>À appeler après toute modification des réglages IA (voix Piper, Gemini...) pendant que l'écoute tourne.</summary>
@@ -130,7 +134,7 @@ public sealed class VoiceOrchestrator : IDisposable
         ApplyTtsSettings();
 
         _geminiClient = new GeminiClient(_state.Ai, _state.AiConfigStore) { GameLogStateProvider = () => GameLogWatcher?.GetState() };
-        _geminiClient.UserMessageAdded += (_, question) => RaiseLog($"Question pour {_state.Ai.GeminiName} : « {question} »", "info");
+        _geminiClient.UserMessageAdded += (_, question) => RaiseLog(string.Format(UiLocalization.T(Lang, "log.voice.geminiQuestion"), _state.Ai.GeminiName, question), "info");
         _geminiClient.Log += (_, e) => RaiseLog(e.Message, e.Kind);
         _geminiClient.ReplyReceived += (_, e) =>
         {
@@ -146,7 +150,7 @@ public sealed class VoiceOrchestrator : IDisposable
         var modelPath = _state.Audio.ModelPath;
         if (string.IsNullOrWhiteSpace(modelPath) || !Directory.Exists(modelPath))
         {
-            RaiseLog("[Erreur] Aucun modèle Vosk valide sélectionné (voir Réglages > 🔊 Sons > Parcourir).", "error");
+            RaiseLog(UiLocalization.T(Lang, "log.voice.noValidVoskModel"), "error");
             return false;
         }
 
@@ -166,9 +170,9 @@ public sealed class VoiceOrchestrator : IDisposable
         _speechListener.StopPhraseRecognized += (_, _) =>
         {
             _tts.Interrupt();
-            RaiseLog("⏹ Lecture vocale interrompue.", "info");
+            RaiseLog(UiLocalization.T(Lang, "log.voice.speechInterrupted"), "info");
         };
-        _speechListener.ErrorOccurred += (_, msg) => RaiseLog($"[Erreur micro] {msg}", "error");
+        _speechListener.ErrorOccurred += (_, msg) => RaiseLog(string.Format(UiLocalization.T(Lang, "log.voice.micError"), msg), "error");
 
         var deviceNumber = AudioDevices.ResolveInputDeviceNumber(_state.Audio.InputDevice);
 
@@ -178,7 +182,7 @@ public sealed class VoiceOrchestrator : IDisposable
         }
         catch (Exception ex)
         {
-            RaiseLog($"[Erreur] Impossible de démarrer l'écoute : {ex.Message}", "error");
+            RaiseLog(string.Format(UiLocalization.T(Lang, "log.voice.listenStartFailed"), ex.Message), "error");
             _speechListener = null;
             return false;
         }
@@ -203,14 +207,14 @@ public sealed class VoiceOrchestrator : IDisposable
                 _speechListener.MicGateOpen = !_speechListener.MicGateOpen;
                 MicActiveChanged?.Invoke(this, _speechListener.MicGateOpen);
             };
-            _hotkeyMonitor.UnmatchedJoystick += (_, label) => RaiseLog($"[Avertissement] Bouton {label} introuvable parmi les manettes connectées.", "warning");
+            _hotkeyMonitor.UnmatchedJoystick += (_, label) => RaiseLog(string.Format(UiLocalization.T(Lang, "log.voice.joystickButtonNotFound"), label), "warning");
             _hotkeyMonitor.Start();
         }
 
         IsListening = true;
         ListeningChanged?.Invoke(this, true);
         MicActiveChanged?.Invoke(this, _speechListener.MicGateOpen);
-        RaiseLog("Modèle chargé. Écoute en cours...", "success");
+        RaiseLog(UiLocalization.T(Lang, "log.voice.modelLoadedListening"), "success");
         return true;
     }
 
@@ -226,12 +230,12 @@ public sealed class VoiceOrchestrator : IDisposable
         IsListening = false;
         ListeningChanged?.Invoke(this, false);
         MicActiveChanged?.Invoke(this, false);
-        RaiseLog("Écoute arrêtée.", "info");
+        RaiseLog(UiLocalization.T(Lang, "log.voice.listeningStopped"), "info");
     }
 
     private void OnTextRecognized(object? sender, SpeechRecognizedEventArgs e)
     {
-        RaiseLog($"Reconnu : « {e.Text} »", "info");
+        RaiseLog(string.Format(UiLocalization.T(Lang, "log.voice.recognized"), e.Text), "info");
         PhraseRecognized?.Invoke(this, e.Text);
 
         var commands = _state.Commands.Select(row => row.ToModel()).ToList();
@@ -251,11 +255,11 @@ public sealed class VoiceOrchestrator : IDisposable
                 break;
 
             case VoiceActionKind.AwaitGeminiQuestion:
-                RaiseLog($"{_state.Ai.GeminiName} à l'écoute, pose ta question...", "info");
+                RaiseLog(string.Format(UiLocalization.T(Lang, "log.voice.geminiListening"), _state.Ai.GeminiName), "info");
                 break;
 
             case VoiceActionKind.GeminiTimeout:
-                RaiseLog($"({_state.Ai.GeminiName} : délai dépassé, annulé)", "warning");
+                RaiseLog(string.Format(UiLocalization.T(Lang, "log.voice.geminiTimeout"), _state.Ai.GeminiName), "warning");
                 break;
         }
     }
@@ -266,7 +270,7 @@ public sealed class VoiceOrchestrator : IDisposable
         var keysLabel = CommandMatcher.CommandKeysLabel(cmd);
         CommandExecuted?.Invoke(this, keysLabel);
         CommandTriggered?.Invoke(this, (cmd.Phrase, keysLabel));
-        RaiseLog($"Commande : « {cmd.Phrase} » → {keysLabel}", "success");
+        RaiseLog(string.Format(UiLocalization.T(Lang, "log.voice.commandTriggered"), cmd.Phrase, keysLabel), "success");
         SpeechActivity.RaiseReaction(OrbReaction.Success);
         Task.Run(() => _commandExecutor.Run(cmd));
         // Port de "if self.confirm_commands_voice: self._speak(cmd['phrase'])" (_execute_command, app.py).

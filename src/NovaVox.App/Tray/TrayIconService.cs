@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Markup;
 using Hardcodet.Wpf.TaskbarNotification;
 using NovaVox.Core;
+using NovaVox.Core.Localization;
 
 namespace NovaVox.App.Tray;
 
@@ -17,9 +18,13 @@ namespace NovaVox.App.Tray;
 public sealed class TrayIconService : IDisposable
 {
     private readonly TaskbarIcon _icon;
+    private readonly MenuItem _showItem;
+    private readonly MenuItem _quitItem;
+    private string _lang;
 
-    public TrayIconService(Action onShow, Action onQuit)
+    public TrayIconService(Action onShow, Action onQuit, string? lang = null)
     {
+        _lang = lang ?? UiLocalization.DefaultLanguage;
         _icon = new TaskbarIcon { ToolTipText = "NovaVox" };
 
         var iconPath = Path.Combine(NovaVoxPaths.BaseDirectory, "icon.ico");
@@ -31,18 +36,26 @@ public sealed class TrayIconService : IDisposable
         var menu = new ContextMenu();
         var itemTemplate = BuildOpaqueMenuItemTemplate();
 
-        var showItem = new MenuItem { Header = "Afficher NOVAVOX", FontWeight = FontWeights.Bold, Template = itemTemplate };
-        showItem.Click += (_, _) => onShow();
-        menu.Items.Add(showItem);
+        _showItem = new MenuItem { Header = UiLocalization.T(_lang, "tray.show"), FontWeight = FontWeights.Bold, Template = itemTemplate };
+        _showItem.Click += (_, _) => onShow();
+        menu.Items.Add(_showItem);
 
         menu.Items.Add(new Separator());
 
-        var quitItem = new MenuItem { Header = "Quitter", Template = itemTemplate };
-        quitItem.Click += (_, _) => onQuit();
-        menu.Items.Add(quitItem);
+        _quitItem = new MenuItem { Header = UiLocalization.T(_lang, "tray.quit"), Template = itemTemplate };
+        _quitItem.Click += (_, _) => onQuit();
+        menu.Items.Add(_quitItem);
 
         _icon.ContextMenu = menu;
         _icon.TrayMouseDoubleClick += (_, _) => onShow();
+    }
+
+    /// <summary>Langue de l'interface, pour les deux entrées du menu (Afficher/Quitter) — appelé par App quand MainWindow change de langue (ApplyUiTranslations).</summary>
+    public void SetLanguage(string? lang)
+    {
+        _lang = lang ?? UiLocalization.DefaultLanguage;
+        _showItem.Header = UiLocalization.T(_lang, "tray.show");
+        _quitItem.Header = UiLocalization.T(_lang, "tray.quit");
     }
 
     /// <summary>

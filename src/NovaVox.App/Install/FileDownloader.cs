@@ -1,4 +1,5 @@
 using System.Net.Http;
+using NovaVox.Core.Localization;
 
 namespace NovaVox.App.Install;
 
@@ -13,7 +14,7 @@ public static class FileDownloader
 {
     private static readonly HttpClient Client = new() { Timeout = TimeSpan.FromMinutes(10) };
 
-    public static async Task DownloadAsync(string url, string destPath, Action<long, long?>? onChunk = null, int maxAttempts = 3, CancellationToken cancellationToken = default)
+    public static async Task DownloadAsync(string url, string destPath, Action<long, long?>? onChunk = null, int maxAttempts = 3, CancellationToken cancellationToken = default, string? lang = null)
     {
         Exception? lastError = null;
         for (var attempt = 1; attempt <= maxAttempts; attempt++)
@@ -42,7 +43,7 @@ public static class FileDownloader
                 }
 
                 if (total is not null && downloaded != total)
-                    throw new IOException($"Téléchargement incomplet : {downloaded} octet(s) reçu(s) sur {total} attendu(s).");
+                    throw new IOException(string.Format(UiLocalization.T(lang, "install.download.incompleteError"), downloaded, total));
 
                 return;
             }
@@ -52,6 +53,6 @@ public static class FileDownloader
                 if (attempt < maxAttempts) await Task.Delay(TimeSpan.FromSeconds(2 * attempt), cancellationToken);
             }
         }
-        throw lastError ?? new IOException("Échec du téléchargement.");
+        throw lastError ?? new IOException(UiLocalization.T(lang, "install.download.failed"));
     }
 }

@@ -5,6 +5,7 @@ using System.Text;
 using NAudio.Wave;
 using NovaVox.Core;
 using NovaVox.Core.Audio;
+using NovaVox.Core.Localization;
 using NovaVox.Core.Tts;
 
 namespace NovaVox.App.Speech;
@@ -40,6 +41,9 @@ public sealed class PiperTtsEngine : IDisposable
     public double Volume { get; set; } = 1.0;
 
     public string? OutputDeviceName { get; set; }
+
+    /// <summary>Langue de l'interface, pour les messages d'erreur/diagnostic — voir VoiceOrchestrator.ApplyTtsSettings.</summary>
+    public string? Lang { get; set; }
 
     /// <summary>true pendant qu'un texte est en cours de lecture — à relier à SpeechListener.IsSpeaking pour l'anti-écho.</summary>
     public bool IsSpeaking { get; private set; }
@@ -100,30 +104,30 @@ public sealed class PiperTtsEngine : IDisposable
     private void SpeakViaPiper(string text, string? voiceId)
     {
         if (string.IsNullOrEmpty(voiceId))
-            throw new InvalidOperationException("Aucune voix Piper sélectionnée (voir Réglages > Moteur vocal).");
+            throw new InvalidOperationException(UiLocalization.T(Lang, "tts.error.noVoiceSelected"));
         if (!File.Exists(PiperExePath))
-            throw new InvalidOperationException("Piper n'est pas installé (voir Réglages > Moteur vocal).");
+            throw new InvalidOperationException(UiLocalization.T(Lang, "tts.error.piperNotInstalled"));
         var modelPath = Path.Combine(PiperVoicesDir, $"{voiceId}.onnx");
         if (!File.Exists(modelPath))
-            throw new InvalidOperationException($"Voix Piper « {voiceId} » non téléchargée.");
+            throw new InvalidOperationException(string.Format(UiLocalization.T(Lang, "tts.error.voiceNotDownloaded"), voiceId));
 
         var wavPath = Path.Combine(NovaVoxPaths.BaseDirectory, $"novavox_tts_{Guid.NewGuid():N}.wav");
         try
         {
-            Diagnostic?.Invoke(this, $"Piper : génération audio (voix « {voiceId} », {text.Length} caractère(s))...");
+            Diagnostic?.Invoke(this, string.Format(UiLocalization.T(Lang, "tts.diagnostic.generating"), voiceId, text.Length));
             RunPiperProcess(text, modelPath, wavPath);
             if (!File.Exists(wavPath))
-                throw new InvalidOperationException("La génération audio par Piper a échoué.");
+                throw new InvalidOperationException(UiLocalization.T(Lang, "tts.error.generationFailed"));
 
             var wavSize = new FileInfo(wavPath).Length;
-            Diagnostic?.Invoke(this, $"Piper : fichier audio généré ({wavSize} octet(s)).");
+            Diagnostic?.Invoke(this, string.Format(UiLocalization.T(Lang, "tts.diagnostic.audioGenerated"), wavSize));
             if (wavSize == 0)
-                throw new InvalidOperationException("Piper a produit un fichier audio vide.");
+                throw new InvalidOperationException(UiLocalization.T(Lang, "tts.error.emptyAudio"));
 
             if (RadioEffectEnabled)
             {
                 RadioEffect.ApplyToWavFile(wavPath);
-                Diagnostic?.Invoke(this, "Effet radio appliqué.");
+                Diagnostic?.Invoke(this, UiLocalization.T(Lang, "tts.diagnostic.radioEffectApplied"));
             }
 
             PlayWavFile(wavPath);
@@ -163,7 +167,7 @@ public sealed class PiperTtsEngine : IDisposable
         psi.ArgumentList.Add(NoiseScale.ToString(CultureInfo.InvariantCulture));
 
         using var process = Process.Start(psi)
-            ?? throw new InvalidOperationException("Impossible de démarrer piper.exe.");
+            ?? throw new InvalidOperationException(UiLocalization.T(Lang, "tts.error.cannotStartPiper"));
 
         process.StandardInput.Write(text);
         process.StandardInput.Close();
@@ -178,13 +182,13 @@ public sealed class PiperTtsEngine : IDisposable
             {
                 AppLog.Append(NovaVoxPaths.BaseDirectory, $"[Piper] Échec de l'arrêt forcé du processus après timeout ({ex.Message}).", "diagnostic");
             }
-            throw new TimeoutException("Piper n'a pas répondu à temps.");
+            throw new TimeoutException(UiLocalization.T(Lang, "tts.error.piperTimedOut"));
         }
 
         if (process.ExitCode != 0)
         {
             var stderr = process.StandardError.ReadToEnd();
-            throw new InvalidOperationException($"La génération audio par Piper a échoué (code {process.ExitCode}). {stderr}".Trim());
+            throw new InvalidOperationException($"{string.Format(UiLocalization.T(Lang, "tts.error.generationFailedWithCode"), process.ExitCode)} {stderr}".Trim());
         }
     }
 
@@ -235,32 +239,32 @@ public sealed class PiperTtsEngine : IDisposable
         // l'utilisateur a explicitement choisi un périphérique précis
         // (seul DirectSoundOut sait cibler un périphérique par GUID).
         (bool Success, string? Error) result = deviceGuid == Guid.Empty
-            ? PlayViaOutput(() => new WaveOutEvent(), "WaveOutEvent, périphérique par défaut", rawBytes, format, timeout)
-            : PlayViaOutput(() => new DirectSoundOut(deviceGuid), $"DirectSoundOut, périphérique={deviceGuid}", rawBytes, format, timeout);
+            ? PlayViaOutput(() => new WaveOutEvent(), UiLocalization.T(Lang, "tts.label.defaultDevice"), rawBytes, format, timeout)
+            : PlayViaOutput(() => new DirectSoundOut(deviceGuid), string.Format(UiLocalization.T(Lang, "tts.label.directSoundDevice"), deviceGuid), rawBytes, format, timeout);
 
         if (!result.Success)
         {
-            ErrorOccurred?.Invoke(this, result.Error ?? "Échec de lecture inconnu.");
+            ErrorOccurred?.Invoke(this, result.Error ?? UiLocalization.T(Lang, "tts.error.unknownPlaybackFailure"));
             if (deviceGuid != Guid.Empty)
             {
-                ErrorOccurred?.Invoke(this, "Nouvelle tentative sur le périphérique par défaut (WaveOutEvent)...");
-                var fallback = PlayViaOutput(() => new WaveOutEvent(), "WaveOutEvent, périphérique par défaut (repli)", rawBytes, format, timeout);
+                ErrorOccurred?.Invoke(this, UiLocalization.T(Lang, "tts.error.retryingDefaultDevice"));
+                var fallback = PlayViaOutput(() => new WaveOutEvent(), UiLocalization.T(Lang, "tts.label.defaultDeviceFallback"), rawBytes, format, timeout);
                 if (!fallback.Success)
-                    ErrorOccurred?.Invoke(this, $"Échec aussi sur le périphérique par défaut : {fallback.Error ?? "raison inconnue"}.");
+                    ErrorOccurred?.Invoke(this, string.Format(UiLocalization.T(Lang, "tts.error.defaultDeviceAlsoFailed"), fallback.Error ?? UiLocalization.T(Lang, "tts.error.unknownReason")));
                 else
-                    Diagnostic?.Invoke(this, "Lecture réussie sur le périphérique par défaut.");
+                    Diagnostic?.Invoke(this, UiLocalization.T(Lang, "tts.diagnostic.defaultDeviceSuccess"));
             }
         }
         else
         {
-            Diagnostic?.Invoke(this, "Lecture terminée normalement.");
+            Diagnostic?.Invoke(this, UiLocalization.T(Lang, "tts.diagnostic.playbackFinishedNormally"));
         }
     }
 
     /// <returns>(true, null) si la lecture s'est terminée normalement ou a été interrompue via <see cref="Interrupt"/> ; (false, raison) si elle a expiré (délai dépassé) ou a levé une exception — la raison est toujours renvoyée, jamais avalée silencieusement.</returns>
     private (bool Success, string? Error) PlayViaOutput(Func<IWavePlayer> createOutput, string label, byte[] rawBytes, WaveFormat format, TimeSpan timeout)
     {
-        Diagnostic?.Invoke(this, $"Lecture ({label}) : format={format}, délai max={timeout.TotalSeconds:F1}s.");
+        Diagnostic?.Invoke(this, string.Format(UiLocalization.T(Lang, "tts.diagnostic.playbackStarting"), label, format, timeout.TotalSeconds.ToString("F1")));
         ManualResetEventSlim? stopRequested = null;
         var speakingRaised = false;
         try
@@ -287,7 +291,7 @@ public sealed class PiperTtsEngine : IDisposable
             var signaled = WaitHandle.WaitAny(new[] { playbackFinished.WaitHandle, stopRequested.WaitHandle }, timeout);
             stopwatch.Stop();
             var expectedMs = format.AverageBytesPerSecond > 0 ? rawBytes.Length * 1000.0 / format.AverageBytesPerSecond : 0;
-            Diagnostic?.Invoke(this, $"Lecture ({label}) : durée réelle mesurée={stopwatch.ElapsedMilliseconds}ms (durée attendue du clip≈{expectedMs:F0}ms).");
+            Diagnostic?.Invoke(this, string.Format(UiLocalization.T(Lang, "tts.diagnostic.playbackMeasured"), label, stopwatch.ElapsedMilliseconds, expectedMs.ToString("F0")));
 
             // Vérifié APRÈS l'attente plutôt que juste après Play() : la
             // création du flux audio se fait sur un fil d'arrière-plan
@@ -299,7 +303,7 @@ public sealed class PiperTtsEngine : IDisposable
             if (signaled == WaitHandle.WaitTimeout)
             {
                 try { output.Stop(); } catch { /* best effort */ }
-                return (false, $"Délai dépassé ({timeout.TotalSeconds:F1}s) en attendant la fin de la lecture ({label}).");
+                return (false, string.Format(UiLocalization.T(Lang, "tts.error.playbackTimedOut"), timeout.TotalSeconds.ToString("F1"), label));
             }
             if (stopRequested.IsSet) { try { output.Stop(); } catch { /* best effort */ } }
             playbackFinished.Wait(TimeSpan.FromSeconds(2));
