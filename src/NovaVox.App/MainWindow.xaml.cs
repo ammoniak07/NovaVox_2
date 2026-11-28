@@ -2953,7 +2953,7 @@ public partial class MainWindow : Window
             _penetrationWindow.Activate();
             return;
         }
-        _penetrationWindow = new NovaVox.App.Combat.WeaponPenetrationWindow();
+        _penetrationWindow = new NovaVox.App.Combat.WeaponPenetrationWindow(_state.Ai.UiLanguage);
         _penetrationWindow.Closed += (_, _) => _penetrationWindow = null;
         _penetrationWindow.Show();
     }

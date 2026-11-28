@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using NovaVox.Core.Combat;
+using NovaVox.Core.Localization;
 
 namespace NovaVox.App.Combat;
 
@@ -25,16 +26,18 @@ public sealed class MyShipsWindow : Window
 
     private MyShipLoadout? _current;
     private bool _loading;
+    private readonly string _lang;
 
     /// <summary>Vaisseau sélectionné à la fermeture (pour le reprendre dans le tableau).</summary>
     public MyShipLoadout? Selected => _current;
 
-    public MyShipsWindow(MyShipsStore store, string? selectName = null)
+    public MyShipsWindow(MyShipsStore store, string? selectName = null, string? lang = null)
     {
         _store = store;
         _loadouts = store.Load();
+        _lang = lang ?? UiLocalization.DefaultLanguage;
 
-        Title = "NovaVox — Mes vaisseaux";
+        Title = UiLocalization.T(_lang, "combat.myships.windowTitle");
         Width = 1050;
         Height = 780;
         MinWidth = 800;
@@ -78,8 +81,8 @@ public sealed class MyShipsWindow : Window
         grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
         var title = new StackPanel();
-        title.Children.Add(new TextBlock { Text = "🛠 MES VAISSEAUX", FontSize = 18, FontWeight = FontWeights.Bold });
-        title.Children.Add(Ui.Muted("Crée tes vaisseaux et choisis leurs armes et leurs boucliers. Ils apparaissent ensuite (avec une ⭐) dans les onglets Attaque et Défense de la fenêtre Pénétration.", 12, new Thickness(0, 6, 0, 10)));
+        title.Children.Add(new TextBlock { Text = UiLocalization.T(_lang, "combat.myships.panelTitle"), FontSize = 18, FontWeight = FontWeights.Bold });
+        title.Children.Add(Ui.Muted(UiLocalization.T(_lang, "combat.myships.panelIntro"), 12, new Thickness(0, 6, 0, 10)));
         grid.Children.Add(title);
 
         _list.SetValue(ScrollViewer.HorizontalScrollBarVisibilityProperty, ScrollBarVisibility.Disabled);
@@ -95,9 +98,9 @@ public sealed class MyShipsWindow : Window
         grid.Children.Add(listBorder);
 
         var buttons = new WrapPanel { Margin = new Thickness(0, 10, 0, 0) };
-        buttons.Children.Add(Ui.Button("+ Nouveau", (_, _) => AddLoadout(), new Thickness(0, 0, 6, 6)));
-        buttons.Children.Add(Ui.Button("⧉ Dupliquer", (_, _) => DuplicateLoadout(), new Thickness(0, 0, 6, 6)));
-        buttons.Children.Add(Ui.Button("🗑 Supprimer", (_, _) => DeleteLoadout(), new Thickness(0, 0, 6, 6)));
+        buttons.Children.Add(Ui.Button(UiLocalization.T(_lang, "combat.myships.newButton"), (_, _) => AddLoadout(), new Thickness(0, 0, 6, 6)));
+        buttons.Children.Add(Ui.Button(UiLocalization.T(_lang, "combat.myships.duplicateButton"), (_, _) => DuplicateLoadout(), new Thickness(0, 0, 6, 6)));
+        buttons.Children.Add(Ui.Button(UiLocalization.T(_lang, "combat.myships.deleteButton"), (_, _) => DeleteLoadout(), new Thickness(0, 0, 6, 6)));
         Grid.SetRow(buttons, 2);
         grid.Children.Add(buttons);
 
@@ -129,7 +132,7 @@ public sealed class MyShipsWindow : Window
     {
         var ship = (_current is not null ? CombatDatabase.FindShip(_current.Ship) : null)
                    ?? CombatDatabase.Ships.Where(s => s.MountList.Count > 0).OrderBy(s => s.Name).First();
-        var loadout = new MyShipLoadout { Name = UniqueName("Mon " + ship.Name), Ship = ship.Name };
+        var loadout = new MyShipLoadout { Name = UniqueName(string.Format(UiLocalization.T(_lang, "combat.myships.defaultNamePrefix"), ship.Name)), Ship = ship.Name };
         _loadouts.Add(loadout);
         Save();
         RefreshList(loadout);
@@ -142,7 +145,7 @@ public sealed class MyShipsWindow : Window
         if (_current is null) return;
         var copy = new MyShipLoadout
         {
-            Name = UniqueName(_current.Name + " (copie)"),
+            Name = UniqueName(_current.Name + UiLocalization.T(_lang, "combat.myships.copySuffix")),
             Ship = _current.Ship,
             Weapons = new Dictionary<string, string>(_current.Weapons),
         };
@@ -154,7 +157,7 @@ public sealed class MyShipsWindow : Window
     private void DeleteLoadout()
     {
         if (_current is null) return;
-        var answer = MessageBox.Show(this, $"Supprimer « {_current.Name} » ?", "Mes vaisseaux", MessageBoxButton.YesNo, MessageBoxImage.Question);
+        var answer = MessageBox.Show(this, string.Format(UiLocalization.T(_lang, "combat.myships.deleteConfirm"), _current.Name), UiLocalization.T(_lang, "combat.myships.msgboxTitle"), MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (answer != MessageBoxResult.Yes) return;
         var index = _loadouts.IndexOf(_current);
         _loadouts.Remove(_current);
@@ -181,20 +184,20 @@ public sealed class MyShipsWindow : Window
 
         var form = new StackPanel();
         var nameRow = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
-        nameRow.Children.Add(Ui.Label("Nom"));
+        nameRow.Children.Add(Ui.Label(UiLocalization.T(_lang, "combat.myships.nameLabel")));
         nameRow.Children.Add(_nameBox);
-        nameRow.Children.Add(Ui.Label("Vaisseau", new Thickness(18, 0, 8, 0)));
+        nameRow.Children.Add(Ui.Label(UiLocalization.T(_lang, "combat.myships.shipLabel"), new Thickness(18, 0, 8, 0)));
         nameRow.Children.Add(_shipCombo);
         form.Children.Add(nameRow);
 
         var actions = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
-        actions.Children.Add(Ui.Button("↺ Tout remettre d'origine", (_, _) => ResetToStock(), new Thickness(0, 0, 8, 0)));
-        actions.Children.Add(Ui.Muted("Enregistré automatiquement à chaque changement.", 11, new Thickness(0, 6, 0, 0)));
+        actions.Children.Add(Ui.Button(UiLocalization.T(_lang, "combat.myships.resetButton"), (_, _) => ResetToStock(), new Thickness(0, 0, 8, 0)));
+        actions.Children.Add(Ui.Muted(UiLocalization.T(_lang, "combat.myships.autosaveNote"), 11, new Thickness(0, 6, 0, 0)));
         form.Children.Add(actions);
 
-        form.Children.Add(Ui.Section("Tout changer d'un coup"));
+        form.Children.Add(Ui.Section(UiLocalization.T(_lang, "combat.myships.sectionAllAtOnce")));
         form.Children.Add(_groupRows);
-        form.Children.Add(Ui.Section("Emplacement par emplacement"));
+        form.Children.Add(Ui.Section(UiLocalization.T(_lang, "combat.myships.sectionPerMount")));
         _editor.Children.Add(form);
         _editor.Children.Add(_mountRows);
 
@@ -248,7 +251,7 @@ public sealed class MyShipsWindow : Window
         var ship = CombatDatabase.FindShip(_current.Ship);
         if (ship is null)
         {
-            _mountRows.Children.Add(Ui.Muted($"Vaisseau « {_current.Ship} » inconnu dans la base actuelle.", 12, new Thickness(0, 6, 0, 0)));
+            _mountRows.Children.Add(Ui.Muted(string.Format(UiLocalization.T(_lang, "combat.myships.unknownShip"), _current.Ship), 12, new Thickness(0, 6, 0, 0)));
             return;
         }
 
@@ -257,9 +260,9 @@ public sealed class MyShipsWindow : Window
         {
             var first = group.First();
             var count = group.Sum(m => m.Count);
-            var label = first.IsShield ? $"Tous les boucliers {SizeText(first)} (×{group.Count()})"
-                : first.IsGun ? $"Tous les canons {SizeText(first)} (×{group.Count()})"
-                : $"Tous les lance-missiles {SizeText(first)} ({count} projectiles)";
+            var label = first.IsShield ? string.Format(UiLocalization.T(_lang, "combat.myships.allShieldsGroup"), SizeText(first), group.Count())
+                : first.IsGun ? string.Format(UiLocalization.T(_lang, "combat.myships.allGunsGroup"), SizeText(first), group.Count())
+                : string.Format(UiLocalization.T(_lang, "combat.myships.allMissilesGroup"), SizeText(first), count);
             var current = group.Select(m => _current.WeaponOn(m)).Distinct().ToList();
             var combo = WeaponCombo(first, current.Count == 1 ? current[0] : null, mixed: current.Count > 1);
             combo.SelectionChanged += (_, _) =>
@@ -272,13 +275,13 @@ public sealed class MyShipsWindow : Window
             _groupRows.Children.Add(Row(label, null, combo));
         }
         if (_groupRows.Children.Count == 0)
-            _groupRows.Children.Add(Ui.Muted("Pas de groupe d'emplacements identiques sur ce vaisseau.", 11, new Thickness(0, 0, 0, 4)));
+            _groupRows.Children.Add(Ui.Muted(UiLocalization.T(_lang, "combat.myships.noIdenticalGroup"), 11, new Thickness(0, 0, 0, 4)));
 
         foreach (var mount in ship.MountList)
         {
             var combo = WeaponCombo(mount, _current.WeaponOn(mount), mixed: false);
             combo.IsEnabled = mount.Editable;
-            if (!mount.Editable) combo.ToolTip = "Arme fixe : le jeu ne permet pas de la changer";
+            if (!mount.Editable) combo.ToolTip = UiLocalization.T(_lang, "combat.myships.fixedWeaponTooltip");
             combo.SelectionChanged += (_, _) =>
             {
                 if (_loading || combo.SelectedItem is not ComboBoxItem { Tag: string name }) return;
@@ -286,8 +289,10 @@ public sealed class MyShipsWindow : Window
                 Save();
                 BuildMountRows();
             };
-            var detail = mount.IsShield ? $"Bouclier {SizeText(mount)}" : mount.IsGun ? $"Canon {SizeText(mount)}" : $"{mount.Count} × {SizeText(mount)}";
-            if (!mount.IsShield && !mount.Pilot) detail += " · équipage";
+            var detail = mount.IsShield ? string.Format(UiLocalization.T(_lang, "combat.myships.shieldDetail"), SizeText(mount))
+                : mount.IsGun ? string.Format(UiLocalization.T(_lang, "combat.myships.gunDetail"), SizeText(mount))
+                : string.Format(UiLocalization.T(_lang, "combat.myships.missileDetail"), mount.Count, SizeText(mount));
+            if (!mount.IsShield && !mount.Pilot) detail += UiLocalization.T(_lang, "combat.myships.crewSuffix");
             _mountRows.Children.Add(Row(mount.FrenchLabel, detail, combo));
         }
     }
@@ -310,20 +315,20 @@ public sealed class MyShipsWindow : Window
     private ComboBox WeaponCombo(CombatMount mount, string? selected, bool mixed)
     {
         var combo = new ComboBox { MinWidth = 320 };
-        if (mixed) combo.Items.Add(new ComboBoxItem { Content = "— Différentes armes —", Tag = null, IsEnabled = false });
-        combo.Items.Add(new ComboBoxItem { Content = "— Vide —", Tag = "" });
+        if (mixed) combo.Items.Add(new ComboBoxItem { Content = UiLocalization.T(_lang, "combat.myships.differentWeapons"), Tag = null, IsEnabled = false });
+        combo.Items.Add(new ComboBoxItem { Content = UiLocalization.T(_lang, "combat.myships.empty"), Tag = "" });
         if (mount.IsShield)
         {
             foreach (var shield in CombatDatabase.ShieldsFor(mount))
             {
-                var isStock = string.Equals(shield.Name, mount.Stock, StringComparison.OrdinalIgnoreCase) ? "  (d'origine)" : "";
+                var isStock = string.Equals(shield.Name, mount.Stock, StringComparison.OrdinalIgnoreCase) ? UiLocalization.T(_lang, "combat.common.stockSuffix") : "";
                 var grade = string.Join(" ", new[] { shield.Class, shield.Grade }.Where(x => !string.IsNullOrWhiteSpace(x)));
                 combo.Items.Add(new ComboBoxItem { Content = $"S{shield.Size} · {shield.Name} — {shield.Hp:N0} PV{(grade.Length > 0 ? " · " + grade : "")}{isStock}", Tag = shield.Name });
             }
         }
         else foreach (var weapon in CombatDatabase.WeaponsFor(mount))
         {
-            var stock = string.Equals(weapon.Name, mount.Stock, StringComparison.OrdinalIgnoreCase) ? "  (d'origine)" : "";
+            var stock = string.Equals(weapon.Name, mount.Stock, StringComparison.OrdinalIgnoreCase) ? UiLocalization.T(_lang, "combat.common.stockSuffix") : "";
             combo.Items.Add(new ComboBoxItem { Content = $"S{weapon.Size} · {weapon.Name} — {weapon.ItemType}{stock}", Tag = weapon.Name });
         }
         _loading = true;
@@ -366,7 +371,7 @@ public sealed class MyShipsWindow : Window
         }
         catch (Exception e)
         {
-            MessageBox.Show(this, "Impossible d'enregistrer mes vaisseaux : " + e.Message, "Mes vaisseaux", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(this, string.Format(UiLocalization.T(_lang, "combat.myships.saveFailed"), e.Message), UiLocalization.T(_lang, "combat.myships.msgboxTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 }

@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using NovaVox.Core.Combat;
+using NovaVox.Core.Localization;
 
 namespace NovaVox.App.Combat;
 
@@ -30,16 +31,16 @@ public sealed class WeaponPenetrationWindow : Window
     private readonly ComboBox _myShipCombo = new() { Margin = new Thickness(0, 4, 0, 10) };
     private readonly ComboBox _kindCombo = new() { Width = 140, Margin = new Thickness(0, 0, 8, 0) };
     private readonly ComboBox _sizeCombo = new() { Width = 120 };
-    private readonly TextBox _weaponSearch = new() { Margin = new Thickness(0, 8, 0, 6), ToolTip = "Rechercher une arme (nom, type, fabricant)" };
+    private readonly TextBox _weaponSearch = new() { Margin = new Thickness(0, 8, 0, 6) };
     private readonly ListBox _weaponList = new();
     private readonly StackPanel _weaponInfo = new() { Margin = new Thickness(0, 10, 0, 0) };
-    private readonly TextBox _countBox = new() { Width = 48, Text = "1", TextAlignment = TextAlignment.Center, ToolTip = "Nombre d'armes identiques qui tirent ensemble (rempli tout seul avec « Mon vaisseau »)" };
+    private readonly TextBox _countBox = new() { Width = 48, Text = "1", TextAlignment = TextAlignment.Center };
     private readonly Dictionary<string, int> _weaponCounts = new(StringComparer.OrdinalIgnoreCase);
     private readonly PenetrationViewState _view = PenetrationViewState.Load();
     private readonly TabControl _tabs = new() { Margin = new Thickness(6, 6, 6, 0), Background = Brushes.Transparent };
     private bool _restoring = true;
 
-    private readonly TextBox _shipSearch = new() { Width = 220, ToolTip = "Rechercher un vaisseau" };
+    private readonly TextBox _shipSearch = new() { Width = 220 };
     private readonly ComboBox _showCombo = new() { Width = 260, Margin = new Thickness(10, 0, 0, 0) };
     private readonly TextBlock _summary = new() { FontSize = 13, Margin = new Thickness(0, 8, 0, 8), TextWrapping = TextWrapping.Wrap };
     private readonly Grid _header = new() { Margin = new Thickness(0, 0, 14, 4) };
@@ -50,10 +51,15 @@ public sealed class WeaponPenetrationWindow : Window
     private SortColumn _sort = SortColumn.Armor;
     private bool _sortDescending = true;
     private bool _updatingWeapons;
+    private readonly string _lang;
 
-    public WeaponPenetrationWindow()
+    public WeaponPenetrationWindow(string? lang = null)
     {
-        Title = "NovaVox — Pénétration : attaque et défense";
+        _lang = lang ?? UiLocalization.DefaultLanguage;
+        _weaponSearch.ToolTip = UiLocalization.T(_lang, "combat.penetration.weaponSearchTooltip");
+        _countBox.ToolTip = UiLocalization.T(_lang, "combat.penetration.weaponCountTooltip");
+        _shipSearch.ToolTip = UiLocalization.T(_lang, "combat.penetration.shipSearchTooltip");
+        Title = UiLocalization.T(_lang, "combat.penetration.windowTitle");
         Width = 1400;
         Height = 820;
         MinWidth = 900;
@@ -77,8 +83,8 @@ public sealed class WeaponPenetrationWindow : Window
 
         // Deux onglets : « Attaque » (mon arme contre tous les vaisseaux) et
         // « Défense » (mon vaisseau contre tous les attaquants).
-        _tabs.Items.Add(new TabItem { Header = "🎯 Attaque : mon arme contre les vaisseaux", Content = root });
-        _tabs.Items.Add(new TabItem { Header = "🛡️ Défense : qui peut me faire des dégâts", Content = new DefensePanel(_myShipsStore, _view) });
+        _tabs.Items.Add(new TabItem { Header = UiLocalization.T(_lang, "combat.penetration.attackTabHeader"), Content = root });
+        _tabs.Items.Add(new TabItem { Header = UiLocalization.T(_lang, "combat.penetration.defenseTabHeader"), Content = new DefensePanel(_myShipsStore, _view, _lang) });
         _tabs.SelectedIndex = Math.Clamp(_view.Tab, 0, 1);
         _tabs.SelectionChanged += (_, e) =>
         {
@@ -114,13 +120,13 @@ public sealed class WeaponPenetrationWindow : Window
         grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
         var top = new StackPanel();
-        top.Children.Add(new TextBlock { Text = "🎯 ARME UTILISÉE", FontSize = 18, FontWeight = FontWeights.Bold });
+        top.Children.Add(new TextBlock { Text = UiLocalization.T(_lang, "combat.penetration.weaponPanelTitle"), FontSize = 18, FontWeight = FontWeights.Bold });
         var myShipHeader = new DockPanel { Margin = new Thickness(0, 10, 0, 0), LastChildFill = true };
-        var editShips = new Button { Content = "🛠 Mes vaisseaux…", Padding = new Thickness(8, 2, 8, 2), FontSize = 12, ToolTip = "Crée tes vaisseaux et choisis leurs armes" };
+        var editShips = new Button { Content = UiLocalization.T(_lang, "combat.common.openMyShipsButton"), Padding = new Thickness(8, 2, 8, 2), FontSize = 12, ToolTip = UiLocalization.T(_lang, "combat.penetration.openMyShipsTooltip") };
         editShips.Click += (_, _) => OpenMyShips();
         DockPanel.SetDock(editShips, Dock.Right);
         myShipHeader.Children.Add(editShips);
-        myShipHeader.Children.Add(Muted("Mon vaisseau (facultatif : ne montre que ses armes)", 12, new Thickness(0, 0, 8, 0)));
+        myShipHeader.Children.Add(Muted(UiLocalization.T(_lang, "combat.penetration.myShipHint"), 12, new Thickness(0, 0, 8, 0)));
         top.Children.Add(myShipHeader);
         top.Children.Add(_myShipCombo);
         var filters = new StackPanel { Orientation = Orientation.Horizontal };
@@ -160,17 +166,17 @@ public sealed class WeaponPenetrationWindow : Window
         FillMyShipCombo(null, _view.AttackShipKey);
         if (_view.Weapon is { } saved) _weapon = CombatDatabase.FindWeapon(saved);
 
-        foreach (var (label, kind) in new[] { ("Toutes les armes", ""), ("Canons", "gun"), ("Missiles", "missile"), ("Torpilles", "torpedo") })
-            _kindCombo.Items.Add(new ComboBoxItem { Content = label, Tag = kind });
+        foreach (var (key, kind) in new[] { ("combat.kind.all", ""), ("combat.kind.guns", "gun"), ("combat.kind.missiles", "missile"), ("combat.kind.torpedoes", "torpedo") })
+            _kindCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.T(_lang, key), Tag = kind });
         _kindCombo.SelectedIndex = Math.Clamp(_view.WeaponKind, 0, _kindCombo.Items.Count - 1);
 
-        _sizeCombo.Items.Add(new ComboBoxItem { Content = "Toutes tailles", Tag = 0 });
+        _sizeCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.T(_lang, "combat.size.all"), Tag = 0 });
         foreach (var size in CombatDatabase.Weapons.Select(w => w.Size ?? 0).Where(s => s > 0).Distinct().OrderBy(s => s))
-            _sizeCombo.Items.Add(new ComboBoxItem { Content = $"Taille S{size}", Tag = size });
+            _sizeCombo.Items.Add(new ComboBoxItem { Content = string.Format(UiLocalization.T(_lang, "combat.size.format"), size), Tag = size });
         _sizeCombo.SelectedIndex = Math.Clamp(_view.WeaponSize, 0, _sizeCombo.Items.Count - 1);
 
-        foreach (var label in new[] { "Tous les vaisseaux", "Seulement ceux que je perce", "Seulement ceux qui résistent" })
-            _showCombo.Items.Add(new ComboBoxItem { Content = label });
+        foreach (var key in new[] { "combat.show.all", "combat.show.penetrated", "combat.show.resisted" })
+            _showCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.T(_lang, key) });
         _showCombo.SelectedIndex = 0;
     }
 
@@ -179,16 +185,16 @@ public sealed class WeaponPenetrationWindow : Window
     {
         _updatingWeapons = true;
         _myShipCombo.Items.Clear();
-        _myShipCombo.Items.Add(new ComboBoxItem { Content = "— Toutes les armes —", Tag = null });
+        _myShipCombo.Items.Add(new ComboBoxItem { Content = UiLocalization.T(_lang, "combat.penetration.allWeapons"), Tag = null });
         ComboBoxItem? toSelect = null;
         foreach (var loadout in _myShipsStore.Load())
         {
-            var item = new ComboBoxItem { Content = $"⭐ {loadout.Name}  ({loadout.Ship})", Tag = loadout };
+            var item = new ComboBoxItem { Content = string.Format(UiLocalization.T(_lang, "combat.common.myShipLoadoutFormat"), loadout.Name, loadout.Ship), Tag = loadout };
             _myShipCombo.Items.Add(item);
             if (loadout.Name == selectLoadout) toSelect = item;
         }
         foreach (var ship in CombatDatabase.Ships.OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase))
-            _myShipCombo.Items.Add(new ComboBoxItem { Content = $"{ship.Name}  (armes d'origine)", Tag = ship });
+            _myShipCombo.Items.Add(new ComboBoxItem { Content = string.Format(UiLocalization.T(_lang, "combat.penetration.shipStockWeaponsFormat"), ship.Name), Tag = ship });
         if (toSelect is null && selectKey is not null)
             toSelect = _myShipCombo.Items.OfType<ComboBoxItem>().FirstOrDefault(i => PenetrationViewState.KeyOf(i.Tag) == selectKey);
         _myShipCombo.SelectedItem = toSelect ?? _myShipCombo.Items[0];
@@ -198,7 +204,7 @@ public sealed class WeaponPenetrationWindow : Window
     private void OpenMyShips()
     {
         var current = (_myShipCombo.SelectedItem as ComboBoxItem)?.Tag as MyShipLoadout;
-        var window = new MyShipsWindow(_myShipsStore, current?.Name) { Owner = this };
+        var window = new MyShipsWindow(_myShipsStore, current?.Name, _lang) { Owner = this };
         window.ShowDialog();
         FillMyShipCombo(window.Selected?.Name ?? current?.Name);
         RefreshWeaponList();
@@ -254,7 +260,7 @@ public sealed class WeaponPenetrationWindow : Window
         foreach (var w in weapons.OrderBy(w => w.Size ?? 0).ThenBy(w => w.Name, StringComparer.CurrentCultureIgnoreCase))
         {
             var content = new StackPanel { Margin = new Thickness(8, 4, 8, 4) };
-            var countText = counts.TryGetValue(w.Name, out var n) && n > 0 ? $"×{n} " : "";
+            var countText = counts.TryGetValue(w.Name, out var n) && n > 0 ? string.Format(UiLocalization.T(_lang, "combat.common.countPrefix"), n) : "";
             content.Children.Add(new TextBlock { Text = $"{countText}S{w.Size} · {w.Name}", FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
             content.Children.Add(Muted($"{w.ItemType} · {DamageTypesText(w)}", 11, default));
             var item = new ListBoxItem { Content = content, Tag = w, Cursor = Cursors.Hand };
@@ -307,9 +313,9 @@ public sealed class WeaponPenetrationWindow : Window
         {
             var message = (_myShipCombo.SelectedItem as ComboBoxItem)?.Tag switch
             {
-                MyShipLoadout l when MyShipWeapons() is { Count: 0 } => $"« {l.Name} » n'a aucune arme montée : ouvre « 🛠 Mes vaisseaux… » pour l'équiper.",
-                CombatShip ship when MyShipWeapons() is { Count: 0 } => $"Le {ship.Name} n'a aucune arme d'origine.",
-                _ => "Aucune arme ne correspond à ces filtres.",
+                MyShipLoadout l when MyShipWeapons() is { Count: 0 } => string.Format(UiLocalization.T(_lang, "combat.penetration.noWeaponMounted"), l.Name),
+                CombatShip ship when MyShipWeapons() is { Count: 0 } => string.Format(UiLocalization.T(_lang, "combat.penetration.noStockWeapon"), ship.Name),
+                _ => UiLocalization.T(_lang, "combat.penetration.noWeaponMatchesFilters"),
             };
             _weaponInfo.Children.Add(Muted(message, 12, default));
             return;
@@ -318,21 +324,21 @@ public sealed class WeaponPenetrationWindow : Window
         var title = new TextBlock { Text = w.Name, FontSize = 16, FontWeight = FontWeights.Bold, TextWrapping = TextWrapping.Wrap };
         title.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
         _weaponInfo.Children.Add(title);
-        _weaponInfo.Children.Add(Muted(string.Join(" · ", new[] { $"Taille S{w.Size}", w.ItemType, w.Manufacturer }.Where(s => !string.IsNullOrWhiteSpace(s))), 12, new Thickness(0, 2, 0, 6)));
+        _weaponInfo.Children.Add(Muted(string.Join(" · ", new[] { string.Format(UiLocalization.T(_lang, "combat.size.format"), w.Size), w.ItemType, w.Manufacturer }.Where(s => !string.IsNullOrWhiteSpace(s))), 12, new Thickness(0, 2, 0, 6)));
 
         var damage = string.Join(" + ", Kinds(w).Select(k => $"{Num(w.Alpha(k))} {WeaponPenetration.FrenchName(k).ToLowerInvariant()}"));
-        InfoLine("Dégâts par projectile", w.Pellets > 1 ? $"{damage} (× {w.Pellets} billes)" : damage);
+        InfoLine(UiLocalization.T(_lang, "combat.penetration.damagePerProjectile"), w.Pellets > 1 ? string.Format(UiLocalization.T(_lang, "combat.penetration.pelletsFormat"), damage, w.Pellets) : damage);
         if (w.IsGun)
         {
-            InfoLine("Dégâts par tir (alpha)", Num(w.AlphaTotal));
-            InfoLine("Cadence", $"{Num(w.Rpm, 0)} coups/min");
-            InfoLine("DPS", Num(w.Dps, 0));
+            InfoLine(UiLocalization.T(_lang, "combat.penetration.damagePerShot"), Num(w.AlphaTotal));
+            InfoLine(UiLocalization.T(_lang, "combat.penetration.rpm"), string.Format(UiLocalization.T(_lang, "combat.penetration.rpmFormat"), Num(w.Rpm, 0)));
+            InfoLine(UiLocalization.T(_lang, "combat.penetration.dps"), Num(w.Dps, 0));
         }
-        InfoLine("Vitesse du projectile", $"{Num(w.Speed, 0)} m/s");
-        if (w.Range > 0) InfoLine("Portée", $"{Num(w.Range, 0)} m");
+        InfoLine(UiLocalization.T(_lang, "combat.penetration.projectileSpeed"), string.Format(UiLocalization.T(_lang, "combat.penetration.speedFormat"), Num(w.Speed, 0)));
+        if (w.Range > 0) InfoLine(UiLocalization.T(_lang, "combat.penetration.range"), string.Format(UiLocalization.T(_lang, "combat.penetration.rangeFormat"), Num(w.Range, 0)));
 
         var countRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
-        countRow.Children.Add(Muted(w.IsGun ? "Nombre d'armes qui tirent :" : "Nombre de missiles tirés :", 12, new Thickness(0, 3, 8, 0)));
+        countRow.Children.Add(Muted(w.IsGun ? UiLocalization.T(_lang, "combat.penetration.gunsCountLabel") : UiLocalization.T(_lang, "combat.penetration.missilesCountLabel"), 12, new Thickness(0, 3, 8, 0)));
         if (_countBox.Parent is Panel old) old.Children.Remove(_countBox);
         countRow.Children.Add(_countBox);
         _weaponInfo.Children.Add(countRow);
@@ -364,7 +370,7 @@ public sealed class WeaponPenetrationWindow : Window
         grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
         var top = new DockPanel();
-        top.Children.Add(new TextBlock { Text = "🚀 VAISSEAUX ATTAQUABLES", FontSize = 18, FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center });
+        top.Children.Add(new TextBlock { Text = UiLocalization.T(_lang, "combat.penetration.shipsPanelTitle"), FontSize = 18, FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center });
         var tools = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
         tools.Children.Add(Muted("🔍", 13, new Thickness(0, 0, 6, 0)));
         tools.Children.Add(_shipSearch);
@@ -392,12 +398,11 @@ public sealed class WeaponPenetrationWindow : Window
 
         var help = new StackPanel { Margin = new Thickness(0, 8, 0, 0) };
         help.Children.Add(Legend.Bar(
-            (PassBrush, "Tes tirs font des dégâts"),
-            (BlockBrush, "Ricochent sur le blindage ou absorbés par le bouclier"),
-            (NeutralBrush, "Distorsion : vise les composants")));
+            (PassBrush, UiLocalization.T(_lang, "combat.penetration.legendDamage")),
+            (BlockBrush, UiLocalization.T(_lang, "combat.penetration.legendRicochet")),
+            (NeutralBrush, UiLocalization.T(_lang, "combat.penetration.legendDistortion"))));
         help.Children.Add(Muted(
-            "Le bouclier absorbe toute l'énergie et la distorsion, et 45 % du physique quand il est plein : ce qui passe doit encore dépasser la déflexion. " +
-            "« Détruit en » : bouclier, puis blindage, puis structure, avec le nombre d'armes choisi (tous les tirs touchent). " + CombatDatabase.DataVersionLabel + ".",
+            string.Format(UiLocalization.T(_lang, "combat.penetration.helpText"), CombatDatabase.DataVersionLabel),
             11, new Thickness(0, 4, 0, 0)));
         Grid.SetRow(help, 5);
         grid.Children.Add(help);
@@ -416,14 +421,14 @@ public sealed class WeaponPenetrationWindow : Window
         AddColumns(_header);
         var titles = new (string Text, SortColumn Column, string Tip)[]
         {
-            ("Vaisseau", SortColumn.Name, "Trier par nom"),
-            ("Taille", SortColumn.Size, "Taille du vaisseau"),
-            ("Déflexion", SortColumn.Deflection, "Seuil de déflexion du blindage pour le type de dégâts de l'arme : un projectile qui ne le dépasse pas ricoche"),
-            ("Blindage (PV)", SortColumn.Armor, "Points de vie du blindage"),
-            ("Bouclier (PV)", SortColumn.Shield, "Points de vie du bouclier (toutes faces)"),
-            ("Bouclier levé", SortColumn.ShieldUp, "Les tirs traversent-ils le bouclier plein, puis le blindage ?"),
-            ("Bouclier tombé", SortColumn.ShieldDown, "Les tirs passent-ils le blindage une fois le bouclier tombé ? (×N = marge au-dessus du seuil)"),
-            ("Détruit en", SortColumn.Destroy, "Temps pour détruire ce vaisseau avec le nombre d'armes choisi (bouclier, blindage, puis structure). Pour des missiles : part de sa coque enlevée"),
+            (UiLocalization.T(_lang, "combat.penetration.colName"), SortColumn.Name, UiLocalization.T(_lang, "combat.penetration.colNameTooltip")),
+            (UiLocalization.T(_lang, "combat.penetration.colSize"), SortColumn.Size, UiLocalization.T(_lang, "combat.penetration.colSizeTooltip")),
+            (UiLocalization.T(_lang, "combat.penetration.colDeflection"), SortColumn.Deflection, UiLocalization.T(_lang, "combat.penetration.colDeflectionTooltip")),
+            (UiLocalization.T(_lang, "combat.penetration.colArmor"), SortColumn.Armor, UiLocalization.T(_lang, "combat.penetration.colArmorTooltip")),
+            (UiLocalization.T(_lang, "combat.penetration.colShield"), SortColumn.Shield, UiLocalization.T(_lang, "combat.penetration.colShieldTooltip")),
+            (UiLocalization.T(_lang, "combat.penetration.colShieldUp"), SortColumn.ShieldUp, UiLocalization.T(_lang, "combat.penetration.colShieldUpTooltip")),
+            (UiLocalization.T(_lang, "combat.penetration.colShieldDown"), SortColumn.ShieldDown, UiLocalization.T(_lang, "combat.penetration.colShieldDownTooltip")),
+            (UiLocalization.T(_lang, "combat.penetration.colDestroy"), SortColumn.Destroy, UiLocalization.T(_lang, "combat.penetration.colDestroyTooltip")),
         };
         for (var i = 0; i < titles.Length; i++)
         {
@@ -468,15 +473,14 @@ public sealed class WeaponPenetrationWindow : Window
         var weapon = _weapon;
         if (weapon is null)
         {
-            _summary.Text = "Choisis une arme à gauche.";
+            _summary.Text = UiLocalization.T(_lang, "combat.penetration.chooseWeaponFirst");
             return;
         }
 
         var results = CombatDatabase.Ships.Select(s => WeaponPenetration.Evaluate(weapon, s)).ToList();
         var pierced = results.Count(r => r.ArmorPenetrated);
         var piercedWithShield = results.Count(r => r.ShieldAndArmorPenetrated);
-        _summary.Text = $"{weapon.Name} : passe le blindage de {pierced} vaisseaux sur {results.Count} une fois le bouclier tombé, " +
-                        $"et {piercedWithShield} avec le bouclier levé.";
+        _summary.Text = string.Format(UiLocalization.T(_lang, "combat.penetration.summaryFormat"), weapon.Name, pierced, results.Count, piercedWithShield);
 
         var query = _shipSearch.Text.Trim();
         IEnumerable<PenetrationResult> shown = results;
@@ -492,7 +496,7 @@ public sealed class WeaponPenetrationWindow : Window
         var index = 0;
         foreach (var r in shown)
             _rows.Children.Add(BuildRow(r, index++));
-        if (index == 0) _rows.Children.Add(Muted("Aucun vaisseau ne correspond.", 12, new Thickness(8)));
+        if (index == 0) _rows.Children.Add(Muted(UiLocalization.T(_lang, "combat.penetration.noShipMatches"), 12, new Thickness(8)));
     }
 
     private IEnumerable<PenetrationResult> Sort(IEnumerable<PenetrationResult> results)
@@ -578,46 +582,46 @@ public sealed class WeaponPenetrationWindow : Window
         if (!r.Weapon.IsGun)
         {
             if (a.MissileHullDamage <= 0) return ("—", null);
-            return a.MissileShareOfHull >= 1 ? ("détruit", PassBrush) : ($"{Num(a.MissileShareOfHull * 100, a.MissileShareOfHull < 0.1 ? 1 : 0)} % coque", null);
+            return a.MissileShareOfHull >= 1 ? (UiLocalization.T(_lang, "combat.penetration.destroyedLabel"), PassBrush) : (string.Format(UiLocalization.T(_lang, "combat.penetration.hullPercentFormat"), Num(a.MissileShareOfHull * 100, a.MissileShareOfHull < 0.1 ? 1 : 0)), null);
         }
         var seconds = a.SecondsToDestroy;
-        return double.IsInfinity(seconds) ? ("jamais", null) : (Duration(seconds), PassBrush);
+        return double.IsInfinity(seconds) ? (UiLocalization.T(_lang, "combat.penetration.never"), null) : (Duration(seconds), PassBrush);
     }
 
-    private static string Duration(double seconds)
+    private string Duration(double seconds)
     {
-        if (seconds > 3600 * 10) return "jamais";
-        if (seconds < 60) return $"{Num(seconds, seconds < 10 ? 1 : 0)} s";
-        if (seconds < 3600) return $"{(int)(seconds / 60)} min {(int)(seconds % 60):00}";
-        return $"{(int)(seconds / 3600)} h {(int)(seconds % 3600 / 60):00}";
+        if (seconds > 3600 * 10) return UiLocalization.T(_lang, "combat.penetration.never");
+        if (seconds < 60) return string.Format(UiLocalization.T(_lang, "combat.penetration.secondsFormat"), Num(seconds, seconds < 10 ? 1 : 0));
+        if (seconds < 3600) return string.Format(UiLocalization.T(_lang, "combat.penetration.minutesFormat"), (int)(seconds / 60), $"{(int)(seconds % 60):00}");
+        return string.Format(UiLocalization.T(_lang, "combat.penetration.hoursFormat"), (int)(seconds / 3600), $"{(int)(seconds % 3600 / 60):00}");
     }
 
-    private static string DeflectionText(PenetrationResult r)
+    private string DeflectionText(PenetrationResult r)
     {
         if (r.Checks.Count == 0) return "—";
         if (r.Checks.Count == 1) return Num(r.Checks[0].Deflection, 0);
         return string.Join(" / ", r.Checks.Select(c => $"{ShortKind(c.Kind)} {Num(c.Deflection, 0)}"));
     }
 
-    private static (string, Brush) ShieldUpVerdict(PenetrationResult r)
+    private (string, Brush) ShieldUpVerdict(PenetrationResult r)
     {
-        if (r.IsDistortionOnly) return ("✖ Absorbé par le bouclier", BlockBrush);
-        if (!r.LeaksThroughShield) return ("✖ Absorbé par le bouclier", BlockBrush);
+        if (r.IsDistortionOnly) return (UiLocalization.T(_lang, "combat.penetration.shieldUpAbsorbed"), BlockBrush);
+        if (!r.LeaksThroughShield) return (UiLocalization.T(_lang, "combat.penetration.shieldUpAbsorbed"), BlockBrush);
         var best = r.Checks.Where(c => c.AlphaThroughShield > 0).MaxBy(c => c.Deflection <= 0 ? double.MaxValue : c.AlphaThroughShield / c.Deflection)!;
         var leak = Num(best.AlphaThroughShield, 0);
         return r.ShieldAndArmorPenetrated
-            ? ($"✔ Passe ({leak} > {Num(best.Deflection, 0)})", PassBrush)
-            : ($"✖ Ricoche ({leak} ≤ {Num(best.Deflection, 0)})", BlockBrush);
+            ? (string.Format(UiLocalization.T(_lang, "combat.penetration.shieldUpPass"), leak, Num(best.Deflection, 0)), PassBrush)
+            : (string.Format(UiLocalization.T(_lang, "combat.penetration.shieldUpRicochet"), leak, Num(best.Deflection, 0)), BlockBrush);
     }
 
-    private static (string, Brush) ShieldDownVerdict(PenetrationResult r)
+    private (string, Brush) ShieldDownVerdict(PenetrationResult r)
     {
         if (r.Checks.Count == 0) return ("—", NeutralBrush);
-        if (r.IsDistortionOnly) return ("◇ Distorsion : vise les composants", NeutralBrush);
+        if (r.IsDistortionOnly) return (UiLocalization.T(_lang, "combat.penetration.shieldDownDistortion"), NeutralBrush);
         var margin = r.ArmorMargin;
         if (r.ArmorPenetrated)
-            return (double.IsPositiveInfinity(margin) ? "✔ Passe (aucun seuil)" : $"✔ Passe (×{Num(margin)})", PassBrush);
-        return ($"✖ Ricoche (×{Num(margin)})", BlockBrush);
+            return (double.IsPositiveInfinity(margin) ? UiLocalization.T(_lang, "combat.penetration.shieldDownPassNoThreshold") : string.Format(UiLocalization.T(_lang, "combat.penetration.shieldDownPassMargin"), Num(margin)), PassBrush);
+        return (string.Format(UiLocalization.T(_lang, "combat.penetration.shieldDownRicochet"), Num(margin)), BlockBrush);
     }
 
     // ───────────────────────────── Petits utilitaires ─────────────────────────────
@@ -631,11 +635,11 @@ public sealed class WeaponPenetrationWindow : Window
         return kinds.Count == 0 ? "?" : string.Join(" + ", kinds);
     }
 
-    private static string ShortKind(DamageKind kind) => kind switch
+    private string ShortKind(DamageKind kind) => kind switch
     {
-        DamageKind.Physical => "Phy",
-        DamageKind.Energy => "Éne",
-        DamageKind.Distortion => "Dis",
+        DamageKind.Physical => UiLocalization.T(_lang, "combat.penetration.shortKind.physical"),
+        DamageKind.Energy => UiLocalization.T(_lang, "combat.penetration.shortKind.energy"),
+        DamageKind.Distortion => UiLocalization.T(_lang, "combat.penetration.shortKind.distortion"),
         _ => "?",
     };
 
