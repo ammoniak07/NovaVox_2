@@ -76,9 +76,6 @@ public sealed record CombatMount(
         return typeOk && size >= min && size <= max;
     }
 
-    /// <summary>Nom lisible en français (« turret top › weapon left » -> « tourelle dessus › arme gauche »).</summary>
-    public string FrenchLabel => CombatLabels.French(Label);
-
     /// <summary>Nom lisible dans la langue donnée (« turret top › weapon left » -> « tourelle dessus › arme gauche » en français) — voir CombatLabels.Translate.</summary>
     public string LabelFor(string? lang) => CombatLabels.Translate(Label, lang);
 }

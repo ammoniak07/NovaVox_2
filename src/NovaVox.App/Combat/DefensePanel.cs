@@ -216,9 +216,10 @@ public sealed class DefensePanel : Grid
             {
                 var stock = string.Equals(shield.Name, mount.Stock, StringComparison.OrdinalIgnoreCase) ? UiLocalization.T(_lang, "combat.common.stockSuffix") : "";
                 var grade = string.Join(" ", new[] { shield.Class, shield.Grade }.Where(s => !string.IsNullOrWhiteSpace(s)));
+                var shieldHp = string.Format(UiLocalization.T(_lang, "combat.defense.hpFormat"), Num(shield.Hp, 0));
                 combo.Items.Add(new ComboBoxItem
                 {
-                    Content = $"S{shield.Size} · {shield.Name} — {Num(shield.Hp, 0)} PV{(grade.Length > 0 ? " · " + grade : "")}{stock}",
+                    Content = $"S{shield.Size} · {shield.Name} — {shieldHp}{(grade.Length > 0 ? " · " + grade : "")}{stock}",
                     Tag = shield.Name,
                 });
             }

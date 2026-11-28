@@ -323,7 +323,8 @@ public sealed class MyShipsWindow : Window
             {
                 var isStock = string.Equals(shield.Name, mount.Stock, StringComparison.OrdinalIgnoreCase) ? UiLocalization.T(_lang, "combat.common.stockSuffix") : "";
                 var grade = string.Join(" ", new[] { shield.Class, shield.Grade }.Where(x => !string.IsNullOrWhiteSpace(x)));
-                combo.Items.Add(new ComboBoxItem { Content = $"S{shield.Size} · {shield.Name} — {shield.Hp:N0} PV{(grade.Length > 0 ? " · " + grade : "")}{isStock}", Tag = shield.Name });
+                var shieldHp = string.Format(UiLocalization.T(_lang, "combat.defense.hpFormat"), shield.Hp.ToString("N0"));
+                combo.Items.Add(new ComboBoxItem { Content = $"S{shield.Size} · {shield.Name} — {shieldHp}{(grade.Length > 0 ? " · " + grade : "")}{isStock}", Tag = shield.Name });
             }
         }
         else foreach (var weapon in CombatDatabase.WeaponsFor(mount))
