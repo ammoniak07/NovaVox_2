@@ -1085,7 +1085,7 @@
 
                                 <controls:HsvColorPicker x:Name="ColorPicker" Margin="0,12,0,0" ColorChanged="ColorPicker_ColorChanged" />
 
-                                <TextBlock Text="Couleurs prédéfinies" Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="0,12,0,4" />
+                                <TextBlock x:Name="ColorPickerPresetsLabelText" Text="Couleurs prédéfinies" Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="0,12,0,4" />
                                 <UniformGrid Rows="1" Columns="8">
                                     <Button Background="#0a0e14" Tag="#0a0e14" Width="22" Height="22" Margin="2"
                                             Style="{StaticResource ColorSwatchButtonStyle}" Click="ColorPickerPreset_Click" />
@@ -1882,7 +1882,7 @@
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="CHOISIR LA OU LES TOUCHES" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" />
+                        <TextBlock x:Name="KbTitleText" Grid.Column="0" Text="CHOISIR LA OU LES TOUCHES" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" />
                         <Button Grid.Column="1" Content="✕" Width="28" Height="28" Padding="0" FontSize="13" Click="CloseKeyboard_Click" />
                     </Grid>
 
@@ -1894,18 +1894,18 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="SÉLECTION : " Foreground="{DynamicResource MutedBrush}" FontSize="11" VerticalAlignment="Center" />
+                            <TextBlock x:Name="KbSelectionLabelText" Grid.Column="0" Text="SÉLECTION : " Foreground="{DynamicResource MutedBrush}" FontSize="11" VerticalAlignment="Center" />
                             <TextBlock x:Name="KbSelectedValueText" Grid.Column="1" Text="—" FontWeight="Bold" FontFamily="Consolas" VerticalAlignment="Center" Margin="4,0,0,0" />
                             <Button x:Name="KbCaptureButton" Grid.Column="2" Content="🎙 Détecter (appuyer sur la touche)" Click="KbCaptureButton_Click" />
                         </Grid>
                     </Border>
 
                     <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,0,0,10">
-                        <TextBlock Text="DISPOSITION : " Foreground="{DynamicResource MutedBrush}" FontSize="11" VerticalAlignment="Center" Margin="0,0,6,0" />
+                        <TextBlock x:Name="KbLayoutLabelText2" Text="DISPOSITION : " Foreground="{DynamicResource MutedBrush}" FontSize="11" VerticalAlignment="Center" Margin="0,0,6,0" />
                         <Button x:Name="KbLayoutFrButton" Content="AZERTY France" Tag="azerty_fr" Click="KbLayoutButton_Click" Margin="0,0,6,0" />
                         <Button x:Name="KbLayoutBeButton" Content="AZERTY Belgique" Tag="azerty_be" Click="KbLayoutButton_Click" Margin="0,0,6,0" />
                         <Button x:Name="KbLayoutQwertyButton" Content="QWERTY" Tag="qwerty" Click="KbLayoutButton_Click" />
-                        <TextBlock Text="Change juste l'affichage des lettres pour correspondre à ton clavier physique — les touches réellement envoyées au jeu ne changent pas."
+                        <TextBlock x:Name="KbLayoutHintText" Text="Change juste l'affichage des lettres pour correspondre à ton clavier physique — les touches réellement envoyées au jeu ne changent pas."
                                    Foreground="{DynamicResource MutedBrush}" FontSize="10" VerticalAlignment="Center" Margin="12,0,0,0" TextWrapping="Wrap" MaxWidth="360" />
                     </StackPanel>
 
@@ -1914,9 +1914,9 @@
                     <StackPanel x:Name="KbRepeatSection" Grid.Row="4" Margin="0,0,0,10">
                         <CheckBox x:Name="KbRepeatCheckbox" Content="Répéter la touche plusieurs fois" Checked="KbRepeatCheckbox_Changed" Unchecked="KbRepeatCheckbox_Changed" />
                         <StackPanel x:Name="KbRepeatFields" Orientation="Horizontal" Margin="20,6,0,0" Visibility="Collapsed">
-                            <TextBlock Text="Répétitions :" VerticalAlignment="Center" />
+                            <TextBlock x:Name="KbRepeatCountLabelText" Text="Répétitions :" VerticalAlignment="Center" />
                             <TextBox x:Name="KbRepeatCountBox" Width="50" Margin="6,0,16,0" />
-                            <TextBlock Text="Délai entre chaque (s) :" VerticalAlignment="Center" />
+                            <TextBlock x:Name="KbRepeatDelayLabelText" Text="Délai entre chaque (s) :" VerticalAlignment="Center" />
                             <TextBox x:Name="KbRepeatDelayBox" Width="50" Margin="6,0,0,0" />
                         </StackPanel>
                     </StackPanel>
@@ -1931,7 +1931,7 @@
                                 </StackPanel>
                             </StackPanel>
 
-                            <TextBlock Text="SOURIS" Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="0,16,0,6" />
+                            <TextBlock x:Name="KbMouseLabelText" Text="SOURIS" Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="0,16,0,6" />
                             <StackPanel x:Name="KbMousePanel" Orientation="Horizontal" Margin="0,0,0,8" />
                             <Button x:Name="KbMouseCaptureButton" Content="🖱 Détecter (cliquer)" HorizontalAlignment="Stretch" Click="KbMouseCaptureButton_Click" />
                         </StackPanel>
@@ -1944,7 +1944,7 @@
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <Button Grid.Column="0" Content="Effacer" Click="KbClear_Click" />
+                        <Button x:Name="KbClearButton" Grid.Column="0" Content="Effacer" Click="KbClear_Click" />
                         <Button x:Name="KbCancelButton" Grid.Column="2" Content="Annuler" Click="KbCancel_Click" Margin="0,0,6,0" />
                         <Button x:Name="KbConfirmButton" Grid.Column="3" Content="Valider" Style="{StaticResource AccentPillButtonStyle}" Click="KbConfirm_Click" IsEnabled="False" />
                     </Grid>
@@ -1967,7 +1967,7 @@
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="📰 Notes de mise à jour" FontSize="18" FontWeight="Bold" VerticalAlignment="Center" />
+                        <TextBlock x:Name="PatchNotesTitleText" Grid.Column="0" Text="📰 Notes de mise à jour" FontSize="18" FontWeight="Bold" VerticalAlignment="Center" />
                         <Button Grid.Column="1" Content="✕" Width="28" Height="28" Padding="0" FontSize="13" Click="ClosePatchNotes_Click" />
                     </Grid>
 
@@ -1994,7 +1994,7 @@
             <StackPanel Orientation="Horizontal">
                 <TextBlock Text="🔔" FontSize="18" VerticalAlignment="Center" Foreground="{DynamicResource AmberBrush}" />
                 <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
-                    <TextBlock Text="Nouvelle édition de NovaVox disponible" FontWeight="Bold" FontSize="13" />
+                    <TextBlock x:Name="UpdateToastTitleText" Text="Nouvelle édition de NovaVox disponible" FontWeight="Bold" FontSize="13" />
                     <TextBlock x:Name="UpdateToastSubText" Text="(.NET/WPF) : v0.0.0" FontSize="11" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0" />
                 </StackPanel>
                 <Button x:Name="UpdateToastDownloadButton" Content="Télécharger" Style="{StaticResource AccentPillButtonStyle}"

@@ -596,7 +596,7 @@ public partial class MainWindow : Window
     {
         var row = RowFromSender(sender);
         if (row is null) return;
-        var value = InputDialog.Show(this, $"Texte mal entendu à associer à « {row.Phrase} » :");
+        var value = InputDialog.Show(this, string.Format(UiLocalization.T(_state.Ai.UiLanguage, "dialogs.synonymPrompt"), row.Phrase), lang: _state.Ai.UiLanguage);
         if (string.IsNullOrWhiteSpace(value)) return;
         var trimmed = value.Trim();
         if (row.Synonyms.Any(s => string.Equals(s, trimmed, StringComparison.OrdinalIgnoreCase))) return;
@@ -612,7 +612,7 @@ public partial class MainWindow : Window
         if (sender is not FrameworkElement { Tag: VoiceCommandRow row, DataContext: string current }) return;
         var idx = row.Synonyms.IndexOf(current);
         if (idx < 0) return;
-        var updated = InputDialog.Show(this, $"Modifier le synonyme de « {row.Phrase} » :", current);
+        var updated = InputDialog.Show(this, string.Format(UiLocalization.T(_state.Ai.UiLanguage, "dialogs.editSynonymPrompt"), row.Phrase), current, lang: _state.Ai.UiLanguage);
         if (string.IsNullOrWhiteSpace(updated)) return;
         row.Synonyms[idx] = updated.Trim();
         ScheduleCommandsSave();
@@ -1124,7 +1124,7 @@ public partial class MainWindow : Window
         _kbOnConfirm = (combo, _, _, _) =>
         {
             var defaultDelay = existing?.DelayBefore ?? CommandStore.DefaultExtraStepDelay;
-            var delayText = InputDialog.Show(this, "Délai avant cette étape (secondes) :", defaultDelay.ToString(System.Globalization.CultureInfo.CurrentCulture));
+            var delayText = InputDialog.Show(this, UiLocalization.T(_state.Ai.UiLanguage, "dialogs.extraStepDelayPrompt"), defaultDelay.ToString(System.Globalization.CultureInfo.CurrentCulture), lang: _state.Ai.UiLanguage);
             var delay = delayText is null ? defaultDelay : Math.Max(0.0, ParseDoubleOr(delayText, defaultDelay));
             var step = new ExtraStep { Keys = combo, DelayBefore = delay };
             if (existingIndex is int idx) row.ExtraSteps[idx] = step; else row.ExtraSteps.Add(step);
@@ -1201,7 +1201,8 @@ public partial class MainWindow : Window
             return;
         }
         _kbCaptureCts = new CancellationTokenSource();
-        KbCaptureButton.Content = "⏳ Appuie sur une touche... (Échap ou recliquer pour annuler)";
+        var lang = _state.Ai.UiLanguage;
+        KbCaptureButton.Content = UiLocalization.T(lang, "kb.capture.capturing");
         try
         {
             var result = await HotkeyCapture.CaptureKeyComboAsync(_kbCaptureCts.Token);
@@ -1214,7 +1215,7 @@ public partial class MainWindow : Window
             }
             else if (result.Reason == CaptureFailureReason.Timeout)
             {
-                AppendLog("Aucune touche détectée (15 secondes écoulées). Réessaie.", "warning");
+                AppendLog(UiLocalization.T(lang, "log.kb.noKeyDetected"), "warning");
             }
         }
         catch (OperationCanceledException)
@@ -1224,7 +1225,7 @@ public partial class MainWindow : Window
         finally
         {
             _kbCaptureCts = null;
-            KbCaptureButton.Content = "🎙 Détecter (appuyer sur la touche)";
+            KbCaptureButton.Content = UiLocalization.T(lang, "kb.capture.idle");
         }
     }
 
@@ -1237,7 +1238,8 @@ public partial class MainWindow : Window
             return;
         }
         _kbMouseCaptureCts = new CancellationTokenSource();
-        KbMouseCaptureButton.Content = "⏳ Clique avec la souris... (recliquer ici pour annuler)";
+        var lang = _state.Ai.UiLanguage;
+        KbMouseCaptureButton.Content = UiLocalization.T(lang, "kb.mouseCapture.capturing");
         try
         {
             var result = await HotkeyCapture.CaptureMouseClickAsync(_kbMouseCaptureCts.Token);
@@ -1248,7 +1250,7 @@ public partial class MainWindow : Window
             }
             else if (result.Reason == CaptureFailureReason.Timeout)
             {
-                AppendLog("Aucun clic détecté (15 secondes écoulées). Réessaie.", "warning");
+                AppendLog(UiLocalization.T(lang, "log.kb.noClickDetected"), "warning");
             }
         }
         catch (OperationCanceledException)
@@ -1258,7 +1260,7 @@ public partial class MainWindow : Window
         finally
         {
             _kbMouseCaptureCts = null;
-            KbMouseCaptureButton.Content = "🖱 Détecter (cliquer)";
+            KbMouseCaptureButton.Content = UiLocalization.T(lang, "kb.mouseCapture.idle");
         }
     }
 
@@ -1297,7 +1299,7 @@ public partial class MainWindow : Window
 
     private void NewProfile_Click(object sender, RoutedEventArgs e)
     {
-        var name = InputDialog.Show(this, "Nom du nouveau profil :", "Nouveau profil");
+        var name = InputDialog.Show(this, UiLocalization.T(_state.Ai.UiLanguage, "dialogs.newProfileNamePrompt"), UiLocalization.T(_state.Ai.UiLanguage, "dialogs.newProfileDefaultName"), lang: _state.Ai.UiLanguage);
         if (string.IsNullOrWhiteSpace(name)) return;
         var id = _state.CommandStore.NewProfileId();
         _state.CommandStore.WriteProfile(id, name.Trim(), new(), _state.GameMode.CurrentMode);
@@ -1311,7 +1313,7 @@ public partial class MainWindow : Window
     private void RenameProfile_Click(object sender, RoutedEventArgs e)
     {
         if (ProfileCombo.SelectedItem is not ProfileInfo profile) return;
-        var name = InputDialog.Show(this, "Nouveau nom du profil :", profile.Name);
+        var name = InputDialog.Show(this, UiLocalization.T(_state.Ai.UiLanguage, "dialogs.renameProfilePrompt"), profile.Name, lang: _state.Ai.UiLanguage);
         if (string.IsNullOrWhiteSpace(name)) return;
         var (_, commands, gameMode) = _state.CommandStore.ReadProfile(profile.Id);
         var oldName = profile.Name;
@@ -2355,6 +2357,28 @@ public partial class MainWindow : Window
         foreach (var row in _destinationVisitRows) row.Lang = lang;
         foreach (var row in _groupPlayerRows) row.Lang = lang;
         RefreshPlayTimeAndAuecDisplay();
+
+        // Sélecteur de couleurs (popup partagé).
+        ColorPickerPresetsLabelText.Text = T("colorpicker.presetsLabel");
+
+        // Clavier interactif.
+        KbTitleText.Text = T("kb.title");
+        KbSelectionLabelText.Text = T("kb.selectionLabel");
+        KbCaptureButton.Content = T("kb.capture.idle");
+        KbLayoutLabelText2.Text = T("kb.layoutLabel");
+        KbLayoutHintText.Text = T("kb.layoutHint");
+        KbHoldCheckbox.Content = T("kb.hold");
+        KbRepeatCheckbox.Content = T("kb.repeat");
+        KbRepeatCountLabelText.Text = T("kb.repeatCount");
+        KbRepeatDelayLabelText.Text = T("kb.repeatDelay");
+        KbMouseLabelText.Text = T("kb.mouseLabel");
+        KbMouseCaptureButton.Content = T("kb.mouseCapture.idle");
+        KbClearButton.Content = T("kb.clear");
+
+        // Notes de mise à jour / toast de mise à jour.
+        PatchNotesTitleText.Text = T("patchnotes.title");
+        UpdateToastTitleText.Text = T("updatetoast.title");
+        UpdateToastDownloadButton.Content = T("updatetoast.download");
     }
 
     /// <summary>
