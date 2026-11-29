@@ -319,8 +319,8 @@ public class SchemaDatabaseTests
             Assert.Equal("Texte officiel.\nLe polyvalent Greatsword 10-Series de taille deux, avec ses puissantes munitions balistiques, vous accompagnera jusqu'au bout du conflit grâce à sa longue portée et à son fort potentiel de dégâts.", SchemaDatabase.Find("10-Series Greatsword Cannon", "fr")!.Description);
             // Traduction tronquée (moins de la moitié du texte anglais) : la traduction intégrée reste utilisée.
             Assert.DoesNotContain("Honorez l'esthétique Tevarin", SchemaDatabase.Find("Aves Shrike Arms", "fr")!.Description);
-            // Autre langue d'interface : la traduction installée (en français) ne s'applique pas.
-            Assert.StartsWith("KnightBridge Arms knows", SchemaDatabase.Find("10-Series Greatsword Cannon", "de")!.Description);
+            // Autre langue d'interface : la traduction installée (en français) ne s'applique pas, c'est la traduction allemande intégrée qui est utilisée.
+            Assert.StartsWith("KnightBridge Arms weiß, dass im Kampf", SchemaDatabase.Find("10-Series Greatsword Cannon", "de")!.Description);
         }
         finally
         {
