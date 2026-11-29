@@ -1,5 +1,8 @@
 NOVAVOX — Notes de mise à jour
 ==============================
+v0.2.7
+------
+
 v0.2.6
 ------
 - Interface entièrement traduite en anglais, néerlandais, espagnol, italien et allemand (Réglages > langue de l'interface) : tous les écrans, boutons, info-bulles, messages du journal système et dialogues, y compris les fenêtres Pénétration, Mes vaisseaux et Défense. Le français reste la langue par défaut.
