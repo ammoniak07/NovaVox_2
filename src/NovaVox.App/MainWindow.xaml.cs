@@ -110,6 +110,8 @@ public partial class MainWindow : Window
     private ActorSeatCategory? _lastActorSeatCategory;
     /// <summary>Dernière position journalisée (voir LogActorSeatTransition) — indépendante de _lastActorSeatCategory (qui ne bouge pas si le changement de profil automatique est désactivé) pour que ce journal fonctionne même sans cette option activée.</summary>
     private ActorSeatCategory? _lastLoggedActorSeatCategory;
+    /// <summary>Dernier état des portes journalisé (voir LogDoorStateTransition) — permet de diagnostiquer si le jeu envoie bien une valeur différente d'UNSPECIFIED/une valeur qui change réellement, sans se battre avec le rafraîchissement ~20/s du Mode debug (Réglages > 📡 Télémétrie).</summary>
+    private (VehicleDoorState.Types.DoorOpenState Open, VehicleDoorState.Types.DoorLockState Lock)? _lastLoggedDoorState;
     /// <summary>Visage (face) de bouclier déjà annoncé comme critique récemment, pour ne pas spammer la même alerte à chaque frame tant qu'il reste sous le seuil — voir OnTelemetryFrame.</summary>
     private readonly HashSet<int> _telemetryShieldCriticalFacesAnnounced = new();
     /// <summary>Pont télémétrie -> Game.log (voir GameLogAnnouncer.TelemetryDestinationHint) : dernier nom de destination de saut quantique vu par la télémétrie, passé à OnGameLogEvent pour compléter un ID brut non reconnu du Game.log pour la même sélection.</summary>
@@ -2940,6 +2942,7 @@ public partial class MainWindow : Window
         UpdateOverlayFromTelemetryWeapons(frame);
         UpdateOverlayContextualVisibility(frame);
         LogActorSeatTransition(frame);
+        LogDoorStateTransition(frame);
         UpdateOrbPilotGate(frame);
         ApplyProfileSwitchFromActorState(frame);
         AnnounceTelemetryCrimeStatChange(frame);
@@ -3399,6 +3402,28 @@ public partial class MainWindow : Window
         _lastLoggedActorSeatCategory = category;
         var categoryText = category?.ToString() ?? "inconnue";
         AppendLog($"[Télémétrie] Position détectée : locomotion={state.Locomotion}, poste={state.CrewRole}, siège=\"{state.SeatName}\" -> catégorie = {categoryText}.", "info");
+    }
+
+    /// <summary>
+    /// Journalise (log normal, toujours visible, indépendant du Mode debug)
+    /// chaque changement d'état des portes du vaisseau — voir
+    /// UpdateOverlayFromTelemetryVehicleComponents pour l'affichage dans
+    /// l'overlay lui-même. Sert surtout à diagnostiquer si le jeu envoie
+    /// réellement une valeur différente d'UNSPECIFIED (0) pour lock_state
+    /// quand on verrouille/déverrouille : le JSON brut du Mode debug
+    /// (Réglages > 📡 Télémétrie) se rafraîchit ~20 fois par seconde, ce qui
+    /// rend quasi impossible d'y faire défiler/copier quoi que ce soit — ce
+    /// journal-ci, lui, n'ajoute une ligne qu'à un VRAI changement, comme
+    /// LogActorSeatTransition ci-dessus pour la position du joueur.
+    /// </summary>
+    private void LogDoorStateTransition(TelemetryStreamResponse frame)
+    {
+        var doors = frame.Vehicle?.State?.Doors;
+        if (doors is null) return;
+        var state = (doors.OpenState, doors.LockState);
+        if (_lastLoggedDoorState == state) return;
+        _lastLoggedDoorState = state;
+        AppendLog($"[Télémétrie] État des portes détecté : open_state={doors.OpenState}, lock_state={doors.LockState}.", "info");
     }
 
     /// <summary>
