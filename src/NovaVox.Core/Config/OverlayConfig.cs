@@ -65,6 +65,21 @@ public sealed class OverlayConfig
     /// pas de valeur "null" stockée, juste l'absence de la clé.
     /// </summary>
     public Dictionary<string, string> RowTextColors { get; set; } = new();
+
+    /// <summary>
+    /// Profils de commandes (identifiants) dans lesquels chaque ligne doit
+    /// apparaître — une ligne ABSENTE d'ici, ou dont la liste est vide,
+    /// s'affiche quel que soit le profil actif (comportement par défaut,
+    /// rétrocompatible : aucune assignation = toujours affichée). Une ligne
+    /// présente avec au moins un identifiant ne s'affiche que si le profil
+    /// actif en fait partie — réglable (plusieurs profils possibles) via le
+    /// même popup que la couleur de texte, en mode édition (voir
+    /// OverlayWindow.RowProfileCheckbox_Changed). Un identifiant qui ne
+    /// correspond plus à aucun profil existant (profil supprimé) reste tel
+    /// quel ici (jamais nettoyé automatiquement) : la ligne reste alors
+    /// masquée pour tout profil tant qu'elle n'est pas réassignée à la main.
+    /// </summary>
+    public Dictionary<string, List<string>> RowProfiles { get; set; } = new();
     /// <summary>
     /// Ordre GLOBAL des lignes (toutes colonnes confondues) — l'ordre
     /// RELATIF des lignes d'une même colonne (voir RowColumns) entre elles
@@ -248,6 +263,20 @@ public sealed partial class OverlayConfigStore
         return result;
     }
 
+    /// <summary>Les identifiants de profil eux-mêmes ne sont PAS validés ici (Core n'a aucune visibilité sur CommandStore/ProfileInfo) — seule la forme (clé de ligne connue, tableau de chaînes non vides) est vérifiée ; un identifiant de profil périmé est filtré plus tard, à l'usage, par comparaison avec le profil actif (voir OverlayWindow.ApplyProfileContextVisibility).</summary>
+    public static Dictionary<string, List<string>> ValidateRowProfiles(JsonObject? saved)
+    {
+        var result = new Dictionary<string, List<string>>();
+        if (saved is null) return result;
+        foreach (var key in OverlayConfig.RowKeys)
+        {
+            if (saved[key] is not JsonArray array) continue;
+            var ids = array.Select(GetStringOrNull).Where(id => !string.IsNullOrWhiteSpace(id)).Select(id => id!).Distinct().ToList();
+            if (ids.Count > 0) result[key] = ids;
+        }
+        return result;
+    }
+
     public OverlayConfig Load()
     {
         var config = new OverlayConfig();
@@ -275,6 +304,7 @@ public sealed partial class OverlayConfigStore
             config.Scale = ValidateScale(data?["scale"], OverlayConfig.DefaultScale);
             config.BaseWidth = ValidateBaseWidth(data?["base_width"], OverlayConfig.DefaultBaseWidth);
             config.RowTextColors = ValidateRowTextColors(data?["row_text_colors"] as JsonObject);
+            config.RowProfiles = ValidateRowProfiles(data?["row_profiles"] as JsonObject);
 
             config.RowOrder = OverlayConfig.NormalizeRowOrder(
                 data?["row_order"] is JsonArray savedOrder
@@ -343,7 +373,8 @@ public sealed partial class OverlayConfigStore
         string? bgColor = null, int? bgOpacity = null, string? textColor = null, int? textOpacity = null,
         double? scale = null, List<string>? rowOrder = null, Dictionary<string, int>? rowColumns = null,
         Dictionary<string, int>? rowWindow = null, Dictionary<int, (int X, int Y, double Scale)>? satelliteWindows = null,
-        double? baseWidth = null, Dictionary<string, string>? rowTextColors = null)
+        double? baseWidth = null, Dictionary<string, string>? rowTextColors = null,
+        Dictionary<string, List<string>>? rowProfiles = null)
     {
         var existing = File.Exists(_path) ? TryParseFile(_path) : null;
 
@@ -394,6 +425,21 @@ public sealed partial class OverlayConfigStore
         var rowTextColorsObject = new JsonObject();
         foreach (var (key, hex) in normalizedRowTextColors) rowTextColorsObject[key] = JsonValue.Create(hex);
         data["row_text_colors"] = rowTextColorsObject;
+
+        // Même principe que row_text_colors ci-dessus : ValidateRowProfiles
+        // sert de filtre commun, que la valeur vienne de l'appelant ou du
+        // fichier déjà enregistré.
+        var providedRowProfiles = rowProfiles is not null
+            ? new JsonObject(rowProfiles.Select(kv => new KeyValuePair<string, JsonNode?>(
+                kv.Key, new JsonArray(kv.Value.Select(id => (JsonNode?)JsonValue.Create(id)).ToArray()))))
+            : null;
+        var normalizedRowProfiles = rowProfiles is not null
+            ? ValidateRowProfiles(providedRowProfiles)
+            : ValidateRowProfiles(existing?["row_profiles"] as JsonObject);
+        var rowProfilesObject = new JsonObject();
+        foreach (var (key, ids) in normalizedRowProfiles)
+            rowProfilesObject[key] = new JsonArray(ids.Select(id => (JsonNode?)JsonValue.Create(id)).ToArray());
+        data["row_profiles"] = rowProfilesObject;
 
         var normalizedOrder = rowOrder is not null
             ? OverlayConfig.NormalizeRowOrder(rowOrder)

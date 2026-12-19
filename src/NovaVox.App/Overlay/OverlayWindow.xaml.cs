@@ -141,6 +141,13 @@ public partial class OverlayWindow : Window
     private Dictionary<string, string> _rowTextColors = new();
     private readonly Dictionary<string, RowColorTarget> _rowColorTargetByKey;
 
+    /// <summary>Profils de commandes (identifiants) dans lesquels chaque ligne doit apparaître — voir OverlayConfig.RowProfiles/ApplyProfileContextVisibility.</summary>
+    private Dictionary<string, List<string>> _rowProfiles = new();
+    /// <summary>Profil de commandes actuellement actif (null tant qu'aucune télémétrie/sélection n'a encore renseigné de profil) — voir SetProfileContext.</summary>
+    private string? _activeProfileId;
+    /// <summary>Profils proposés dans le popup d'assignation (voir RebuildRowProfileChecklist) — toujours ceux du mode de jeu courant (déjà filtrés côté MainWindow, voir AppState.Profiles).</summary>
+    private List<(string Id, string Name)> _availableProfiles = new();
+
     public OverlayWindow(OverlayConfigStore store)
     {
         InitializeComponent();
@@ -241,6 +248,7 @@ public partial class OverlayWindow : Window
             Top = config.Y.Value;
         }
         _rowTextColors = new Dictionary<string, string>(config.RowTextColors);
+        _rowProfiles = config.RowProfiles.ToDictionary(kv => kv.Key, kv => new List<string>(kv.Value));
         ApplyAppearance(config.BgColor, config.BgOpacity, config.TextColor, config.TextOpacity);
         ApplyScale(config.Scale);
         ApplyBaseWidth(config.BaseWidth);
@@ -468,7 +476,68 @@ public partial class OverlayWindow : Window
         RowColorPickerPopup.PlacementTarget = swatch;
         var currentHex = _rowTextColors.TryGetValue(key, out var custom) ? custom : _lastTextColorHex;
         SetRowColorPickerSliders(currentHex);
+        RebuildRowProfileChecklist(key);
         RowColorPickerPopup.IsOpen = true;
+    }
+
+    /// <summary>
+    /// Reconstruit la liste de cases à cocher "Profils" du popup pour la
+    /// ligne <paramref name="key"/> — une case par profil DISPONIBLE (voir
+    /// _availableProfiles, déjà filtré au mode de jeu courant côté
+    /// MainWindow), cochée si ce profil fait partie de l'assignation
+    /// actuelle de la ligne (voir OverlayConfig.RowProfiles). Reconstruite
+    /// à chaque ouverture plutôt que liée par binding : la liste de
+    /// profils (ajout/suppression/renommage) comme l'assignation changent
+    /// rarement, pas besoin d'une infrastructure de binding pour ça — voir
+    /// le reste de cette fenêtre (SetVehicleComponents, etc. mis à part,
+    /// qui eux reflètent une télémétrie changeant en continu).
+    /// </summary>
+    private void RebuildRowProfileChecklist(string key)
+    {
+        RowProfileChecklist.Children.Clear();
+        var assigned = _rowProfiles.TryGetValue(key, out var ids) ? ids : new List<string>();
+        foreach (var (id, name) in _availableProfiles)
+        {
+            var checkbox = new CheckBox
+            {
+                Content = name,
+                Tag = id,
+                IsChecked = assigned.Contains(id),
+                Foreground = new SolidColorBrush(Color.FromRgb(0xDB, 0xE4, 0xEE)),
+                Margin = new Thickness(0, 2, 0, 2),
+            };
+            checkbox.Checked += RowProfileCheckbox_Changed;
+            checkbox.Unchecked += RowProfileCheckbox_Changed;
+            RowProfileChecklist.Children.Add(checkbox);
+        }
+    }
+
+    /// <summary>Coche/décoche l'assignation de la ligne ouverte (_rowColorPickerTargetKey) à UN profil — persiste tout de suite, comme SetRowTextColor.</summary>
+    private void RowProfileCheckbox_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_rowColorPickerTargetKey is not { } key) return;
+        if (sender is not CheckBox { Tag: string profileId } checkbox) return;
+
+        var assigned = _rowProfiles.TryGetValue(key, out var ids) ? new List<string>(ids) : new List<string>();
+        if (checkbox.IsChecked == true)
+        {
+            if (!assigned.Contains(profileId)) assigned.Add(profileId);
+        }
+        else
+        {
+            assigned.Remove(profileId);
+        }
+        if (assigned.Count > 0) _rowProfiles[key] = assigned; else _rowProfiles.Remove(key);
+
+        ApplyRowVisibility(_visibleRows);
+        try
+        {
+            _store.Save(enabled: true, rowProfiles: _rowProfiles);
+        }
+        catch (Exception ex)
+        {
+            AppLog.Append(NovaVoxPaths.BaseDirectory, $"[Overlay] Sauvegarde des profils de la ligne '{key}' échouée ({ex.Message}).", "diagnostic");
+        }
     }
 
     private void SetRowColorPickerSliders(string hex)
@@ -638,6 +707,7 @@ public partial class OverlayWindow : Window
         RowEnvironment.Visibility = RowVisibility(visibleRows, "environment");
         RowWeapons.Visibility = RowVisibility(visibleRows, "weapons");
         ApplySeatContextVisibility();
+        ApplyProfileContextVisibility();
     }
 
     private static Visibility RowVisibility(Dictionary<string, bool> rows, string key) =>
@@ -707,6 +777,50 @@ public partial class OverlayWindow : Window
                 row.Visibility = Visibility.Collapsed;
             }
         }
+    }
+
+    /// <summary>
+    /// Masque, PAR-DESSUS la case "Afficher" manuelle ET la pertinence par
+    /// poste déjà appliquées (voir ApplyRowVisibility/ApplySeatContextVisibility),
+    /// toute ligne assignée à un ou plusieurs profils de commandes (voir
+    /// OverlayConfig.RowProfiles/RebuildRowProfileChecklist) dont le profil
+    /// ACTIF ne fait pas partie — une ligne sans aucune assignation reste
+    /// toujours affichée, quel que soit le profil (comportement par défaut).
+    /// Tant qu'aucun profil actif n'est encore connu (_activeProfileId
+    /// null, ex. tout début du chargement), rien n'est masqué par ce
+    /// mécanisme, même pour une ligne assignée — mieux vaut une ligne
+    /// visible à tort un court instant qu'une ligne masquée à tort faute
+    /// d'information.
+    /// </summary>
+    private void ApplyProfileContextVisibility()
+    {
+        if (_activeProfileId is not { } activeId) return;
+        foreach (var (key, assignedIds) in _rowProfiles)
+        {
+            if (assignedIds.Count == 0 || assignedIds.Contains(activeId)) continue;
+            if (_rowGridByKey.TryGetValue(key, out var row) && row.Visibility == Visibility.Visible)
+            {
+                row.Visibility = Visibility.Collapsed;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Profil actif courant + liste des profils proposables (voir
+    /// MainWindow.SelectActiveProfileInCombo, appelé après tout changement
+    /// de profil — manuel, automatique par poste, création/suppression/
+    /// renommage, changement de mode de jeu) : réapplique aussitôt la
+    /// visibilité (voir ApplyProfileContextVisibility) et, si le popup
+    /// d'assignation d'une ligne est actuellement ouvert, rafraîchit sa
+    /// liste de cases à cocher (la liste de profils a pu changer).
+    /// </summary>
+    public void SetProfileContext(string? activeProfileId, IReadOnlyList<(string Id, string Name)> availableProfiles)
+    {
+        _activeProfileId = activeProfileId;
+        _availableProfiles = availableProfiles.ToList();
+        ApplyRowVisibility(_visibleRows);
+        if (_rowColorPickerTargetKey is { } key && RowColorPickerPopup.IsOpen)
+            RebuildRowProfileChecklist(key);
     }
 
     /// <summary>
@@ -861,6 +975,8 @@ public partial class OverlayWindow : Window
         ArmisticeValue.Text = UiLocalization.T(_lang, _armisticeActive ? "ingameoverlay.yes" : "ingameoverlay.no");
         if (string.IsNullOrEmpty(_lastShipSheetName)) ShipSheetTitle.Text = UiLocalization.T(_lang, "ingameoverlay.noShipSelected");
         RowColorPickerResetButton.Content = UiLocalization.T(_lang, "ingameoverlay.resetColorButton");
+        RowProfileSectionLabel.Text = UiLocalization.T(_lang, "ingameoverlay.rowProfilesLabel");
+        RowProfileHint.Text = UiLocalization.T(_lang, "ingameoverlay.rowProfilesHint");
         VehicleInfoLabel.Text = UiLocalization.T(_lang, "ingameoverlay.vehicleInfoLabel");
         VehicleComponentsLabel.Text = UiLocalization.T(_lang, "ingameoverlay.vehicleComponentsLabel");
         AnnunciatorsLabel.Text = UiLocalization.T(_lang, "ingameoverlay.annunciatorsLabel");

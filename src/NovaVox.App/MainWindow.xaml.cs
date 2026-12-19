@@ -1323,6 +1323,7 @@ public partial class MainWindow : Window
         ProfileCombo.SelectedItem = active;
         ProfileCombo.SelectionChanged += ProfileCombo_SelectionChanged;
         _overlayWindow?.SetProfile(active?.Name);
+        _overlayWindow?.SetProfileContext(active?.Id, _state.Profiles.Select(p => (p.Id, p.Name)).ToList());
 
         // Tout changement de profil passe par _state.SwitchProfile, qui
         // appelle ReloadProfiles (Profiles.Clear() puis Add()) — ce Clear()
@@ -5253,6 +5254,10 @@ public partial class MainWindow : Window
         _overlayWindow.ScaleChangedByBorderDrag += OverlayWindow_ScaleChangedByBorderDrag;
         _overlayWindow.SetLanguage(_state.Ai.UiLanguage);
         _overlayWindow.SetProfile(_state.Profiles.FirstOrDefault(p => p.Id == _state.CommandStore.ActiveProfileId)?.Name);
+        // InitializeProfiles() (donc SelectActiveProfileInCombo) s'exécute AVANT
+        // InitializeOverlay() : _overlayWindow n'existait pas encore à ce moment-là
+        // pour recevoir le contexte de profil (voir SetProfileContext) — rattrapé ici.
+        _overlayWindow.SetProfileContext(_state.CommandStore.ActiveProfileId, _state.Profiles.Select(p => (p.Id, p.Name)).ToList());
         _overlayWindow.LoadFromConfig();
         // État initial explicite : au lancement, l'écoute n'a pas encore été
         // démarrée (VoiceOrchestrator ne préviendra qu'au premier Start/Stop),

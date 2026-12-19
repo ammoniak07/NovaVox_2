@@ -189,6 +189,53 @@ public class ConfigStoreTests : IDisposable
         Assert.Equal("#abcdef", loaded.RowTextColors["mic"]);
     }
 
+    // Affichage conditionnel par profil de commande (voir OverlayWindow.ApplyProfileContextVisibility)
+    // — une ligne absente du dictionnaire, ou associée à une liste vide, reste toujours affichée
+    // quel que soit le profil actif.
+    [Fact]
+    public void OverlayConfig_RoundTripsRowProfiles()
+    {
+        var store = new OverlayConfigStore(_dir);
+        store.Save(enabled: true, rowProfiles: new Dictionary<string, List<string>>
+        {
+            ["mic"] = new List<string> { "profile-1", "profile-2" },
+            ["zone"] = new List<string> { "profile-1" },
+        });
+
+        var loaded = store.Load().RowProfiles;
+
+        Assert.Equal(new[] { "profile-1", "profile-2" }, loaded["mic"]);
+        Assert.Equal(new[] { "profile-1" }, loaded["zone"]);
+        Assert.False(loaded.ContainsKey("time")); // absente de l'appel : toujours affichée, quel que soit le profil
+        Assert.Equal(2, loaded.Count);
+    }
+
+    [Fact]
+    public void OverlayConfig_RowProfiles_DropsUnknownKeysEmptyArraysAndBlankIds()
+    {
+        File.WriteAllText(Path.Combine(_dir, "overlay_config.json"),
+            """{"row_profiles": {"mic": ["profile-1", "", "  ", "profile-1"], "zone": [], "some_removed_row": ["profile-1"]}}""");
+        var loaded = new OverlayConfigStore(_dir).Load().RowProfiles;
+
+        Assert.Equal(new[] { "profile-1" }, loaded["mic"]); // doublons/chaînes vides filtrés
+        Assert.False(loaded.ContainsKey("zone")); // tableau vide -> entrée supprimée (toujours affichée)
+        Assert.False(loaded.ContainsKey("some_removed_row"));
+        Assert.Single(loaded);
+    }
+
+    [Fact]
+    public void OverlayConfig_SaveWithoutRowProfiles_PreservesPreviouslySavedProfiles()
+    {
+        var store = new OverlayConfigStore(_dir);
+        store.Save(enabled: true, rowProfiles: new Dictionary<string, List<string>> { ["mic"] = new List<string> { "profile-1" } });
+
+        store.Save(enabled: true, scale: 1.1); // ne touche pas rowProfiles
+
+        var loaded = store.Load();
+        Assert.Equal(1.1, loaded.Scale);
+        Assert.Equal(new[] { "profile-1" }, loaded.RowProfiles["mic"]);
+    }
+
     [Fact]
     public void OverlayConfig_PreservesUnknownRowsDefaultVisible()
     {
