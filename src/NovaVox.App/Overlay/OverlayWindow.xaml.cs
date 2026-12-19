@@ -268,7 +268,7 @@ public partial class OverlayWindow : Window
     /// </summary>
     public void ApplyLayout(
         IReadOnlyList<string> order, IReadOnlyDictionary<string, int> columns,
-        IReadOnlyDictionary<string, int> rowWindow, IReadOnlyDictionary<int, (int X, int Y)> satelliteWindowPositions)
+        IReadOnlyDictionary<string, int> rowWindow, IReadOnlyDictionary<int, (int X, int Y, double Scale)> satelliteWindowPositions)
     {
         var normalizedOrder = OverlayConfig.NormalizeRowOrder(order);
         var normalizedColumns = OverlayConfig.NormalizeRowColumns(columns);
@@ -283,10 +283,10 @@ public partial class OverlayWindow : Window
         foreach (var id in neededWindowIds)
         {
             if (_windows.ContainsKey(id)) continue;
-            var (x, y) = satelliteWindowPositions.TryGetValue(id, out var pos) && IsValidScreenPosition(pos.X, pos.Y)
+            var (x, y, scale) = satelliteWindowPositions.TryGetValue(id, out var pos) && IsValidScreenPosition(pos.X, pos.Y)
                 ? pos
-                : ((int)Left + 40, (int)Top + 40);
-            CreateSatelliteWindow(id, x, y);
+                : ((int)Left + 40, (int)Top + 40, _lastScale);
+            CreateSatelliteWindow(id, x, y, scale);
         }
 
         _rowOrder = normalizedOrder;
@@ -515,14 +515,17 @@ public partial class OverlayWindow : Window
     }
 
     /// <summary>
-    /// Met l'overlay entier (texte, icônes, espacements) à l'échelle
+    /// Met CETTE fenêtre (texte, icônes, espacements) à l'échelle
     /// <paramref name="scale"/> — voir le ScaleTransform sur le Grid
     /// racine (OverlayWindow.xaml) : un LayoutTransform recalcule aussi la
     /// taille finale de la fenêtre (SizeToContent="WidthAndHeight"), donc
     /// pas de contenu coupé ni de fenêtre restée à sa taille d'origine.
     /// Valeur hors de [OverlayConfig.MinScale, MaxScale] rejetée en
     /// silence (repli sur l'échelle déjà appliquée) plutôt que de risquer
-    /// une fenêtre illisible (trop petite) ou hors-écran (trop grande).
+    /// une fenêtre illisible (trop petite) ou hors-écran (trop grande). Ne
+    /// touche QUE la fenêtre principale (jamais les satellites, qui ont
+    /// chacun leur propre échelle réglable en étirant leur propre bordure
+    /// — voir OverlaySatelliteWindow.ApplyScale/EndBorderResize).
     /// </summary>
     public void ApplyScale(double scale)
     {
@@ -530,8 +533,6 @@ public partial class OverlayWindow : Window
         _lastScale = scale;
         OverlayScaleTransform.ScaleX = scale;
         OverlayScaleTransform.ScaleY = scale;
-        foreach (var satellite in _satellites.Values)
-            satellite.ApplyScale(scale);
     }
 
     /// <summary>
@@ -1135,7 +1136,7 @@ public partial class OverlayWindow : Window
             _resizingBorder = true;
             _resizeEdgeKind = edge;
             _resizeStartScreenPos = window.PointToScreen(e.GetPosition(window));
-            _resizeStartScale = _lastScale;
+            _resizeStartScale = CurrentScaleOf(window);
             _resizeStartWidth = window.ActualWidth;
             _resizeStartHeight = window.ActualHeight;
             window.CaptureMouse();
@@ -1199,7 +1200,7 @@ public partial class OverlayWindow : Window
                 ResizeEdgeKind.Corner => (dx / _resizeStartWidth + dy / _resizeStartHeight) / 2,
                 _ => 0,
             };
-            ApplyScale(Math.Clamp(_resizeStartScale * (1 + growth), OverlayConfig.MinScale, OverlayConfig.MaxScale));
+            ApplyScaleTo(window, Math.Clamp(_resizeStartScale * (1 + growth), OverlayConfig.MinScale, OverlayConfig.MaxScale));
             return;
         }
 
@@ -1234,8 +1235,27 @@ public partial class OverlayWindow : Window
         _resizeEdgeKind = ResizeEdgeKind.None;
         window.ReleaseMouseCapture();
         window.Cursor = Cursors.Arrow;
-        _store.Save(enabled: true, scale: _lastScale);
-        ScaleChangedByBorderDrag?.Invoke(this, _lastScale);
+        if (ReferenceEquals(window, this))
+        {
+            // Persisté immédiatement, comme le curseur "Taille" des réglages
+            // (voir OverlayScale_Changed côté MainWindow).
+            _store.Save(enabled: true, scale: _lastScale);
+            ScaleChangedByBorderDrag?.Invoke(this, _lastScale);
+        }
+        // Sinon (satellite) : rien à persister ici — comme sa position,
+        // l'échelle d'un satellite n'est écrite sur disque qu'à la
+        // fermeture de l'overlay (voir OnClosing), pas à chaque geste.
+    }
+
+    /// <summary>Échelle ACTUELLE de <paramref name="window"/> (principale ou satellite) — chaque fenêtre a désormais la sienne, voir OverlayConfig.SatelliteWindows.</summary>
+    private double CurrentScaleOf(Window window) =>
+        ReferenceEquals(window, this) ? _lastScale : (window as OverlaySatelliteWindow)?.CurrentScale ?? _lastScale;
+
+    /// <summary>Applique l'échelle à LA SEULE fenêtre concernée (jamais aux autres) — voir ApplyScale/OverlaySatelliteWindow.ApplyScale.</summary>
+    private void ApplyScaleTo(Window window, double scale)
+    {
+        if (ReferenceEquals(window, this)) ApplyScale(scale);
+        else (window as OverlaySatelliteWindow)?.ApplyScale(scale);
     }
 
     /// <summary>
@@ -1628,7 +1648,7 @@ public partial class OverlayWindow : Window
         // temporaire, aussitôt corrigée ci-dessous par MoveToPhysical (voir
         // son commentaire : Left/Top exigerait de deviner le DPI du
         // moniteur sous le curseur, MoveToPhysical n'en a pas besoin).
-        var satellite = CreateSatelliteWindow(newId, Left, Top);
+        var satellite = CreateSatelliteWindow(newId, Left, Top, _lastScale);
         satellite.MoveToPhysical((int)screenPos.X, (int)screenPos.Y);
         _windows[newId].Columns[0].Children.Add(element);
 
@@ -1641,19 +1661,23 @@ public partial class OverlayWindow : Window
 
     /// <summary>
     /// Crée et enregistre (_windows/_satellites) une nouvelle fenêtre
-    /// détachée à la position donnée (unités indépendantes de la
-    /// résolution) — reprend immédiatement l'apparence/échelle/mode édition
-    /// COURANTS (voir _lastBgColorHex/_lastBgOpacity/_lastScale/_editMode),
-    /// pour qu'elle soit visuellement cohérente avec la fenêtre principale
-    /// dès sa création, que ce soit au chargement de la config (plusieurs
-    /// satellites à recréer d'un coup) ou en cours de session (un seul
-    /// glisser). N'affiche (Show) la nouvelle fenêtre que si l'overlay
-    /// principal l'est déjà lui-même (IsVisible) : sinon elle resterait
-    /// visible alors que la case "Activer l'overlay" est décochée, jusqu'au
-    /// prochain OverlayWindow.Show() qui la reprendra alors normalement (voir
-    /// le `new void Show()` ci-dessus).
+    /// détachée à la position et l'échelle données (unités indépendantes de
+    /// la résolution) — reprend immédiatement l'apparence/mode édition
+    /// COURANTS (voir _lastBgColorHex/_lastBgOpacity/_editMode) pour rester
+    /// visuellement cohérente avec la fenêtre principale sur ces points,
+    /// mais PAS l'échelle : <paramref name="scale"/> vient soit de la config
+    /// enregistrée (une valeur déjà personnalisée par fenêtre, voir
+    /// ApplyLayout), soit de l'échelle courante de la fenêtre principale au
+    /// moment où une ligne en est détachée (DetachRowToNewWindow, simple
+    /// point de départ — la fenêtre garde ensuite sa propre échelle,
+    /// indépendante, voir OverlaySatelliteWindow.ApplyScale). N'affiche
+    /// (Show) la nouvelle fenêtre que si l'overlay principal l'est déjà
+    /// lui-même (IsVisible) : sinon elle resterait visible alors que la
+    /// case "Activer l'overlay" est décochée, jusqu'au prochain
+    /// OverlayWindow.Show() qui la reprendra alors normalement (voir le
+    /// `new void Show()` ci-dessus).
     /// </summary>
-    private OverlaySatelliteWindow CreateSatelliteWindow(int id, double left, double top)
+    private OverlaySatelliteWindow CreateSatelliteWindow(int id, double left, double top, double scale)
     {
         var satellite = new OverlaySatelliteWindow
         {
@@ -1666,7 +1690,7 @@ public partial class OverlayWindow : Window
         satellite.MouseLeftButtonUp += OnWindowMouseLeftButtonUp;
         satellite.LostMouseCapture += OnWindowLostMouseCapture;
         satellite.ApplyBackground(_lastBgColorHex, _lastBgOpacity);
-        satellite.ApplyScale(_lastScale);
+        satellite.ApplyScale(scale);
         satellite.SetEditModeBorder(_editMode);
         satellite.SetClickThrough(!_editMode);
 
@@ -1707,7 +1731,7 @@ public partial class OverlayWindow : Window
         {
             var satelliteWindows = _satellites
                 .Where(kv => IsValidScreenPosition(kv.Value.Left, kv.Value.Top))
-                .ToDictionary(kv => kv.Key, kv => ((int)kv.Value.Left, (int)kv.Value.Top));
+                .ToDictionary(kv => kv.Key, kv => ((int)kv.Value.Left, (int)kv.Value.Top, kv.Value.CurrentScale));
             if (IsValidScreenPosition(Left, Top))
                 _store.Save(enabled: true, x: (int)Left, y: (int)Top, rowWindow: _rowWindow, satelliteWindows: satelliteWindows);
             else

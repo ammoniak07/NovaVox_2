@@ -115,10 +115,14 @@ public partial class OverlaySatelliteWindow : Window
         PanelBorder.Background = new SolidColorBrush(bgColor);
     }
 
-    /// <summary>Suit toujours la même échelle que l'overlay principal — voir OverlayWindow.ApplyScale.</summary>
+    /// <summary>Échelle propre à CETTE fenêtre (indépendante de la principale et des autres satellites, voir OverlayConfig.SatelliteWindows) — lue par OverlayWindow.OnClosing pour la persister.</summary>
+    public double CurrentScale { get; private set; } = OverlayConfig.DefaultScale;
+
+    /// <summary>Réglable indépendamment de l'overlay principal, en étirant la bordure de CETTE fenêtre (voir OverlayWindow.EndBorderResize) — ne reçoit plus l'échelle de la fenêtre principale qu'au moment de sa création (voir OverlayWindow.DetachRowToNewWindow/CreateSatelliteWindow).</summary>
     public void ApplyScale(double scale)
     {
         if (scale < OverlayConfig.MinScale || scale > OverlayConfig.MaxScale) return;
+        CurrentScale = scale;
         OverlayScaleTransform.ScaleX = scale;
         OverlayScaleTransform.ScaleY = scale;
     }

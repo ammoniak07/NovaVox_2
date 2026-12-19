@@ -46,7 +46,7 @@ public sealed class OverlayConfig
     public int BgOpacity { get; set; } = DefaultBgOpacity;
     public string TextColor { get; set; } = DefaultTextColor;
     public int TextOpacity { get; set; } = DefaultTextOpacity;
-    /// <summary>Facteur d'échelle de l'overlay entier (texte, icônes, espacements) — voir OverlayWindow.ApplyScale (ScaleTransform sur le Grid racine). 1.0 = taille d'origine.</summary>
+    /// <summary>Facteur d'échelle de la fenêtre PRINCIPALE uniquement (texte, icônes, espacements) — voir OverlayWindow.ApplyScale (ScaleTransform sur le Grid racine). 1.0 = taille d'origine. Chaque fenêtre détachée a sa propre échelle indépendante, réglable en étirant sa bordure — voir SatelliteWindows.</summary>
     public double Scale { get; set; } = DefaultScale;
     /// <summary>
     /// Largeur MINIMALE (en pixels, à l'échelle 1.0) de la colonne
@@ -87,13 +87,18 @@ public sealed class OverlayConfig
     public Dictionary<string, int> RowWindow { get; set; } = RowKeys.ToDictionary(k => k, _ => 0);
 
     /// <summary>
-    /// Position écran (X, Y) de chaque fenêtre détachée, indexée par son
-    /// identifiant (jamais 0 : la position de la fenêtre principale reste
-    /// dans X/Y ci-dessus). Uniquement mémorisée à la fermeture de l'overlay
-    /// (OverlayWindow.OnClosing), comme X/Y — une fenêtre détachée qui perd
-    /// sa dernière ligne se ferme automatiquement et disparaît d'ici.
+    /// Position écran (X, Y) ET échelle de chaque fenêtre détachée, indexée
+    /// par son identifiant (jamais 0 : la position/échelle de la fenêtre
+    /// principale restent dans X/Y/Scale ci-dessus). Chaque fenêtre garde
+    /// sa PROPRE échelle, réglable indépendamment en étirant sa bordure
+    /// (voir OverlayWindow.EndBorderResize) — une fenêtre nouvellement
+    /// détachée démarre avec l'échelle courante de la fenêtre principale
+    /// (voir DetachRowToNewWindow), mais n'y reste plus liée ensuite.
+    /// Uniquement mémorisé à la fermeture de l'overlay (OverlayWindow.
+    /// OnClosing), comme X/Y — une fenêtre détachée qui perd sa dernière
+    /// ligne se ferme automatiquement et disparaît d'ici.
     /// </summary>
-    public Dictionary<int, (int X, int Y)> SatelliteWindows { get; set; } = new();
+    public Dictionary<int, (int X, int Y, double Scale)> SatelliteWindows { get; set; } = new();
 
     /// <summary>
     /// Nombre maximum de colonnes affichables côte à côte — une par ligne
@@ -304,11 +309,13 @@ public sealed partial class OverlayConfigStore
     /// l'analyse manuelle ici (contrairement à RowColumns/RowWindow, dont
     /// les clés sont les noms de ligne, déjà des chaînes) — une entrée dont
     /// la clé n'est pas un entier positif, ou dont x/y est absent/invalide,
-    /// est ignorée plutôt que de faire planter le chargement.
+    /// est ignorée plutôt que de faire planter le chargement. "scale" est
+    /// optionnel (absent dans un fichier enregistré avant son ajout) et
+    /// retombe alors sur DefaultScale, comme pour la fenêtre principale.
     /// </summary>
-    private static Dictionary<int, (int X, int Y)> ParseSatelliteWindows(JsonObject? saved)
+    private static Dictionary<int, (int X, int Y, double Scale)> ParseSatelliteWindows(JsonObject? saved)
     {
-        var result = new Dictionary<int, (int X, int Y)>();
+        var result = new Dictionary<int, (int X, int Y, double Scale)>();
         if (saved is null) return result;
         foreach (var (idText, node) in saved)
         {
@@ -317,7 +324,7 @@ public sealed partial class OverlayConfigStore
             var x = GetInt(posObject["x"]);
             var y = GetInt(posObject["y"]);
             if (x is not null && y is not null)
-                result[id] = (x.Value, y.Value);
+                result[id] = (x.Value, y.Value, ValidateScale(posObject["scale"], OverlayConfig.DefaultScale));
         }
         return result;
     }
@@ -335,7 +342,7 @@ public sealed partial class OverlayConfigStore
         bool enabled, int? x = null, int? y = null, Dictionary<string, bool>? visibleRows = null,
         string? bgColor = null, int? bgOpacity = null, string? textColor = null, int? textOpacity = null,
         double? scale = null, List<string>? rowOrder = null, Dictionary<string, int>? rowColumns = null,
-        Dictionary<string, int>? rowWindow = null, Dictionary<int, (int X, int Y)>? satelliteWindows = null,
+        Dictionary<string, int>? rowWindow = null, Dictionary<int, (int X, int Y, double Scale)>? satelliteWindows = null,
         double? baseWidth = null, Dictionary<string, string>? rowTextColors = null)
     {
         var existing = File.Exists(_path) ? TryParseFile(_path) : null;
@@ -427,7 +434,12 @@ public sealed partial class OverlayConfigStore
         foreach (var (id, pos) in normalizedSatellites)
         {
             if (id <= 0) continue;
-            satellitesObject[id.ToString()] = new JsonObject { ["x"] = JsonValue.Create(pos.X), ["y"] = JsonValue.Create(pos.Y) };
+            satellitesObject[id.ToString()] = new JsonObject
+            {
+                ["x"] = JsonValue.Create(pos.X),
+                ["y"] = JsonValue.Create(pos.Y),
+                ["scale"] = JsonValue.Create(Math.Clamp(pos.Scale, OverlayConfig.MinScale, OverlayConfig.MaxScale)),
+            };
         }
         data["satellite_windows"] = satellitesObject;
 

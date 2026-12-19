@@ -334,12 +334,12 @@ public class ConfigStoreTests : IDisposable
     public void OverlayConfig_RoundTripsSatelliteWindowPositions()
     {
         var store = new OverlayConfigStore(_dir);
-        store.Save(enabled: true, satelliteWindows: new Dictionary<int, (int X, int Y)> { [1] = (100, 200), [2] = (300, 400) });
+        store.Save(enabled: true, satelliteWindows: new Dictionary<int, (int X, int Y, double Scale)> { [1] = (100, 200, 1.2), [2] = (300, 400, 0.8) });
 
         var loaded = store.Load().SatelliteWindows;
 
-        Assert.Equal((100, 200), loaded[1]);
-        Assert.Equal((300, 400), loaded[2]);
+        Assert.Equal((100, 200, 1.2), loaded[1]);
+        Assert.Equal((300, 400, 0.8), loaded[2]);
         Assert.Equal(2, loaded.Count);
     }
 
@@ -350,21 +350,31 @@ public class ConfigStoreTests : IDisposable
             """{"satellite_windows": {"1": {"x": 10, "y": 20}, "0": {"x": 1, "y": 1}, "-2": {"x": 1, "y": 1}, "abc": {"x": 1, "y": 1}, "3": {"x": 1}}}""");
         var loaded = new OverlayConfigStore(_dir).Load().SatelliteWindows;
 
-        Assert.Equal((10, 20), loaded[1]);
+        Assert.Equal((10, 20, OverlayConfig.DefaultScale), loaded[1]);
         Assert.Single(loaded); // 0/-2 (identifiants invalides), "abc" (non numérique) et "3" (y manquant) ignorés
+    }
+
+    [Fact]
+    public void OverlayConfig_SatelliteWindowPositions_MissingScaleFallsBackToDefault()
+    {
+        File.WriteAllText(Path.Combine(_dir, "overlay_config.json"),
+            """{"satellite_windows": {"1": {"x": 10, "y": 20}}}""");
+        var loaded = new OverlayConfigStore(_dir).Load().SatelliteWindows;
+
+        Assert.Equal(OverlayConfig.DefaultScale, loaded[1].Scale);
     }
 
     [Fact]
     public void OverlayConfig_SaveWithoutSatelliteWindows_PreservesPreviouslySavedPositions()
     {
         var store = new OverlayConfigStore(_dir);
-        store.Save(enabled: true, satelliteWindows: new Dictionary<int, (int X, int Y)> { [1] = (50, 60) });
+        store.Save(enabled: true, satelliteWindows: new Dictionary<int, (int X, int Y, double Scale)> { [1] = (50, 60, 1.3) });
 
         store.Save(enabled: true, scale: 1.1); // ne touche pas satelliteWindows
 
         var loaded = store.Load();
         Assert.Equal(1.1, loaded.Scale);
-        Assert.Equal((50, 60), loaded.SatelliteWindows[1]);
+        Assert.Equal((50, 60, 1.3), loaded.SatelliteWindows[1]);
     }
 
     /// <summary>
