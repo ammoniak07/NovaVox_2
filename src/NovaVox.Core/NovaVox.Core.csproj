@@ -41,5 +41,28 @@
     <!-- Licence Apache 2.0 du visage MediaPipe, livrée avec l'application. -->
     <None Include="Avatar\canonical_face_model.LICENSE.txt" Link="licenses\mediapipe_LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Google.Protobuf" Version="3.37.1" />
+    <PackageReference Include="Grpc.Net.Client" Version="2.85.0" />
+    <PackageReference Include="Grpc.Tools" Version="2.86.0">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <!-- Schémas gRPC de la télémétrie officielle de Star Citizen (service local du jeu,
+       127.0.0.1:2942), vendorisés depuis le SDK officiel de Cloud Imperium Games
+       (cig-oss/starcitizen-sdk) — voir Telemetry/Proto/SOURCE.md pour la provenance
+       exacte et la version. Codegen client-only (GrpcServices="Client") : NovaVox
+       n'implémente jamais le service, seulement un client qui s'y connecte. -->
+  <ItemGroup>
+    <!-- GrpcServices="Both" plutôt que "Client" seul : NovaVox n'implémente jamais ce
+         service (le jeu l'héberge), mais la base serveur générée sert de l'autre côté,
+         dans NovaVox.Core.Tests, à un faux service local pour tester GameTelemetryClient
+         sans dépendre du jeu réel — voir Telemetry/Tests. -->
+    <Protobuf Include="Telemetry\Proto\sc\game\telemetry\v1\api.proto" GrpcServices="Both" ProtoRoot="Telemetry\Proto" />
+    <Protobuf Include="Telemetry\Proto\sc\game\telemetry\v1\types.proto" GrpcServices="Both" ProtoRoot="Telemetry\Proto" />
+    <None Include="Telemetry\Proto\SOURCE.md" />
+  </ItemGroup>
 
 </Project>

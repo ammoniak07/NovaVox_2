@@ -20,6 +20,18 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
+    <!-- Héberge un faux GameTelemetryService local (Kestrel, h2c) dans
+         Telemetry/FakeTelemetryServiceTests.cs, pour tester GameTelemetryClient
+         sans dépendre du jeu réel — voir NovaVox.Core.csproj (GrpcServices="Both"). -->
+    <PackageReference Include="Grpc.AspNetCore.Server" Version="2.85.0" />
+  </ItemGroup>
+
+  <!-- Nécessaire pour WebApplication.CreateBuilder/Kestrel dans un projet autrement
+       Sdk="Microsoft.NET.Sdk" (pas Sdk="Microsoft.NET.Sdk.Web") : ce projet reste un
+       projet de tests xUnit, pas une appli web, ce FrameworkReference lui donne juste
+       accès au runtime ASP.NET Core partagé déjà installé avec le SDK .NET. -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 
   <ItemGroup>
