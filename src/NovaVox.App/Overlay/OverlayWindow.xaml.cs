@@ -56,6 +56,19 @@ public partial class OverlayWindow : Window
     // fichier de config avec les mêmes valeurs à chaque bascule de mode.
     private bool _suppressCheckboxEvents;
 
+    /// <summary>Levé une fois un redimensionnement par bordure terminé (relâchement de la souris, voir EndBorderResize) — la persistance elle-même passe par _store (comme la position/l'ordre des lignes), cet évènement ne sert qu'à garder _state.Overlay.Scale et le curseur des réglages (OverlayScaleSlider) synchronisés côté MainWindow.</summary>
+    public event EventHandler<double>? ScaleChangedByBorderDrag;
+
+    /// <summary>Redimensionnement de l'overlay en glissant sa bordure (coin/bord droit ou bas, voir OnMouseLeftButtonDown/OnWindowMouseMove) — alternative "directe" au curseur "Taille" des réglages, qui modifie le même _lastScale/OverlayScaleTransform. Seuls le bord DROIT, le bord BAS et le coin bas-droit sont des zones de redimensionnement : le coin haut-gauche sert déjà à déplacer la fenêtre (DragMove), et étirer depuis le haut/la gauche demanderait de recalculer Left/Top pour garder le coin opposé fixe — complexité non justifiée pour un panneau qui n'a pas de forme à préserver dans cette direction.</summary>
+    private enum ResizeEdgeKind { None, Right, Bottom, Corner }
+    private const double ResizeEdgeZone = 8.0;
+    private bool _resizingBorder;
+    private ResizeEdgeKind _resizeEdgeKind;
+    private Point _resizeStartScreenPos;
+    private double _resizeStartScale;
+    private double _resizeStartWidth;
+    private double _resizeStartHeight;
+
     // Glisser-déposer des lignes en mode édition (RowDragHandle_*) : ordre
     // GLOBAL courant (toutes colonnes confondues, sert à retrouver l'ordre
     // relatif DANS une colonne — voir OverlayConfig.RowOrder), colonne et
@@ -152,6 +165,9 @@ public partial class OverlayWindow : Window
             _foregroundHook = TopmostKeeper.HookForegroundChanges(_foregroundCallback);
         };
         MouseLeftButtonDown += OnMouseLeftButtonDown;
+        MouseMove += OnWindowMouseMove;
+        MouseLeftButtonUp += OnWindowMouseLeftButtonUp;
+        LostMouseCapture += OnWindowLostMouseCapture;
         Closing += OnClosing;
 
         _clockTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
@@ -1100,6 +1116,7 @@ public partial class OverlayWindow : Window
     private void OnMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         if (!_editMode) return;
+        if (sender is not Window window) return;
         // Ne jamais démarrer un DragMove() à partir d'un clic sur une case à
         // cocher : contrairement à une première tentative, ce filtrage ne
         // doit PAS passer par e.Handled côté CheckBox (Preview...Down) — la
@@ -1109,9 +1126,26 @@ public partial class OverlayWindow : Window
         // tout). Un filtrage par contenu (élément d'origine) ici, uniquement
         // côté fenêtre, évite ce problème.
         if (IsWithinCheckbox(e.OriginalSource as DependencyObject)) return;
+
+        // Un clic près du bord droit/bas/coin bas-droit redimensionne (voir
+        // ResizeEdgeKind) plutôt que de déplacer toute la fenêtre.
+        var edge = ResizeEdgeAt(window, e.GetPosition(window));
+        if (edge != ResizeEdgeKind.None)
+        {
+            _resizingBorder = true;
+            _resizeEdgeKind = edge;
+            _resizeStartScreenPos = window.PointToScreen(e.GetPosition(window));
+            _resizeStartScale = _lastScale;
+            _resizeStartWidth = window.ActualWidth;
+            _resizeStartHeight = window.ActualHeight;
+            window.CaptureMouse();
+            e.Handled = true;
+            return;
+        }
+
         try
         {
-            (sender as Window)?.DragMove();
+            window.DragMove();
         }
         catch (InvalidOperationException)
         {
@@ -1127,6 +1161,81 @@ public partial class OverlayWindow : Window
             source = source is Visual ? VisualTreeHelper.GetParent(source) : LogicalTreeHelper.GetParent(source);
         }
         return false;
+    }
+
+    /// <summary>Zone de redimensionnement (ResizeEdgeZone px) sous le curseur, en coordonnées fenêtre — ActualWidth/Height reflète déjà la taille mise à l'échelle (SizeToContent), donc aucun calcul inverse d'échelle n'est nécessaire ici.</summary>
+    private static ResizeEdgeKind ResizeEdgeAt(FrameworkElement window, Point pos)
+    {
+        var nearRight = pos.X >= window.ActualWidth - ResizeEdgeZone;
+        var nearBottom = pos.Y >= window.ActualHeight - ResizeEdgeZone;
+        if (nearRight && nearBottom) return ResizeEdgeKind.Corner;
+        if (nearRight) return ResizeEdgeKind.Right;
+        if (nearBottom) return ResizeEdgeKind.Bottom;
+        return ResizeEdgeKind.None;
+    }
+
+    /// <summary>
+    /// Pendant un redimensionnement par bordure, traduit le déplacement de la
+    /// souris (en coordonnées ÉCRAN depuis le début du glisser — jamais
+    /// relatives à la fenêtre, qui change justement de taille pendant le
+    /// geste) en nouvelle échelle, relative à la largeur/hauteur/échelle
+    /// FIGÉES au moment du clic (_resizeStart...) pour rester stable tout du
+    /// long d'un même geste. Hors redimensionnement, ne fait que mettre à
+    /// jour le curseur (flèches de redimensionnement) en mode édition.
+    /// </summary>
+    private void OnWindowMouseMove(object sender, MouseEventArgs e)
+    {
+        if (sender is not Window window) return;
+
+        if (_resizingBorder)
+        {
+            var current = window.PointToScreen(e.GetPosition(window));
+            var dx = current.X - _resizeStartScreenPos.X;
+            var dy = current.Y - _resizeStartScreenPos.Y;
+            var growth = _resizeEdgeKind switch
+            {
+                ResizeEdgeKind.Right => dx / _resizeStartWidth,
+                ResizeEdgeKind.Bottom => dy / _resizeStartHeight,
+                ResizeEdgeKind.Corner => (dx / _resizeStartWidth + dy / _resizeStartHeight) / 2,
+                _ => 0,
+            };
+            ApplyScale(Math.Clamp(_resizeStartScale * (1 + growth), OverlayConfig.MinScale, OverlayConfig.MaxScale));
+            return;
+        }
+
+        if (!_editMode)
+        {
+            window.Cursor = Cursors.Arrow;
+            return;
+        }
+        window.Cursor = ResizeEdgeAt(window, e.GetPosition(window)) switch
+        {
+            ResizeEdgeKind.Right => Cursors.SizeWE,
+            ResizeEdgeKind.Bottom => Cursors.SizeNS,
+            ResizeEdgeKind.Corner => Cursors.SizeNWSE,
+            _ => Cursors.Arrow,
+        };
+    }
+
+    private void OnWindowMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is Window window && _resizingBorder) EndBorderResize(window);
+    }
+
+    /// <summary>Capture perdue en cours de geste (ex. Alt+Tab) — même traitement qu'un relâchement normal, pour ne jamais rester bloqué en "redimensionnement en cours" (voir RowDragHandle_LostMouseCapture, même principe pour le glisser des lignes).</summary>
+    private void OnWindowLostMouseCapture(object sender, MouseEventArgs e)
+    {
+        if (sender is Window window && _resizingBorder) EndBorderResize(window);
+    }
+
+    private void EndBorderResize(Window window)
+    {
+        _resizingBorder = false;
+        _resizeEdgeKind = ResizeEdgeKind.None;
+        window.ReleaseMouseCapture();
+        window.Cursor = Cursors.Arrow;
+        _store.Save(enabled: true, scale: _lastScale);
+        ScaleChangedByBorderDrag?.Invoke(this, _lastScale);
     }
 
     /// <summary>
@@ -1553,6 +1662,9 @@ public partial class OverlayWindow : Window
             Top = top,
         };
         satellite.MouseLeftButtonDown += OnMouseLeftButtonDown;
+        satellite.MouseMove += OnWindowMouseMove;
+        satellite.MouseLeftButtonUp += OnWindowMouseLeftButtonUp;
+        satellite.LostMouseCapture += OnWindowLostMouseCapture;
         satellite.ApplyBackground(_lastBgColorHex, _lastBgOpacity);
         satellite.ApplyScale(_lastScale);
         satellite.SetEditModeBorder(_editMode);
@@ -1578,6 +1690,9 @@ public partial class OverlayWindow : Window
     {
         if (!_satellites.TryGetValue(windowId, out var satellite)) return;
         satellite.MouseLeftButtonDown -= OnMouseLeftButtonDown;
+        satellite.MouseMove -= OnWindowMouseMove;
+        satellite.MouseLeftButtonUp -= OnWindowMouseLeftButtonUp;
+        satellite.LostMouseCapture -= OnWindowLostMouseCapture;
         satellite.Close();
         _satellites.Remove(windowId);
         _windows.Remove(windowId);

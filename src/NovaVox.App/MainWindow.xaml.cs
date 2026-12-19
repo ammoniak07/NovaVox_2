@@ -5250,6 +5250,7 @@ public partial class MainWindow : Window
     private void InitializeOverlay()
     {
         _overlayWindow = new OverlayWindow(_state.OverlayConfigStore);
+        _overlayWindow.ScaleChangedByBorderDrag += OverlayWindow_ScaleChangedByBorderDrag;
         _overlayWindow.SetLanguage(_state.Ai.UiLanguage);
         _overlayWindow.SetProfile(_state.Profiles.FirstOrDefault(p => p.Id == _state.CommandStore.ActiveProfileId)?.Name);
         _overlayWindow.LoadFromConfig();
@@ -6059,6 +6060,25 @@ public partial class MainWindow : Window
 
     private void OverlayAppearance_Changed(object sender, RoutedPropertyChangedEventArgs<double> e) =>
         OverlayAppearance_Changed(sender, new RoutedEventArgs());
+
+    /// <summary>
+    /// L'utilisateur vient d'étirer la bordure de l'overlay (ou d'un
+    /// satellite) pour le redimensionner — OverlayWindow a déjà persisté la
+    /// nouvelle échelle elle-même (même mécanisme direct que l'ordre des
+    /// lignes/la position, voir OverlayWindow._store). Ne reste ici qu'à
+    /// garder _state.Overlay.Scale et le curseur "Taille" des réglages à
+    /// jour, pour qu'une sauvegarde complète ultérieure déclenchée par un
+    /// AUTRE réglage (OverlayAppearance_Changed, etc.) n'écrase pas cette
+    /// échelle avec l'ancienne valeur restée en mémoire.
+    /// </summary>
+    private void OverlayWindow_ScaleChangedByBorderDrag(object? sender, double scale)
+    {
+        _state.Overlay.Scale = scale;
+        if (OverlayScaleSlider is null) return;
+        _loadingSettings = true;
+        OverlayScaleSlider.Value = scale;
+        _loadingSettings = false;
+    }
 
     private void OverlayScale_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
