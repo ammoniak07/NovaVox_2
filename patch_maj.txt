@@ -24,6 +24,7 @@ v0.2.8
 - Overlay : nouvelle façon de régler la taille, en mode « déplacer » (déverrouillé) — cliquer-glisser le bord droit, le bord bas ou le coin bas-droit du panneau l'agrandit ou le rétrécit directement (même réglage que le curseur « Taille » des réglages, qui reste synchronisé pour la fenêtre principale).
 - Overlay : chaque fenêtre détachée (ligne glissée hors de l'overlay principal) a maintenant sa PROPRE taille, réglable indépendamment en étirant sa bordure — redimensionner une fenêtre ne change plus la taille de toutes les autres.
 - Overlay déverrouillé : chaque ligne peut maintenant être assignée à un ou plusieurs profils de commandes — clique sur sa pastille de couleur pour cocher les profils dans lesquels elle doit s'afficher (aucune case cochée = toujours affichée, quel que soit le profil actif). Pratique pour n'afficher certaines lignes de télémétrie qu'avec le profil d'un vaisseau donné.
+- Correctif : reverrouiller l'overlay après l'avoir déplacé (ex. profil "à pied" avec moins de lignes de télémétrie) pouvait réafficher et garder affichées toutes les lignes normalement masquées pour le poste ou le profil actif — il fallait rentrer dans un siège puis en ressortir pour que l'affichage redevienne correct. Le verrouillage réapplique maintenant immédiatement le masquage par poste et par profil.
 
 v0.2.7
 ------

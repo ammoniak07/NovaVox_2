@@ -916,6 +916,19 @@ public partial class OverlayWindow : Window
         {
             _suppressCheckboxEvents = false;
         }
+        // En sortant du mode édition, la boucle ci-dessus ne remet que la
+        // visibilité manuelle (_visibleRows) ; elle ignore le poste et le
+        // profil actifs (toutes les lignes étaient visibles pendant l'édition
+        // pour rester glissables). Sans ce rappel, une ligne masquée par le
+        // poste/profil restait affichée à tort jusqu'au prochain VRAI
+        // changement de poste ou de profil (voir SetSeatContext/
+        // SetProfileContext, qui ignorent un appel si la valeur n'a pas
+        // changé) — ex. verrouiller l'overlay à pied après l'avoir déplacé.
+        if (!_editMode)
+        {
+            ApplySeatContextVisibility();
+            ApplyProfileContextVisibility();
+        }
         RefreshColumnEditingStrips();
     }
 
