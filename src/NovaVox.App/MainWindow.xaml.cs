@@ -1351,6 +1351,22 @@ public partial class MainWindow : Window
         AppendLog(string.Format(UiLocalization.T(_state.Ai.UiLanguage, "log.profile.created"), name.Trim()), "success");
     }
 
+    private void DuplicateProfile_Click(object sender, RoutedEventArgs e)
+    {
+        if (ProfileCombo.SelectedItem is not ProfileInfo profile) return;
+        var defaultName = string.Format(UiLocalization.T(_state.Ai.UiLanguage, "dialogs.duplicateProfileDefaultName"), profile.Name);
+        var name = InputDialog.Show(this, UiLocalization.T(_state.Ai.UiLanguage, "dialogs.duplicateProfilePrompt"), defaultName, lang: _state.Ai.UiLanguage);
+        if (string.IsNullOrWhiteSpace(name)) return;
+        var (_, commands, gameMode) = _state.CommandStore.ReadProfile(profile.Id);
+        var id = _state.CommandStore.NewProfileId();
+        _state.CommandStore.WriteProfile(id, name.Trim(), commands, gameMode);
+        _state.SwitchProfile(id);
+        CommandsList.ItemsSource = null;
+        InitializeCommandsList();
+        SelectActiveProfileInCombo();
+        AppendLog(string.Format(UiLocalization.T(_state.Ai.UiLanguage, "log.profile.duplicated"), profile.Name, name.Trim()), "success");
+    }
+
     private void RenameProfile_Click(object sender, RoutedEventArgs e)
     {
         if (ProfileCombo.SelectedItem is not ProfileInfo profile) return;
@@ -2395,6 +2411,7 @@ public partial class MainWindow : Window
         // Zone des commandes et journal système.
         ProfileLabelText.Text = T("commands.profile.label");
         NewProfileButton.Content = T("commands.profile.new");
+        DuplicateProfileButton.Content = T("commands.profile.duplicate");
         RenameProfileButton.Content = T("commands.profile.rename");
         DeleteProfileButton.Content = T("commands.profile.delete");
         CommandsListTitleText.Text = T("commands.list.title");

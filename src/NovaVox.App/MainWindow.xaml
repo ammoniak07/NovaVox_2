@@ -191,6 +191,7 @@
                         <TextBlock x:Name="ProfileLabelText" Text="Profil :" VerticalAlignment="Center" Margin="0,0,6,0" />
                         <ComboBox x:Name="ProfileCombo" Width="180" DisplayMemberPath="Name" SelectionChanged="ProfileCombo_SelectionChanged" />
                         <Button x:Name="NewProfileButton" Content="Nouveau" Margin="6,0,0,0" Click="NewProfile_Click" />
+                        <Button x:Name="DuplicateProfileButton" Content="Dupliquer" Margin="6,0,0,0" Click="DuplicateProfile_Click" />
                         <Button x:Name="RenameProfileButton" Content="Renommer" Margin="6,0,0,0" Click="RenameProfile_Click" />
                         <Button x:Name="DeleteProfileButton" Content="Supprimer" Margin="6,0,0,0" Click="DeleteProfile_Click" />
                     </StackPanel>

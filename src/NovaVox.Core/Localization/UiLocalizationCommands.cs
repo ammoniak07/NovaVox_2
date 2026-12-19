@@ -10,6 +10,7 @@ internal static class UiLocalizationCommands
             {
                 ["commands.profile.label"] = "Profil :",
                 ["commands.profile.new"] = "Nouveau",
+                ["commands.profile.duplicate"] = "Dupliquer",
                 ["commands.profile.rename"] = "Renommer",
                 ["commands.profile.delete"] = "Supprimer",
                 ["commands.list.title"] = "COMMANDES",
@@ -51,6 +52,7 @@ internal static class UiLocalizationCommands
             {
                 ["commands.profile.label"] = "Profile:",
                 ["commands.profile.new"] = "New",
+                ["commands.profile.duplicate"] = "Duplicate",
                 ["commands.profile.rename"] = "Rename",
                 ["commands.profile.delete"] = "Delete",
                 ["commands.list.title"] = "COMMANDS",
@@ -92,6 +94,7 @@ internal static class UiLocalizationCommands
             {
                 ["commands.profile.label"] = "Profiel:",
                 ["commands.profile.new"] = "Nieuw",
+                ["commands.profile.duplicate"] = "Dupliceren",
                 ["commands.profile.rename"] = "Hernoemen",
                 ["commands.profile.delete"] = "Verwijderen",
                 ["commands.list.title"] = "OPDRACHTEN",
@@ -133,6 +136,7 @@ internal static class UiLocalizationCommands
             {
                 ["commands.profile.label"] = "Perfil:",
                 ["commands.profile.new"] = "Nuevo",
+                ["commands.profile.duplicate"] = "Duplicar",
                 ["commands.profile.rename"] = "Renombrar",
                 ["commands.profile.delete"] = "Eliminar",
                 ["commands.list.title"] = "COMANDOS",
@@ -174,6 +178,7 @@ internal static class UiLocalizationCommands
             {
                 ["commands.profile.label"] = "Profilo:",
                 ["commands.profile.new"] = "Nuovo",
+                ["commands.profile.duplicate"] = "Duplica",
                 ["commands.profile.rename"] = "Rinomina",
                 ["commands.profile.delete"] = "Elimina",
                 ["commands.list.title"] = "COMANDI",
@@ -215,6 +220,7 @@ internal static class UiLocalizationCommands
             {
                 ["commands.profile.label"] = "Profil:",
                 ["commands.profile.new"] = "Neu",
+                ["commands.profile.duplicate"] = "Duplizieren",
                 ["commands.profile.rename"] = "Umbenennen",
                 ["commands.profile.delete"] = "Löschen",
                 ["commands.list.title"] = "BEFEHLE",
