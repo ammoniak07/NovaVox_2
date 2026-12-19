@@ -107,6 +107,8 @@ public partial class MainWindow : Window
     private bool? _telemetryActorPiloting;
     /// <summary>Dernière position connue du joueur (voir ApplyProfileSwitchFromActorState) — ne redéclenche un changement de profil qu'à une vraie bascule de position, jamais à chaque frame.</summary>
     private ActorSeatCategory? _lastActorSeatCategory;
+    /// <summary>Dernière position journalisée (voir LogActorSeatTransition) — indépendante de _lastActorSeatCategory (qui ne bouge pas si le changement de profil automatique est désactivé) pour que ce journal fonctionne même sans cette option activée.</summary>
+    private ActorSeatCategory? _lastLoggedActorSeatCategory;
     /// <summary>Visage (face) de bouclier déjà annoncé comme critique récemment, pour ne pas spammer la même alerte à chaque frame tant qu'il reste sous le seuil — voir OnTelemetryFrame.</summary>
     private readonly HashSet<int> _telemetryShieldCriticalFacesAnnounced = new();
     /// <summary>Pont télémétrie -> Game.log (voir GameLogAnnouncer.TelemetryDestinationHint) : dernier nom de destination de saut quantique vu par la télémétrie, passé à OnGameLogEvent pour compléter un ID brut non reconnu du Game.log pour la même sélection.</summary>
@@ -2867,6 +2869,7 @@ public partial class MainWindow : Window
         UpdateOverlayFromTelemetryLocation(frame);
         UpdateOverlayFromTelemetryFps(frame);
         UpdateOverlayFromTelemetryQuantum(frame);
+        LogActorSeatTransition(frame);
         UpdateOrbPilotGate(frame);
         ApplyProfileSwitchFromActorState(frame);
         AnnounceTelemetryCrimeStatChange(frame);
@@ -3009,6 +3012,26 @@ public partial class MainWindow : Window
         },
         _ => null,
     };
+
+    /// <summary>
+    /// Journalise (toujours visible dans le journal système, pas seulement
+    /// en Mode debug) chaque VRAIE bascule de position détectée par la
+    /// télémétrie (locomotion/poste bruts + catégorie déduite) — pour
+    /// diagnostiquer un changement de profil automatique ou un masquage de
+    /// bulle qui ne réagit pas, sans devoir lire le dump JSON complet du
+    /// Mode debug. Indépendante de TelemetryAutoSwitchProfile : fonctionne
+    /// même si cette option est désactivée.
+    /// </summary>
+    private void LogActorSeatTransition(TelemetryStreamResponse frame)
+    {
+        var state = frame.Actor?.State;
+        if (state is null) return;
+        var category = ClassifyActorSeat(state);
+        if (category == _lastLoggedActorSeatCategory) return;
+        _lastLoggedActorSeatCategory = category;
+        var categoryText = category?.ToString() ?? "inconnue";
+        AppendLog($"[Télémétrie] Position détectée : locomotion={state.Locomotion}, poste={state.CrewRole}, siège=\"{state.SeatName}\" -> catégorie = {categoryText}.", "info");
+    }
 
     /// <summary>
     /// Masque/réaffiche la bulle de Nova selon Réglages > Bulle > "Masquer

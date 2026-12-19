@@ -10,6 +10,7 @@ v0.2.8
 - Télémétrie : nouveau « Changement de profil automatique » (Réglages > 📡 Télémétrie) — change de profil de commandes selon la position du joueur (à pied, en EVA, poste pilote, tourelle, autre poste), chaque position pouvant pointer vers un profil différent ou rester inchangée.
 - Commandes : nouveau bouton « Dupliquer » à côté du sélecteur de profil, pour créer une copie d'un profil existant sous un nouveau nom.
 - Overlay : nouvelle ligne « Profil » affichant le nom du profil de commandes actuellement actif, mise à jour automatiquement à chaque changement de profil.
+- Télémétrie : nouvelle ligne de journal (toujours visible, sans besoin du Mode debug) à chaque changement de position détecté (à pied/EVA/poste pilote/tourelle/autre poste), montrant les valeurs brutes reçues du jeu — utile pour diagnostiquer un changement de profil automatique ou un masquage de bulle qui ne réagit pas.
 
 v0.2.7
 ------
