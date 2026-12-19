@@ -1,5 +1,9 @@
 NOVAVOX — Notes de mise à jour
 ==============================
+v0.2.9
+------
+- Télémétrie : nouvelle ligne « FPS » dans l'overlay, affichant les images/seconde du client en direct (nécessite « Game Telemetry Debug Info » activé en jeu, comme pour le diagnostic réseau vocal).
+
 v0.2.8
 ------
 - Pénétration : données mises à jour pour la 5.0 (version 5.0.0, build 13468618). Rééquilibrage important des dégâts des armes : environ +145 % de DPS pour les armes laser, +116 % pour les armes balistiques, hausses comparables pour les canons neutron et tachyon (armes à distorsion et lance-roquettes inchangés). Blindage des vaisseaux revu en profondeur et de façon très inégale selon la taille : à peu près inchangé sur les petits chasseurs, multiplié par 2 à 4 sur les vaisseaux moyens, et jusqu'à ×30 sur les plus gros capitaux (Idris-M, Javelin) — cohérent avec le nouveau relevé de blindage apparu sur le MFD Ingénierie du jeu. Vaisseau « MPUV Tractor » renommé « MPUV » (mêmes caractéristiques, légèrement amélioré).

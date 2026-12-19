@@ -2753,6 +2753,7 @@ public partial class MainWindow : Window
     private void OnTelemetryFrame(TelemetryStreamResponse frame)
     {
         UpdateOverlayFromTelemetryLocation(frame);
+        UpdateOverlayFromTelemetryFps(frame);
         AnnounceTelemetryCrimeStatChange(frame);
         AnnounceTelemetryQuantumTravelStart(frame);
         AnnounceTelemetryShieldCritical(frame);
@@ -2853,6 +2854,20 @@ public partial class MainWindow : Window
         if (location.Hierarchy.Count > 0) _overlayWindow?.SetZone(location.Hierarchy[^1].DisplayName);
         if (location.Jurisdiction is not null) _overlayWindow?.SetJuridiction(location.Jurisdiction.DisplayName);
         _overlayWindow?.SetArmistice(location.ArmisticeZone);
+    }
+
+    /// <summary>
+    /// Images/seconde du client EN DIRECT (voir GameDebugInfo.fps) — absente
+    /// de la frame tant que "server.game.telemetry.debug.displayinfo" n'est
+    /// pas activé en jeu (même configuration que le diagnostic réseau
+    /// vocal, voir AskConnectionDiagnostics) ; l'overlay garde alors sa
+    /// dernière valeur connue plutôt que d'afficher un zéro trompeur.
+    /// </summary>
+    private void UpdateOverlayFromTelemetryFps(TelemetryStreamResponse frame)
+    {
+        var debug = frame.Game?.Debug;
+        if (debug is null) return;
+        _overlayWindow?.SetFps(debug.Fps);
     }
 
     /// <summary>Annonce vocale un vrai changement de CrimeStat (jamais à la première frame reçue : _lastTelemetryCrimeStat vaut alors null, donc "inconnu -> valeur actuelle" n'est pas un changement à annoncer, juste l'état de départ).</summary>

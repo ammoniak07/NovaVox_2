@@ -81,7 +81,7 @@ public partial class OverlayWindow : Window
     private const double PlacementReevaluateThresholdPx = 6.0;
     private readonly Dictionary<string, Grid> _rowGridByKey;
     private readonly Dictionary<Grid, string> _rowKeyByGrid;
-    private Panel[] ColumnPanels => new Panel[] { Column0, Column1, Column2, Column3, Column4, Column5, Column6, Column7, Column8 };
+    private Panel[] ColumnPanels => new Panel[] { Column0, Column1, Column2, Column3, Column4, Column5, Column6, Column7, Column8, Column9 };
 
     /// <summary>Une fenêtre connue (principale ou satellite) pour la logique de glisser-déposer, indépendamment de son type concret.</summary>
     private sealed record OverlayWindowEntry(Window Window, Panel ColumnsPanel, Panel[] Columns);
@@ -537,6 +537,7 @@ public partial class OverlayWindow : Window
     private IEnumerable<RowColorTarget> RowColorTargets()
     {
         yield return new("time", new[] { TimeValue }, TimeColorSwatch);
+        yield return new("fps", new[] { FpsLabel, FpsValue }, FpsColorSwatch);
         yield return new("listening", new[] { ListeningLabel, ListeningValue }, ListeningColorSwatch);
         yield return new("mic", new[] { MicLabel, MicValue }, MicColorSwatch);
         yield return new("phrase", new[] { PhraseValue }, PhraseColorSwatch);
@@ -550,6 +551,7 @@ public partial class OverlayWindow : Window
     public void ApplyRowVisibility(Dictionary<string, bool> visibleRows)
     {
         RowTime.Visibility = RowVisibility(visibleRows, "time");
+        RowFps.Visibility = RowVisibility(visibleRows, "fps");
         RowListening.Visibility = RowVisibility(visibleRows, "listening");
         RowMic.Visibility = RowVisibility(visibleRows, "mic");
         RowPhrase.Visibility = RowVisibility(visibleRows, "phrase");
@@ -588,6 +590,7 @@ public partial class OverlayWindow : Window
     private IEnumerable<(Grid Row, CheckBox Checkbox, FrameworkElement DragHandle, Button ColorSwatch, string Key)> RowEntries()
     {
         yield return (RowTime, TimeRowCheckbox, TimeDragHandle, TimeColorSwatch, "time");
+        yield return (RowFps, FpsRowCheckbox, FpsDragHandle, FpsColorSwatch, "fps");
         yield return (RowListening, ListeningRowCheckbox, ListeningDragHandle, ListeningColorSwatch, "listening");
         yield return (RowMic, MicRowCheckbox, MicDragHandle, MicColorSwatch, "mic");
         yield return (RowPhrase, PhraseRowCheckbox, PhraseDragHandle, PhraseColorSwatch, "phrase");
@@ -683,6 +686,7 @@ public partial class OverlayWindow : Window
     public void SetLanguage(string? lang)
     {
         _lang = lang ?? UiLocalization.DefaultLanguage;
+        FpsLabel.Text = UiLocalization.T(_lang, "ingameoverlay.fpsLabel");
         ListeningLabel.Text = UiLocalization.T(_lang, "ingameoverlay.listeningLabel");
         MicLabel.Text = UiLocalization.T(_lang, "ingameoverlay.micLabel");
         ZoneLabel.Text = UiLocalization.T(_lang, "ingameoverlay.zoneLabel");
@@ -707,6 +711,17 @@ public partial class OverlayWindow : Window
         _micActive = active;
         MicValue.Text = UiLocalization.T(_lang, active ? "ingameoverlay.mic.active" : "ingameoverlay.mic.off");
         RefreshBorderColor();
+    }
+
+    /// <summary>
+    /// Images/seconde du client (voir GameDebugInfo.fps) — null tant que
+    /// "server.game.telemetry.debug.displayinfo" n'est pas activé en jeu
+    /// (même source que le diagnostic réseau vocal), auquel cas la ligne
+    /// garde sa dernière valeur affichée plutôt qu'un zéro trompeur.
+    /// </summary>
+    public void SetFps(float? fps)
+    {
+        if (fps is { } value) FpsValue.Text = ((int)MathF.Round(value)).ToString();
     }
 
     public void SetPhrase(string? text) => PhraseValue.Text = string.IsNullOrEmpty(text) ? "…" : text;

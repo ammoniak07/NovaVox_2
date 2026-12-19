@@ -151,6 +151,28 @@
                               VerticalAlignment="Center" Margin="8,0,0,0" Visibility="Collapsed"
                               Checked="RowVisibilityCheckbox_Changed" Unchecked="RowVisibilityCheckbox_Changed" />
                 </Grid>
+                <Grid x:Name="RowFps" Margin="0,0,0,6">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="FpsDragHandle" Grid.Column="0" Text="⠿" Tag="fps" Style="{StaticResource OverlayRowDragHandleStyle}"
+                               PreviewMouseLeftButtonDown="RowDragHandle_PreviewMouseLeftButtonDown" />
+                    <StackPanel Grid.Column="1" Orientation="Horizontal">
+                        <!-- Nécessite "server.game.telemetry.debug.displayinfo" activé en
+                             jeu (Game Telemetry Debug Info) — voir GameDebugInfo.fps,
+                             même source que le diagnostic réseau vocal. -->
+                        <TextBlock Text="📊" Width="16" TextAlignment="Center" />
+                        <TextBlock x:Name="FpsLabel" Text="FPS :" Margin="6,0,4,0" Foreground="#DBE4EE" />
+                        <TextBlock x:Name="FpsValue" Text="—" Foreground="#DBE4EE" />
+                    </StackPanel>
+                    <Button x:Name="FpsColorSwatch" Grid.Column="2" Tag="fps" Style="{StaticResource OverlayRowColorSwatchStyle}" VerticalAlignment="Center" Click="RowColorSwatch_Click" />
+                    <CheckBox x:Name="FpsRowCheckbox" Grid.Column="3" Tag="fps" Style="{StaticResource OverlayRowCheckboxStyle}"
+                              VerticalAlignment="Center" Margin="8,0,0,0" Visibility="Collapsed"
+                              Checked="RowVisibilityCheckbox_Changed" Unchecked="RowVisibilityCheckbox_Changed" />
+                </Grid>
                 <Grid x:Name="RowListening" Margin="0,0,0,6">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
@@ -339,6 +361,7 @@
                 <StackPanel x:Name="Column6" />
                 <StackPanel x:Name="Column7" />
                 <StackPanel x:Name="Column8" />
+                <StackPanel x:Name="Column9" />
             </StackPanel>
         </Border>
 
