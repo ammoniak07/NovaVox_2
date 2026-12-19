@@ -316,6 +316,7 @@ public class GameLogAnnouncerTests
         var config = NewConfig();
 
         Assert.Equal(AnnouncementCategories.Route, GameLogAnnouncer.Build(new GameLogEvent { Type = GameLogEventTypes.RouteSet, Destination = "Stanton1_Lorville" }, config)!.Category);
+        Assert.Equal(AnnouncementCategories.JumpStart, GameLogAnnouncer.Build(new GameLogEvent { Type = GameLogEventTypes.JumpStart, Destination = "Stanton1_Lorville" }, config)!.Category);
         Assert.Equal(AnnouncementCategories.Arrival, GameLogAnnouncer.Build(new GameLogEvent { Type = GameLogEventTypes.ZoneChange, Zone = "Stanton1_Lorville" }, config)!.Category);
     }
 

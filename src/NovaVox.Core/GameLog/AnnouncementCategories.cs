@@ -3,6 +3,7 @@ namespace NovaVox.Core.GameLog;
 public static class AnnouncementCategories
 {
     public const string Route = "route";
+    public const string JumpStart = "jump_start";
     public const string Arrival = "arrival";
     public const string Contracts = "contracts";
     public const string Objectives = "objectives";
@@ -22,7 +23,8 @@ public static class AnnouncementCategories
 
     public static readonly IReadOnlyList<(string Id, string Label)> All = new[]
     {
-        (Route, "Direction (route tracée)"),
+        (Route, "Destination sélectionnée (carte stellaire)"),
+        (JumpStart, "Départ en saut quantique (engagé)"),
         (Arrival, "Arrivée à destination"),
         (Contracts, "Contrats"),
         (Objectives, "Objectifs de mission"),

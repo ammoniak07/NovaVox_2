@@ -5,6 +5,7 @@ v0.2.8
 - Télémétrie : l'annonce vocale de la durée d'un saut quantique dit maintenant « minute(s) »/« seconde(s) » en toutes lettres (au lieu de « min »/« s »), avec l'accord au pluriel correct.
 - Télémétrie : nouvelle annonce vocale à mi-parcours d'un saut quantique (Réglages > 📡 Télémétrie, activée par défaut) — jamais pour un trajet de moins de 30 secondes.
 - Télémétrie : nouvelle ligne « Saut quantique » dans l'overlay, affichant un chronomètre (compte à rebours) pendant un saut quantique en cours.
+- Game.log : l'annonce vocale « Destination sélectionnée (carte stellaire) » (lecture de la destination choisie dans la starmap) a maintenant sa propre case à cocher, séparée de l'annonce « Départ en saut quantique (engagé) » — réglables indépendamment dans Réglages > Game.log > Catégories d'annonces.
 
 v0.2.7
 ------

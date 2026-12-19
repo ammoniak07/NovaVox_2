@@ -487,7 +487,9 @@ public static partial class GameLogAnnouncer
             IsNewHudOverride: false, HudOverrideKey: null,
             UnresolvedDestinationWarning: unresolvedWarning, UnresolvedDestinationRawId: unresolvedWarning ? aliasKey : null,
             ResolvedZone: isZone && hasDest ? resolved : null,
-            Category: isZone ? AnnouncementCategories.Arrival : AnnouncementCategories.Route);
+            Category: isZone ? AnnouncementCategories.Arrival
+                : knownKey == "jump_start" ? AnnouncementCategories.JumpStart
+                : AnnouncementCategories.Route);
     }
 
     /// <summary>
