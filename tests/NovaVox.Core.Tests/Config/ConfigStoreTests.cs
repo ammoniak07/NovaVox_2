@@ -759,6 +759,8 @@ public class ConfigStoreTests : IDisposable
         Assert.Equal("", config.TelemetryProfileEva);
         Assert.Equal("", config.TelemetryProfilePilot);
         Assert.Equal("", config.TelemetryProfileGunner);
+        Assert.Equal("", config.TelemetryProfileCaptain);
+        Assert.Equal("", config.TelemetryProfileMissileOnly);
         Assert.Equal("", config.TelemetryProfileOtherSeat);
     }
 
@@ -791,6 +793,8 @@ public class ConfigStoreTests : IDisposable
             TelemetryProfileEva = "profile-eva",
             TelemetryProfilePilot = "profile-pilot",
             TelemetryProfileGunner = "profile-gunner",
+            TelemetryProfileCaptain = "profile-captain",
+            TelemetryProfileMissileOnly = "profile-missile-only",
             TelemetryProfileOtherSeat = "profile-other-seat",
         });
 
@@ -807,6 +811,8 @@ public class ConfigStoreTests : IDisposable
         Assert.Equal("profile-eva", config.TelemetryProfileEva);
         Assert.Equal("profile-pilot", config.TelemetryProfilePilot);
         Assert.Equal("profile-gunner", config.TelemetryProfileGunner);
+        Assert.Equal("profile-captain", config.TelemetryProfileCaptain);
+        Assert.Equal("profile-missile-only", config.TelemetryProfileMissileOnly);
         Assert.Equal("profile-other-seat", config.TelemetryProfileOtherSeat);
     }
 

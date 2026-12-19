@@ -132,6 +132,10 @@ public sealed class AiConfig
     public string TelemetryProfilePilot { get; set; } = "";
     /// <summary>Profil à activer quand le joueur est en tourelle ("" = ne jamais en changer pour cette position).</summary>
     public string TelemetryProfileGunner { get; set; } = "";
+    /// <summary>Profil à activer quand le joueur est assis au poste capitaine ("" = ne jamais en changer pour cette position).</summary>
+    public string TelemetryProfileCaptain { get; set; } = "";
+    /// <summary>Profil à activer quand le joueur est assis au poste missiles ("" = ne jamais en changer pour cette position).</summary>
+    public string TelemetryProfileMissileOnly { get; set; } = "";
     /// <summary>Profil à activer quand le joueur occupe un autre poste (copilote, ingénieur...) ("" = ne jamais en changer pour cette position).</summary>
     public string TelemetryProfileOtherSeat { get; set; } = "";
     /// <summary>Mode debug/dev : affiche le contenu brut de chaque frame de télémétrie reçue (voir Réglages > Télémétrie > Avancé) — à activer seulement pour diagnostiquer un souci, jamais utile en jeu normal.</summary>
@@ -339,6 +343,8 @@ public sealed class AiConfigStore
             config.TelemetryProfileEva = GetString(data["telemetry_profile_eva"]);
             config.TelemetryProfilePilot = GetString(data["telemetry_profile_pilot"]);
             config.TelemetryProfileGunner = GetString(data["telemetry_profile_gunner"]);
+            config.TelemetryProfileCaptain = GetString(data["telemetry_profile_captain"]);
+            config.TelemetryProfileMissileOnly = GetString(data["telemetry_profile_missile_only"]);
             config.TelemetryProfileOtherSeat = GetString(data["telemetry_profile_other_seat"]);
         }
         catch
@@ -411,6 +417,8 @@ public sealed class AiConfigStore
             ["telemetry_profile_eva"] = config.TelemetryProfileEva,
             ["telemetry_profile_pilot"] = config.TelemetryProfilePilot,
             ["telemetry_profile_gunner"] = config.TelemetryProfileGunner,
+            ["telemetry_profile_captain"] = config.TelemetryProfileCaptain,
+            ["telemetry_profile_missile_only"] = config.TelemetryProfileMissileOnly,
             ["telemetry_profile_other_seat"] = config.TelemetryProfileOtherSeat,
         };
         File.WriteAllText(_path, data.ToJsonString(WriteOptions));

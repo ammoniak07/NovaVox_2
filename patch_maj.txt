@@ -13,6 +13,7 @@ v0.2.8
 - Télémétrie : nouvelle ligne de journal (toujours visible, sans besoin du Mode debug) à chaque changement de position détecté (à pied/EVA/poste pilote/tourelle/autre poste), montrant les valeurs brutes reçues du jeu — utile pour diagnostiquer un changement de profil automatique ou un masquage de bulle qui ne réagit pas.
 - Télémétrie : le « Changement de profil automatique » journalise maintenant la raison quand il ne change rien (aucun profil assigné à cette position, ou profil assigné introuvable).
 - Correction : le profil assigné à une position (à pied/EVA/poste pilote/tourelle/autre poste) dans « Changement de profil automatique » pouvait être silencieusement effacé dès le premier changement de profil (manuel ou automatique) — il est maintenant conservé correctement.
+- Télémétrie : « Changement de profil automatique » distingue maintenant le poste capitaine et le poste missiles de la catégorie générique « Autre poste », avec un profil assignable séparément pour chacun.
 
 v0.2.7
 ------

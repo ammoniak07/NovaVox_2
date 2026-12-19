@@ -2282,6 +2282,8 @@ public partial class MainWindow : Window
         TelemetryProfileEvaLabelText.Text = T("settings.telemetry.profileEva");
         TelemetryProfilePilotLabelText.Text = T("settings.telemetry.profilePilot");
         TelemetryProfileGunnerLabelText.Text = T("settings.telemetry.profileGunner");
+        TelemetryProfileCaptainLabelText.Text = T("settings.telemetry.profileCaptain");
+        TelemetryProfileMissileOnlyLabelText.Text = T("settings.telemetry.profileMissileOnly");
         TelemetryProfileOtherSeatLabelText.Text = T("settings.telemetry.profileOtherSeat");
         TelemetryDebugLabelText.Text = T("settings.telemetry.debugLabel");
         TelemetryDebugModeCheckbox.Content = T("settings.telemetry.debugMode");
@@ -2805,7 +2807,7 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Remplit les 5 sélecteurs de profil (un par position du joueur) avec
+    /// Remplit les 7 sélecteurs de profil (un par position du joueur) avec
     /// les profils du mode de jeu courant (_state.Profiles, comme
     /// ProfileCombo) et resélectionne le profil déjà enregistré pour
     /// chacun — aucune sélection si vide/profil supprimé depuis (= "ne
@@ -2818,11 +2820,15 @@ public partial class MainWindow : Window
         TelemetryProfileEvaCombo.ItemsSource = _state.Profiles;
         TelemetryProfilePilotCombo.ItemsSource = _state.Profiles;
         TelemetryProfileGunnerCombo.ItemsSource = _state.Profiles;
+        TelemetryProfileCaptainCombo.ItemsSource = _state.Profiles;
+        TelemetryProfileMissileOnlyCombo.ItemsSource = _state.Profiles;
         TelemetryProfileOtherSeatCombo.ItemsSource = _state.Profiles;
         TelemetryProfileOnFootCombo.SelectedItem = _state.Profiles.FirstOrDefault(p => p.Id == ai.TelemetryProfileOnFoot);
         TelemetryProfileEvaCombo.SelectedItem = _state.Profiles.FirstOrDefault(p => p.Id == ai.TelemetryProfileEva);
         TelemetryProfilePilotCombo.SelectedItem = _state.Profiles.FirstOrDefault(p => p.Id == ai.TelemetryProfilePilot);
         TelemetryProfileGunnerCombo.SelectedItem = _state.Profiles.FirstOrDefault(p => p.Id == ai.TelemetryProfileGunner);
+        TelemetryProfileCaptainCombo.SelectedItem = _state.Profiles.FirstOrDefault(p => p.Id == ai.TelemetryProfileCaptain);
+        TelemetryProfileMissileOnlyCombo.SelectedItem = _state.Profiles.FirstOrDefault(p => p.Id == ai.TelemetryProfileMissileOnly);
         TelemetryProfileOtherSeatCombo.SelectedItem = _state.Profiles.FirstOrDefault(p => p.Id == ai.TelemetryProfileOtherSeat);
     }
 
@@ -2875,6 +2881,22 @@ public partial class MainWindow : Window
         if (_loadingSettings) return;
         if (TelemetryProfileGunnerCombo.SelectedItem is not ProfileInfo profile) return;
         _state.Ai.TelemetryProfileGunner = profile.Id;
+        SaveAiAndLog();
+    }
+
+    private void TelemetryProfileCaptainCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loadingSettings) return;
+        if (TelemetryProfileCaptainCombo.SelectedItem is not ProfileInfo profile) return;
+        _state.Ai.TelemetryProfileCaptain = profile.Id;
+        SaveAiAndLog();
+    }
+
+    private void TelemetryProfileMissileOnlyCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loadingSettings) return;
+        if (TelemetryProfileMissileOnlyCombo.SelectedItem is not ProfileInfo profile) return;
+        _state.Ai.TelemetryProfileMissileOnly = profile.Id;
         SaveAiAndLog();
     }
 
@@ -3027,7 +3049,7 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Position simplifiée du joueur (à pied/EVA/poste pilote/tourelle/autre poste), déduite d'ActorState.Locomotion+CrewRole — voir UpdateOrbPilotGate et ApplyProfileSwitchFromActorState. null si la télémétrie n'a pas encore livré cette donnée.</summary>
-    private enum ActorSeatCategory { OnFoot, Eva, Pilot, Gunner, OtherSeat }
+    private enum ActorSeatCategory { OnFoot, Eva, Pilot, Gunner, Captain, MissileOnly, OtherSeat }
 
     private static ActorSeatCategory? ClassifyActorSeat(ActorState? state) => state?.Locomotion switch
     {
@@ -3037,10 +3059,27 @@ public partial class MainWindow : Window
         {
             ActorCrewRole.Pilot => ActorSeatCategory.Pilot,
             ActorCrewRole.Gunner => ActorSeatCategory.Gunner,
-            _ => ActorSeatCategory.OtherSeat,
+            _ => ClassifyOtherSeat(state.SeatName),
         },
         _ => null,
     };
+
+    /// <summary>
+    /// Distingue le poste capitaine et le poste missiles d'un poste
+    /// "autre" générique — ActorCrewRole ne distingue que Pilot/Gunner/Crew
+    /// (tous les autres postes valent "Crew"), donc seul le nom technique
+    /// du siège (ActorState.SeatName) permet cette distinction plus fine,
+    /// ex. "RSI_Polaris_Seat_Captain_1001796829952" ou
+    /// "RSI_Polaris_Seat_Bridge_MissileOnly..." (mots-clés identiques d'un
+    /// vaisseau à l'autre d'après les relevés in-jeu) — tout le reste
+    /// (co-pilote, ingénieur, poste non reconnu...) retombe sur OtherSeat.
+    /// </summary>
+    private static ActorSeatCategory ClassifyOtherSeat(string seatName)
+    {
+        if (seatName.Contains("Captain", StringComparison.OrdinalIgnoreCase)) return ActorSeatCategory.Captain;
+        if (seatName.Contains("MissileOnly", StringComparison.OrdinalIgnoreCase)) return ActorSeatCategory.MissileOnly;
+        return ActorSeatCategory.OtherSeat;
+    }
 
     /// <summary>
     /// Journalise (toujours visible dans le journal système, pas seulement
@@ -3123,6 +3162,8 @@ public partial class MainWindow : Window
             ActorSeatCategory.Eva => _state.Ai.TelemetryProfileEva,
             ActorSeatCategory.Pilot => _state.Ai.TelemetryProfilePilot,
             ActorSeatCategory.Gunner => _state.Ai.TelemetryProfileGunner,
+            ActorSeatCategory.Captain => _state.Ai.TelemetryProfileCaptain,
+            ActorSeatCategory.MissileOnly => _state.Ai.TelemetryProfileMissileOnly,
             ActorSeatCategory.OtherSeat => _state.Ai.TelemetryProfileOtherSeat,
             _ => "",
         };

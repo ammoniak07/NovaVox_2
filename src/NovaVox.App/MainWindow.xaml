@@ -783,6 +783,22 @@
                                             <TextBlock x:Name="TelemetryProfileGunnerLabelText" Text="Tourelle :" VerticalAlignment="Center" />
                                             <ComboBox x:Name="TelemetryProfileGunnerCombo" Grid.Column="1" SelectionChanged="TelemetryProfileGunnerCombo_SelectionChanged" />
                                         </Grid>
+                                        <Grid Margin="0,6,0,4">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="130" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock x:Name="TelemetryProfileCaptainLabelText" Text="Poste capitaine :" VerticalAlignment="Center" />
+                                            <ComboBox x:Name="TelemetryProfileCaptainCombo" Grid.Column="1" SelectionChanged="TelemetryProfileCaptainCombo_SelectionChanged" />
+                                        </Grid>
+                                        <Grid Margin="0,6,0,4">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="130" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock x:Name="TelemetryProfileMissileOnlyLabelText" Text="Poste missiles :" VerticalAlignment="Center" />
+                                            <ComboBox x:Name="TelemetryProfileMissileOnlyCombo" Grid.Column="1" SelectionChanged="TelemetryProfileMissileOnlyCombo_SelectionChanged" />
+                                        </Grid>
                                         <Grid Margin="0,6,0,0">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="130" />
