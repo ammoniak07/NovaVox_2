@@ -9,6 +9,7 @@ v0.2.8
 - Bulle : nouvelle option « Masquer hors du siège pilote » (Réglages > Bulle animée) — la bulle de Nova disparaît tant que tu n'es pas assis au poste pilote (à pied, en EVA, en tourelle ou autre poste). Nécessite la télémétrie officielle du jeu.
 - Télémétrie : nouveau « Changement de profil automatique » (Réglages > 📡 Télémétrie) — change de profil de commandes selon la position du joueur (à pied, en EVA, poste pilote, tourelle, autre poste), chaque position pouvant pointer vers un profil différent ou rester inchangée.
 - Commandes : nouveau bouton « Dupliquer » à côté du sélecteur de profil, pour créer une copie d'un profil existant sous un nouveau nom.
+- Overlay : nouvelle ligne « Profil » affichant le nom du profil de commandes actuellement actif, mise à jour automatiquement à chaque changement de profil.
 
 v0.2.7
 ------

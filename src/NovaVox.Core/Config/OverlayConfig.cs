@@ -15,7 +15,7 @@ public sealed class OverlayConfig
     /// RowKeys pour "visible_rows").
     /// </summary>
     public static readonly string[] RowKeys =
-        { "time", "fps", "quantum", "listening", "mic", "phrase", "zone", "armistice", "juridiction", "lastCmd", "shipSheet" };
+        { "time", "profile", "fps", "quantum", "listening", "mic", "phrase", "zone", "armistice", "juridiction", "lastCmd", "shipSheet" };
 
     public const string DefaultBgColor = "#0a0e14";
     public const int DefaultBgOpacity = 72;

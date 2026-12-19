@@ -1316,8 +1316,10 @@ public partial class MainWindow : Window
     private void SelectActiveProfileInCombo()
     {
         ProfileCombo.SelectionChanged -= ProfileCombo_SelectionChanged;
-        ProfileCombo.SelectedItem = _state.Profiles.FirstOrDefault(p => p.Id == _state.CommandStore.ActiveProfileId);
+        var active = _state.Profiles.FirstOrDefault(p => p.Id == _state.CommandStore.ActiveProfileId);
+        ProfileCombo.SelectedItem = active;
         ProfileCombo.SelectionChanged += ProfileCombo_SelectionChanged;
+        _overlayWindow?.SetProfile(active?.Name);
     }
 
     private void ProfileCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -4834,6 +4836,7 @@ public partial class MainWindow : Window
     {
         _overlayWindow = new OverlayWindow(_state.OverlayConfigStore);
         _overlayWindow.SetLanguage(_state.Ai.UiLanguage);
+        _overlayWindow.SetProfile(_state.Profiles.FirstOrDefault(p => p.Id == _state.CommandStore.ActiveProfileId)?.Name);
         _overlayWindow.LoadFromConfig();
         // État initial explicite : au lancement, l'écoute n'a pas encore été
         // démarrée (VoiceOrchestrator ne préviendra qu'au premier Start/Stop),

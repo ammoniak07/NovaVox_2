@@ -81,7 +81,7 @@ public partial class OverlayWindow : Window
     private const double PlacementReevaluateThresholdPx = 6.0;
     private readonly Dictionary<string, Grid> _rowGridByKey;
     private readonly Dictionary<Grid, string> _rowKeyByGrid;
-    private Panel[] ColumnPanels => new Panel[] { Column0, Column1, Column2, Column3, Column4, Column5, Column6, Column7, Column8, Column9, Column10 };
+    private Panel[] ColumnPanels => new Panel[] { Column0, Column1, Column2, Column3, Column4, Column5, Column6, Column7, Column8, Column9, Column10, Column11 };
 
     /// <summary>Une fenêtre connue (principale ou satellite) pour la logique de glisser-déposer, indépendamment de son type concret.</summary>
     private sealed record OverlayWindowEntry(Window Window, Panel ColumnsPanel, Panel[] Columns);
@@ -537,6 +537,7 @@ public partial class OverlayWindow : Window
     private IEnumerable<RowColorTarget> RowColorTargets()
     {
         yield return new("time", new[] { TimeValue }, TimeColorSwatch);
+        yield return new("profile", new[] { ProfileLabel, ProfileValue }, ProfileColorSwatch);
         yield return new("fps", new[] { FpsLabel, FpsValue }, FpsColorSwatch);
         yield return new("quantum", new[] { QuantumLabel, QuantumValue }, QuantumColorSwatch);
         yield return new("listening", new[] { ListeningLabel, ListeningValue }, ListeningColorSwatch);
@@ -552,6 +553,7 @@ public partial class OverlayWindow : Window
     public void ApplyRowVisibility(Dictionary<string, bool> visibleRows)
     {
         RowTime.Visibility = RowVisibility(visibleRows, "time");
+        RowProfile.Visibility = RowVisibility(visibleRows, "profile");
         RowFps.Visibility = RowVisibility(visibleRows, "fps");
         RowQuantum.Visibility = RowVisibility(visibleRows, "quantum");
         RowListening.Visibility = RowVisibility(visibleRows, "listening");
@@ -592,6 +594,7 @@ public partial class OverlayWindow : Window
     private IEnumerable<(Grid Row, CheckBox Checkbox, FrameworkElement DragHandle, Button ColorSwatch, string Key)> RowEntries()
     {
         yield return (RowTime, TimeRowCheckbox, TimeDragHandle, TimeColorSwatch, "time");
+        yield return (RowProfile, ProfileRowCheckbox, ProfileDragHandle, ProfileColorSwatch, "profile");
         yield return (RowFps, FpsRowCheckbox, FpsDragHandle, FpsColorSwatch, "fps");
         yield return (RowQuantum, QuantumRowCheckbox, QuantumDragHandle, QuantumColorSwatch, "quantum");
         yield return (RowListening, ListeningRowCheckbox, ListeningDragHandle, ListeningColorSwatch, "listening");
@@ -689,6 +692,7 @@ public partial class OverlayWindow : Window
     public void SetLanguage(string? lang)
     {
         _lang = lang ?? UiLocalization.DefaultLanguage;
+        ProfileLabel.Text = UiLocalization.T(_lang, "ingameoverlay.profileLabel");
         FpsLabel.Text = UiLocalization.T(_lang, "ingameoverlay.fpsLabel");
         QuantumLabel.Text = UiLocalization.T(_lang, "ingameoverlay.quantumLabel");
         ListeningLabel.Text = UiLocalization.T(_lang, "ingameoverlay.listeningLabel");
@@ -702,6 +706,9 @@ public partial class OverlayWindow : Window
         if (string.IsNullOrEmpty(_lastShipSheetName)) ShipSheetTitle.Text = UiLocalization.T(_lang, "ingameoverlay.noShipSelected");
         RowColorPickerResetButton.Content = UiLocalization.T(_lang, "ingameoverlay.resetColorButton");
     }
+
+    /// <summary>Nom du profil de commandes actif — mis à jour à chaque changement (manuel ou automatique selon la position du joueur, voir MainWindow.SelectActiveProfileInCombo).</summary>
+    public void SetProfile(string? name) => ProfileValue.Text = string.IsNullOrEmpty(name) ? "—" : name;
 
     public void SetListening(bool active)
     {

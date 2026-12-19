@@ -49,6 +49,7 @@
                 <StackPanel x:Name="Column8" />
                 <StackPanel x:Name="Column9" />
                 <StackPanel x:Name="Column10" />
+                <StackPanel x:Name="Column11" />
             </StackPanel>
         </Border>
     </Grid>
