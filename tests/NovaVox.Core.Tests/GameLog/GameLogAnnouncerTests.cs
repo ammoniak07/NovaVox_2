@@ -422,6 +422,22 @@ public class GameLogAnnouncerTests
     }
 
     [Fact]
+    public void Build_RouteSet_UnresolvedNumericDestination_NoHint_AnnouncesGenericPhraseNotRawId()
+    {
+        // ResolveDestinationLabel retombe en dernier recours sur l'ID brut
+        // "nettoyé" (ex. "990365450932") plutôt que de renvoyer null : sans
+        // ce correctif, l'app l'annonçait tel quel au lieu de la phrase
+        // générique déjà prévue pour ce cas (route_set_no_dest).
+        var config = NewConfig();
+        var evt = new GameLogEvent { Type = GameLogEventTypes.RouteSet, Destination = "990365450932", Ts = 1000.0 };
+
+        var result = GameLogAnnouncer.Build(evt, config)!;
+
+        Assert.Equal("route_set_no_dest", result.Key);
+        Assert.Equal("Destination sélectionnée", result.Text);
+    }
+
+    [Fact]
     public void Build_ZoneChangeArrival_ReusesAliasRegisteredByEarlierTelemetryResolvedRouteSet()
     {
         var config = NewConfig();
@@ -917,6 +933,19 @@ public class GameLogAnnouncerTests
         Assert.True(result!.IsNewDestinationAlias);
         Assert.True(result.UnresolvedDestinationWarning);
         Assert.True(config.GameLogDestinationAliases.ContainsKey("some random depot site"));
+    }
+
+    [Fact]
+    public void Build_ZoneChange_UnresolvedNumericZone_AnnouncesGenericPhraseNotRawId()
+    {
+        var config = NewConfig();
+        var evt = new GameLogEvent { Type = GameLogEventTypes.ZoneChange, Zone = "990365450932" };
+
+        var result = GameLogAnnouncer.Build(evt, config)!;
+
+        Assert.Equal("zone_change_no_zone", result.Key);
+        Assert.Equal("Arrivée à destination", result.Text);
+        Assert.Null(result.ResolvedZone);
     }
 
     [Fact]

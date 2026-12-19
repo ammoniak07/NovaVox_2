@@ -6,6 +6,7 @@ using NAudio.Wave;
 using NovaVox.Core;
 using NovaVox.Core.Audio;
 using NovaVox.Core.Localization;
+using NovaVox.Core.Text;
 using NovaVox.Core.Tts;
 
 namespace NovaVox.App.Speech;
@@ -68,6 +69,12 @@ public sealed class PiperTtsEngine : IDisposable
     public void Speak(string? text, string? piperVoice = null)
     {
         var cleaned = TtsTextSanitizer.StripMarkdownForSpeech((text ?? "").Trim());
+        // Star Citizen désigne ses planètes/lunes par "SystemName" + numéro
+        // romain (ex. "Nyx I"), que Piper lit comme la lettre "i" plutôt que
+        // "un" — on le convertit d'abord en chiffre arabe ("Nyx 1"), puis
+        // FrenchNumberExpander ci-dessous le transforme en toutes lettres
+        // ("Nyx un") comme pour n'importe quel autre nombre.
+        cleaned = RomanNumerals.ExpandForSpeech(cleaned);
         cleaned = FrenchNumberExpander.Expand(cleaned, NumberStyle);
         if (cleaned.Length == 0) return;
         _queue.Add(new TtsRequest(cleaned, piperVoice ?? DefaultPiperVoice));

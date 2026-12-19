@@ -14,7 +14,7 @@ public static partial class GameLogPhraseCatalog
     public static readonly IReadOnlyDictionary<string, string> Defaults = new Dictionary<string, string>
     {
         ["route_set"] = "Route tracée vers {dest}",
-        ["route_set_no_dest"] = "Route tracée",
+        ["route_set_no_dest"] = "Destination sélectionnée",
         ["jump_start"] = "Départ vers {dest}",
         ["jump_start_no_dest"] = "Départ en saut quantique",
         ["zone_change"] = "Arrivée à destination : {zone}",

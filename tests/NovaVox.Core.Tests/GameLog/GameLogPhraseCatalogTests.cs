@@ -32,6 +32,6 @@ public class GameLogPhraseCatalogTests
     public void Format_NoDestKey_HasNoPlaceholder()
     {
         var text = GameLogPhraseCatalog.Format("route_set_no_dest", new Dictionary<string, string>(), new Dictionary<string, string>());
-        Assert.Equal("Route tracée", text);
+        Assert.Equal("Destination sélectionnée", text);
     }
 }

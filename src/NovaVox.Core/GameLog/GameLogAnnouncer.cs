@@ -456,7 +456,21 @@ public static partial class GameLogAnnouncer
             resolvedByTelemetry = true;
         }
 
-        var hasDest = !string.IsNullOrEmpty(resolved);
+        // ResolveDestinationLabel retombe en dernier recours sur l'identifiant
+        // brut "nettoyé" (ex. "990365450932") plutôt que de renvoyer null —
+        // donc `resolved` non vide ne veut PAS dire "vraiment résolu" : sans
+        // ce second contrôle, on annoncerait tel quel un identifiant
+        // numérique illisible au lieu de retomber sur la phrase générique
+        // (unknownKey). Même définition d'"non résolu" que
+        // MaybeRegisterDestinationAlias ci-dessous (un obstructionLabel non
+        // reconnu comme planète est déjà traité comme résolu : dans ce cas
+        // ResolveDestinationLabel renvoie ce libellé tel quel, toujours un
+        // texte lisible venant du jeu, jamais un ID brut).
+        var trulyUnresolved = !resolvedByTelemetry
+            && (string.IsNullOrEmpty(evt.ObstructionLabel) || GameLogDestinations.ObstructionLabelIsGenericGuess(evt.ObstructionLabel))
+            && GameLogDestinations.DestinationIsUnresolved(rawDestination, config.GameLogDestinationAliases);
+
+        var hasDest = !string.IsNullOrEmpty(resolved) && !trulyUnresolved;
         var key = hasDest ? knownKey : unknownKey;
         var args = hasDest
             ? new Dictionary<string, string> { [isZone ? "zone" : "dest"] = resolved! }
