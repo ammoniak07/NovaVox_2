@@ -9,7 +9,10 @@ namespace NovaVox.App.Hotkeys;
 /// lit la phrase d'une commande quand on appuie soi-même sur sa touche.
 /// Les touches envoyées par NovaVox (commandes vocales, SendInput) sont
 /// marquées "injectées" par Windows et ignorées, la répétition automatique
-/// d'une touche maintenue aussi, ainsi que les touches tapées dans NovaVox.
+/// d'une touche maintenue aussi. Ne réagit QUE quand Star Citizen a le
+/// focus (voir GameHasFocus) : sans ça, taper dans une autre fenêtre en
+/// alt-tab (Discord, navigateur...) ou dans NovaVox lui-même pouvait
+/// déclencher "Lire" si une touche tapée correspondait à une commande.
 /// </summary>
 public sealed class KeyPressListener : IDisposable
 {
@@ -53,7 +56,6 @@ public sealed class KeyPressListener : IDisposable
 
     private readonly LowLevelKeyboardProc _proc;
     private readonly HashSet<uint> _down = new();
-    private readonly uint _ownProcessId = (uint)Environment.ProcessId;
     private IntPtr _hook;
 
     /// <summary>Touche physique enfoncée (code VK), avec l'état des modificateurs à cet instant. Appelé sur le fil qui a installé le crochet (interface).</summary>
@@ -96,7 +98,7 @@ public sealed class KeyPressListener : IDisposable
                 else if (message is WmKeyDown or WmSysKeyDown
                          && (data.Flags & LlkhfInjected) == 0
                          && _down.Add(data.VkCode)
-                         && !NovaVoxHasFocus())
+                         && GameHasFocus())
                 {
                     KeyPressed?.Invoke(this, new KeyPressedEventArgs((int)data.VkCode, (int)data.ScanCode, (data.Flags & LlkhfExtended) != 0,
                         Ctrl: KeyboardState.IsKeyDown(0x11),
@@ -113,12 +115,28 @@ public sealed class KeyPressListener : IDisposable
         return CallNextHookEx(_hook, nCode, wParam, lParam);
     }
 
-    private bool NovaVoxHasFocus()
+    /// <summary>
+    /// Vrai seulement si la fenêtre au premier plan appartient au jeu
+    /// (StarCitizen.exe) — ni NovaVox lui-même, ni une autre application
+    /// (Discord, navigateur...) en alt-tab, ni le bureau. Voir Autolaunch
+    /// pour ce même nom de processus.
+    /// </summary>
+    private static bool GameHasFocus()
     {
         var window = GetForegroundWindow();
         if (window == IntPtr.Zero) return false;
         GetWindowThreadProcessId(window, out var pid);
-        return pid == _ownProcessId;
+        if (pid == 0) return false;
+        try
+        {
+            using var process = Process.GetProcessById((int)pid);
+            return string.Equals(process.ProcessName, "StarCitizen", StringComparison.OrdinalIgnoreCase);
+        }
+        catch
+        {
+            // Processus disparu entre GetWindowThreadProcessId et GetProcessById, ou accès refusé.
+            return false;
+        }
     }
 
     public void Dispose() => Stop();
