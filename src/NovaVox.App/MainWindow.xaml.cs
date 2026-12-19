@@ -101,6 +101,8 @@ public partial class MainWindow : Window
     private QuantumTravelState? _lastTelemetryQuantumState;
     /// <summary>Visage (face) de bouclier déjà annoncé comme critique récemment, pour ne pas spammer la même alerte à chaque frame tant qu'il reste sous le seuil — voir OnTelemetryFrame.</summary>
     private readonly HashSet<int> _telemetryShieldCriticalFacesAnnounced = new();
+    /// <summary>Pont télémétrie -> Game.log (voir GameLogAnnouncer.TelemetryDestinationHint) : dernier nom de destination de saut quantique vu par la télémétrie, passé à OnGameLogEvent pour compléter un ID brut non reconnu du Game.log pour la même sélection.</summary>
+    private TelemetryDestinationHint? _lastTelemetryQuantumDestinationHint;
 
     private GameLogWatcher? _gameLogWatcher;
     private readonly ObservableCollection<GameLogPhraseRowVm> _gameLogPhraseRows = new();
@@ -2739,7 +2741,28 @@ public partial class MainWindow : Window
         AnnounceTelemetryCrimeStatChange(frame);
         AnnounceTelemetryQuantumTravelStart(frame);
         AnnounceTelemetryShieldCritical(frame);
+        UpdateTelemetryQuantumDestinationHint(frame);
         UpdateTelemetryDebugDump(frame);
+    }
+
+    /// <summary>
+    /// Alimente le pont télémétrie -> Game.log (voir
+    /// GameLogAnnouncer.TelemetryDestinationHint et OnGameLogEvent) :
+    /// mémorise le dernier nom de destination QT vu, dès qu'il est
+    /// disponible (spoolage/calibration ou voyage en cours, voir
+    /// VehicleQuantumTravel.destination), pas seulement à la bascule vers
+    /// "en voyage" comme AnnounceTelemetryQuantumTravelStart — pour
+    /// capturer le nom le plus tôt possible après la sélection, au plus
+    /// près du moment où le Game.log loggue sa propre ligne pour la même
+    /// sélection. Actif même si TelemetryAnnounceQuantumEta est désactivé :
+    /// ce pont ne concerne pas les annonces vocales de la télémétrie.
+    /// </summary>
+    private void UpdateTelemetryQuantumDestinationHint(TelemetryStreamResponse frame)
+    {
+        var destination = frame.Vehicle?.State?.QuantumTravel?.Destination?.DisplayName;
+        if (string.IsNullOrEmpty(destination)) return;
+        _lastTelemetryQuantumDestinationHint = new TelemetryDestinationHint(
+            destination, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 1000.0);
     }
 
     /// <summary>
@@ -4199,7 +4222,7 @@ public partial class MainWindow : Window
             if (groupMember is not null) CreditGroupPlayer(groupMember);
         }
 
-        var result = GameLogAnnouncer.Build(evt, _state.Ai);
+        var result = GameLogAnnouncer.Build(evt, _state.Ai, _lastTelemetryQuantumDestinationHint);
         if (result is null) return;
 
         // Overlay "Zone :" — uniquement mise à jour quand la zone a pu être

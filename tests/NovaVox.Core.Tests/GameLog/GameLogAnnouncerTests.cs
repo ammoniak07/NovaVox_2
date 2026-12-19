@@ -320,6 +320,81 @@ public class GameLogAnnouncerTests
     }
 
     [Fact]
+    public void Build_RouteSet_UnresolvedNumericDestination_WithRecentTelemetryHint_UsesTelemetryNameAndRegistersReliableAlias()
+    {
+        var config = NewConfig();
+        var evt = new GameLogEvent { Type = GameLogEventTypes.RouteSet, Destination = "990386741872", Ts = 1000.0 };
+        var hint = new TelemetryDestinationHint("Seraphim Station", ObservedAtUnixSeconds: 997.5); // 2.5 s plus tôt : même sélection.
+
+        var result = GameLogAnnouncer.Build(evt, config, hint)!;
+
+        Assert.Equal("Route tracée vers Seraphim Station", result.Text);
+        Assert.False(result.UnresolvedDestinationWarning);
+        Assert.Null(result.UnresolvedDestinationRawId);
+        Assert.True(result.IsNewDestinationAlias);
+        Assert.Equal("Seraphim Station", config.GameLogDestinationAliases[result.DestinationAliasKey!]);
+    }
+
+    [Fact]
+    public void Build_RouteSet_UnresolvedNumericDestination_WithStaleTelemetryHint_FallsBackToUnresolvedWarning()
+    {
+        var config = NewConfig();
+        var evt = new GameLogEvent { Type = GameLogEventTypes.RouteSet, Destination = "990386741872", Ts = 1000.0 };
+        // 30 s plus tôt : trop vieux pour être la même sélection (voir TelemetryHintMaxAgeSeconds).
+        var staleHint = new TelemetryDestinationHint("Baijini Point", ObservedAtUnixSeconds: 970.0);
+
+        var result = GameLogAnnouncer.Build(evt, config, staleHint)!;
+
+        Assert.True(result.UnresolvedDestinationWarning);
+        Assert.DoesNotContain("Baijini Point", result.Text);
+    }
+
+    [Fact]
+    public void Build_RouteSet_AlreadyKnownDestination_IgnoresTelemetryHint()
+    {
+        var config = NewConfig();
+        var evt = new GameLogEvent { Type = GameLogEventTypes.RouteSet, Destination = "Stanton1_Lorville", Ts = 1000.0 };
+        var hint = new TelemetryDestinationHint("Un autre nom", ObservedAtUnixSeconds: 999.0);
+
+        var result = GameLogAnnouncer.Build(evt, config, hint)!;
+
+        Assert.Equal("Route tracée vers Lorville", result.Text);
+        Assert.False(result.IsNewDestinationAlias);
+    }
+
+    [Fact]
+    public void Build_RouteSet_TelemetryResolvedAlias_NotRegisteredTwice()
+    {
+        var config = NewConfig();
+        var hint = new TelemetryDestinationHint("Seraphim Station", ObservedAtUnixSeconds: 999.0);
+
+        var first = GameLogAnnouncer.Build(new GameLogEvent { Type = GameLogEventTypes.RouteSet, Destination = "990386741872", Ts = 1000.0 }, config, hint)!;
+        Assert.True(first.IsNewDestinationAlias);
+
+        // Le joueur renomme l'alias enregistré automatiquement ; une seconde
+        // sélection vers le même lieu ne doit pas écraser son choix.
+        config.GameLogDestinationAliases[first.DestinationAliasKey!] = "Mon nom perso";
+        var second = GameLogAnnouncer.Build(new GameLogEvent { Type = GameLogEventTypes.RouteSet, Destination = "990386741872", Ts = 1010.0 }, config, hint)!;
+
+        Assert.False(second.IsNewDestinationAlias);
+        Assert.Equal("Mon nom perso", config.GameLogDestinationAliases[first.DestinationAliasKey!]);
+    }
+
+    [Fact]
+    public void Build_ZoneChangeArrival_ReusesAliasRegisteredByEarlierTelemetryResolvedRouteSet()
+    {
+        var config = NewConfig();
+        var hint = new TelemetryDestinationHint("Seraphim Station", ObservedAtUnixSeconds: 999.0);
+        GameLogAnnouncer.Build(new GameLogEvent { Type = GameLogEventTypes.RouteSet, Destination = "990386741872", Ts = 1000.0 }, config, hint);
+
+        // L'arrivée (ZoneChange) ne reçoit jamais de hint (voir Build) : elle profite
+        // de l'alias déjà enregistré par la sélection, sans télémétrie à ce moment-là.
+        var arrival = GameLogAnnouncer.Build(new GameLogEvent { Type = GameLogEventTypes.ZoneChange, Zone = "990386741872", Ts = 1120.0 }, config)!;
+
+        Assert.Equal("Seraphim Station", arrival.ResolvedZone);
+    }
+
+    [Fact]
     public void EnglishGameClient_StatsAndSchemaExtractors_RecognizeEnglishTexts()
     {
         Assert.Equal(("MISC Starlancer MAX", true), GameLogAnnouncer.TryExtractShipChannelEvent("You have joined channel 'MISC Starlancer MAX : Ammoniak'."));

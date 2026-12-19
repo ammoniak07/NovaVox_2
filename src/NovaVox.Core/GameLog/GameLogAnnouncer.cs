@@ -41,6 +41,17 @@ public sealed record GameLogAnnouncement(
     bool UsedExactHudOverride = false);
 
 /// <summary>
+/// Dernier nom de destination de saut quantique vu via la télémétrie
+/// officielle du jeu (VehicleState.quantum_travel.destination.display_name),
+/// avec l'instant (secondes Unix, comme GameLogEvent.Ts) où il a été vu —
+/// voir GameLogAnnouncer.Build : sert à compléter un ID brut non reconnu du
+/// Game.log pour la MÊME sélection de cible QT (le jeu loggue parfois un
+/// EntityId interne côté Game.log, voir GameLogDestinations.DestinationIsUnresolved,
+/// alors que la télémétrie donne toujours le vrai nom affiché au joueur).
+/// </summary>
+public readonly record struct TelemetryDestinationHint(string DisplayName, double ObservedAtUnixSeconds);
+
+/// <summary>
 /// Port de Api._gamelog_announce / _maybe_register_destination_alias /
 /// _register_hud_text_seen (app.py) : décide quoi annoncer pour un
 /// évènement Game.log, et enregistre au passage (dans AiConfig, à
@@ -49,6 +60,18 @@ public sealed record GameLogAnnouncement(
 /// </summary>
 public static partial class GameLogAnnouncer
 {
+    /// <summary>
+    /// Écart maximal (secondes, sur l'horodatage du Game.log) entre une
+    /// sélection de cible QT et le dernier TelemetryDestinationHint reçu
+    /// pour que celui-ci soit considéré comme LA MÊME sélection — voir
+    /// BuildDestinationAnnouncement. Les deux évènements viennent de la
+    /// même action du joueur et arrivent normalement à quelques dixièmes
+    /// de seconde d'écart ; cette marge couvre un éventuel retard de
+    /// lecture du Game.log ou de livraison de la trame de télémétrie sans
+    /// risquer de réutiliser le nom d'une sélection précédente abandonnée.
+    /// </summary>
+    private const double TelemetryHintMaxAgeSeconds = 8.0;
+
     [GeneratedRegex(@"\s*:\s*$")]
     private static partial Regex TrailingColonRegex();
 
@@ -396,19 +419,43 @@ public static partial class GameLogAnnouncer
     /// <paramref name="config"/> lors d'une première rencontre — à
     /// l'appelant de persister la config si le résultat le signale.
     /// </summary>
-    public static GameLogAnnouncement? Build(GameLogEvent evt, AiConfig config) => evt.Type switch
+    public static GameLogAnnouncement? Build(GameLogEvent evt, AiConfig config, TelemetryDestinationHint? telemetryHint = null) => evt.Type switch
     {
-        GameLogEventTypes.RouteSet => BuildDestinationAnnouncement(evt, config, "route_set", "route_set_no_dest", evt.Destination, isZone: false),
-        GameLogEventTypes.JumpStart => BuildDestinationAnnouncement(evt, config, "jump_start", "jump_start_no_dest", evt.Destination, isZone: false),
+        // Le hint n'est passé qu'aux évènements de SÉLECTION de cible QT
+        // (route_set/jump_start) : l'arrivée (ZoneChange) réutilise le même
+        // ID brut pour la même destination (voir GameLogLineProcessor,
+        // _lastRouteDestination) et profite donc déjà, sans rien de plus,
+        // de l'alias que la sélection vient d'enregistrer ci-dessous.
+        GameLogEventTypes.RouteSet => BuildDestinationAnnouncement(evt, config, "route_set", "route_set_no_dest", evt.Destination, isZone: false, telemetryHint),
+        GameLogEventTypes.JumpStart => BuildDestinationAnnouncement(evt, config, "jump_start", "jump_start_no_dest", evt.Destination, isZone: false, telemetryHint),
         GameLogEventTypes.ZoneChange => BuildDestinationAnnouncement(evt, config, "zone_change", "zone_change_no_zone", evt.Zone, isZone: true),
         GameLogEventTypes.HudNotification => BuildHudAnnouncement(evt, config),
         _ => null,
     };
 
     private static GameLogAnnouncement? BuildDestinationAnnouncement(
-        GameLogEvent evt, AiConfig config, string knownKey, string unknownKey, string? rawDestination, bool isZone)
+        GameLogEvent evt, AiConfig config, string knownKey, string unknownKey, string? rawDestination, bool isZone,
+        TelemetryDestinationHint? telemetryHint = null)
     {
         var resolved = GameLogDestinations.ResolveDestinationLabel(rawDestination, evt.ObstructionLabel, config.GameLogDestinationAliases, evt.StartLocation);
+
+        // Pont télémétrie -> Game.log : le Game.log loggue parfois un
+        // EntityId brut pour la cible QT choisie (voir
+        // GameLogDestinations.DestinationIsUnresolved), alors que la
+        // télémétrie officielle du jeu connaît toujours le vrai nom affiché
+        // au joueur pour CETTE MÊME sélection (quelques dixièmes de seconde
+        // d'écart). Si un hint récent est disponible, on l'utilise à la
+        // place de l'ID brut ET on l'enregistre directement comme alias
+        // fiable (pas comme "non reconnu" à renommer à la main).
+        var resolvedByTelemetry = false;
+        if (!isZone && string.IsNullOrEmpty(evt.ObstructionLabel) && telemetryHint is { } hint &&
+            Math.Abs(evt.Ts - hint.ObservedAtUnixSeconds) <= TelemetryHintMaxAgeSeconds &&
+            GameLogDestinations.DestinationIsUnresolved(rawDestination, config.GameLogDestinationAliases))
+        {
+            resolved = hint.DisplayName;
+            resolvedByTelemetry = true;
+        }
+
         var hasDest = !string.IsNullOrEmpty(resolved);
         var key = hasDest ? knownKey : unknownKey;
         var args = hasDest
@@ -416,7 +463,18 @@ public static partial class GameLogAnnouncer
             : new Dictionary<string, string>();
         var text = GameLogPhraseCatalog.Format(key, config.GameLogPhrases, args);
 
-        var (isNewAlias, aliasKey, unresolvedWarning) = MaybeRegisterDestinationAlias(rawDestination, resolved, evt.ObstructionLabel, config);
+        bool isNewAlias; string? aliasKey; bool unresolvedWarning;
+        if (resolvedByTelemetry)
+        {
+            aliasKey = GameLogDestinations.DestinationAliasKey(rawDestination, config.GameLogDestinationAliases);
+            isNewAlias = aliasKey is not null && !config.GameLogDestinationAliases.ContainsKey(aliasKey);
+            if (isNewAlias) config.GameLogDestinationAliases[aliasKey!] = resolved!;
+            unresolvedWarning = false; // résolu avec confiance : pas de "destination non reconnue" à signaler.
+        }
+        else
+        {
+            (isNewAlias, aliasKey, unresolvedWarning) = MaybeRegisterDestinationAlias(rawDestination, resolved, evt.ObstructionLabel, config);
+        }
 
         return new GameLogAnnouncement(
             key, text, GameLogPhraseCatalog.Emoji.GetValueOrDefault(key, ""), RawHudText: null,
