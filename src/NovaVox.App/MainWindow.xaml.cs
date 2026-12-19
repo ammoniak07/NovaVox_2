@@ -103,6 +103,21 @@ public partial class MainWindow : Window
     private readonly HashSet<int> _telemetryShieldCriticalFacesAnnounced = new();
     /// <summary>Pont télémétrie -> Game.log (voir GameLogAnnouncer.TelemetryDestinationHint) : dernier nom de destination de saut quantique vu par la télémétrie, passé à OnGameLogEvent pour compléter un ID brut non reconnu du Game.log pour la même sélection.</summary>
     private TelemetryDestinationHint? _lastTelemetryQuantumDestinationHint;
+    /// <summary>
+    /// Clé d'alias (voir GameLogDestinations.DestinationAliasKey) de la
+    /// dernière sélection de cible QT du Game.log encore non reconnue, avec
+    /// l'instant (secondes Unix) où elle a été vue — voir OnGameLogEvent et
+    /// TryResolvePendingGameLogDestinationFromTelemetry. Contrairement à
+    /// _lastTelemetryQuantumDestinationHint (fenêtre de quelques secondes),
+    /// ceci couvre le délai bien plus long et variable entre le choix d'une
+    /// destination (ex. sur la starmap) et l'engagement réel du saut
+    /// quantique, pendant lequel la télémétrie ne connaît pas encore de
+    /// destination (voir VehicleQuantumTravel.destination : non renseigné
+    /// hors alignement/voyage).
+    /// </summary>
+    private (string Key, double Ts)? _pendingUnresolvedGameLogDestination;
+    /// <summary>Au-delà de ce délai (secondes), une sélection non reconnue encore en attente est abandonnée plutôt que faussement associée à une télémétrie bien plus tardive — voir TryResolvePendingGameLogDestinationFromTelemetry.</summary>
+    private const double PendingUnresolvedDestinationMaxAgeSeconds = 300.0;
 
     private GameLogWatcher? _gameLogWatcher;
     private readonly ObservableCollection<GameLogPhraseRowVm> _gameLogPhraseRows = new();
@@ -2763,6 +2778,49 @@ public partial class MainWindow : Window
         if (string.IsNullOrEmpty(destination)) return;
         _lastTelemetryQuantumDestinationHint = new TelemetryDestinationHint(
             destination, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 1000.0);
+        TryResolvePendingGameLogDestinationFromTelemetry(destination);
+    }
+
+    /// <summary>
+    /// Résout rétroactivement la dernière sélection de cible QT du Game.log
+    /// restée non reconnue (_pendingUnresolvedGameLogDestination), dès que
+    /// la télémétrie révèle enfin un nom de destination — typiquement en
+    /// alignement, quand le joueur engage réellement le saut quantique,
+    /// souvent bien après avoir choisi la destination (ex. sur la
+    /// starmap) : voir VehicleQuantumTravel.destination, non renseigné
+    /// avant. Sans effet si rien n'est en attente, si c'est devenu trop
+    /// vieux (le joueur a sans doute fini par engager vers AUTRE CHOSE
+    /// depuis), ou si l'alias a déjà été renommé à la main entre-temps (ne
+    /// jamais écraser un choix du joueur).
+    /// </summary>
+    private void TryResolvePendingGameLogDestinationFromTelemetry(string telemetryDisplayName)
+    {
+        if (_pendingUnresolvedGameLogDestination is not { } pending) return;
+        var nowUnixSeconds = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 1000.0;
+        if (nowUnixSeconds - pending.Ts > PendingUnresolvedDestinationMaxAgeSeconds)
+        {
+            _pendingUnresolvedGameLogDestination = null;
+            return;
+        }
+        if (_state.Ai.GameLogDestinationAliases.TryGetValue(pending.Key, out var existing) && !string.IsNullOrEmpty(existing))
+        {
+            _pendingUnresolvedGameLogDestination = null;
+            return;
+        }
+
+        _state.Ai.GameLogDestinationAliases[pending.Key] = telemetryDisplayName;
+        _pendingUnresolvedGameLogDestination = null;
+        SaveAiAndLog();
+
+        var row = _destinationAliasRows.FirstOrDefault(r => r.RawKey == pending.Key);
+        if (row is not null)
+        {
+            row.CustomName = telemetryDisplayName;
+            row.IsNew = false;
+            row.IsDirty = false;
+        }
+
+        AppendLog(string.Format(UiLocalization.T(_state.Ai.UiLanguage, "log.gamelog.destinationResolvedByTelemetry"), telemetryDisplayName), "success");
     }
 
     /// <summary>
@@ -4224,6 +4282,20 @@ public partial class MainWindow : Window
 
         var result = GameLogAnnouncer.Build(evt, _state.Ai, _lastTelemetryQuantumDestinationHint);
         if (result is null) return;
+
+        // Pont télémétrie -> Game.log (suite, voir TryResolvePendingGameLogDestinationFromTelemetry) :
+        // mémorise la DERNIÈRE sélection de cible QT encore non reconnue, pour
+        // la résoudre dès que la télémétrie révèle son nom — ce qui peut
+        // arriver bien après cette ligne du Game.log (le joueur engage
+        // souvent le saut quantique longtemps après l'avoir choisi sur la
+        // starmap, voir ce correctif), pas seulement dans les quelques
+        // secondes couvertes par le hint ci-dessus.
+        if (evt.Type is GameLogEventTypes.RouteSet or GameLogEventTypes.JumpStart)
+        {
+            _pendingUnresolvedGameLogDestination = result.UnresolvedDestinationWarning && result.UnresolvedDestinationRawId is not null
+                ? (result.UnresolvedDestinationRawId, evt.Ts)
+                : null;
+        }
 
         // Overlay "Zone :" — uniquement mise à jour quand la zone a pu être
         // résolue (jamais écrasée par "zone inconnue"), comme
