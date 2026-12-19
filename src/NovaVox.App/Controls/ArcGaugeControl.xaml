@@ -1,0 +1,18 @@
+<UserControl x:Class="NovaVox.App.Controls.ArcGaugeControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel HorizontalAlignment="Center" Margin="4,0,4,0">
+        <Grid Width="64" Height="64">
+            <Canvas x:Name="GaugeCanvas" Width="64" Height="64">
+                <Path x:Name="TrackPath" Stroke="#262D3B4A" StrokeThickness="5" />
+                <Path x:Name="FillPath" Stroke="#2DD4FF" StrokeThickness="5"
+                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                <Ellipse x:Name="PeakTick" Width="5" Height="5" Fill="#D9A94E" Visibility="Collapsed" />
+            </Canvas>
+            <TextBlock x:Name="ValueText" Text="—" FontFamily="Consolas" FontWeight="Bold" FontSize="12"
+                       Foreground="#2DD4FF" HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Grid>
+        <TextBlock x:Name="CaptionText" FontFamily="Consolas" FontSize="9" Foreground="#8A95A5"
+                   HorizontalAlignment="Center" Margin="0,2,0,0" />
+    </StackPanel>
+</UserControl>

@@ -3208,25 +3208,31 @@ public partial class MainWindow : Window
     {
         var gauge = frame.Vehicle?.State?.Flight?.Instruments?.GMeter;
         if (gauge is null) return;
-        _overlayWindow?.SetGForce($"{gauge.Current:0.0}G (pic {gauge.Max:0.0}G)");
+        _overlayWindow?.SetGForce(gauge.Current, gauge.Max);
     }
 
     private void UpdateOverlayFromTelemetryBoost(TelemetryStreamResponse frame)
     {
         var boost = frame.Vehicle?.State?.Flight?.Instruments?.Boost;
         if (boost is null) return;
-        var line1 = boost.Engaged ? TelemetryLine("SORTIE", $"{boost.Output * 100:0}%") : "OFF";
-        var line2 = TelemetryLine("RÉSERVES", $"{boost.Reserves * 100:0}%") + (boost.Critical ? "  CRIT" : "");
-        _overlayWindow?.SetBoost($"{line1}\n{line2}");
+        var outputLabel = boost.Engaged ? TelemetryLine("SORTIE", $"{boost.Output * 100:0}%") : TelemetryLine("SORTIE", "OFF");
+        var reservesLabel = TelemetryLine("RÉSERVES", $"{boost.Reserves * 100:0}%");
+        _overlayWindow?.SetBoost(outputLabel, boost.Engaged ? boost.Output : 0, reservesLabel, boost.Reserves, boost.Critical);
     }
 
     private void UpdateOverlayFromTelemetryFuel(TelemetryStreamResponse frame)
     {
         var instruments = frame.Vehicle?.State?.Flight?.Instruments;
         if (instruments is null) return;
-        var lines = new List<string> { TelemetryLine("H2", $"{instruments.HydrogenFuel * 100:0}%") };
-        if (instruments.HasQuantumFuel) lines.Add(TelemetryLine("QUANTIQUE", $"{instruments.QuantumFuel * 100:0}%"));
-        _overlayWindow?.SetFuel(string.Join("\n", lines));
+        var h2Label = TelemetryLine("H2", $"{instruments.HydrogenFuel * 100:0}%");
+        string? quantumLabel = null;
+        double? quantumRatio = null;
+        if (instruments.HasQuantumFuel)
+        {
+            quantumLabel = TelemetryLine("QUANTIQUE", $"{instruments.QuantumFuel * 100:0}%");
+            quantumRatio = instruments.QuantumFuel;
+        }
+        _overlayWindow?.SetFuel(h2Label, instruments.HydrogenFuel, quantumLabel, quantumRatio);
     }
 
     private void UpdateOverlayFromTelemetryFlightInstruments(TelemetryStreamResponse frame)
@@ -3297,16 +3303,8 @@ public partial class MainWindow : Window
     {
         var v = frame.Actor?.Vitals;
         if (v is null) return;
-        static string Pct(Gauge g) => g.Max > 0 ? $"{g.Current / g.Max * 100:0}%" : "—";
-        var lines = new[]
-        {
-            TelemetryLine("SANTÉ", Pct(v.Health)),
-            TelemetryLine("OXYGÈNE", Pct(v.Oxygen)),
-            TelemetryLine("FAIM", Pct(v.Hunger)),
-            TelemetryLine("SOIF", Pct(v.Thirst)),
-            $"♥ {v.HeartRate:0} bpm",
-        };
-        _overlayWindow?.SetActorVitals(string.Join("\n", lines));
+        static double? Pct(Gauge g) => g.Max > 0 ? g.Current / g.Max * 100 : null;
+        _overlayWindow?.SetActorVitals(Pct(v.Health), Pct(v.Oxygen), Pct(v.Hunger), Pct(v.Thirst), v.HeartRate);
     }
 
     private void UpdateOverlayFromTelemetryEnvironment(TelemetryStreamResponse frame)

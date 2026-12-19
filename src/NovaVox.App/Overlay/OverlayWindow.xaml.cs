@@ -574,14 +574,18 @@ public partial class OverlayWindow : Window
         yield return new("power", new[] { PowerLabel }, PowerColorSwatch);
         yield return new("shields", new[] { ShieldsLabel, ShieldsValue }, ShieldsColorSwatch);
         yield return new("masterMode", new[] { MasterModeLabel, MasterModeValue }, MasterModeColorSwatch);
-        yield return new("gForce", new[] { GForceLabel, GForceValue }, GForceColorSwatch);
-        yield return new("boost", new[] { BoostLabel, BoostValue }, BoostColorSwatch);
-        yield return new("fuel", new[] { FuelLabel, FuelValue }, FuelColorSwatch);
+        // gForce/boost/fuel/actorVitals : rendu désormais graphique (jauges/barres,
+        // voir ArcGaugeControl/SegmentBarControl) — la pastille de couleur
+        // personnalisable de la ligne ne touche donc plus que le libellé de
+        // groupe, comme pour les lignes "chips" (vehicleComponents/annunciators/...).
+        yield return new("gForce", new[] { GForceLabel }, GForceColorSwatch);
+        yield return new("boost", new[] { BoostLabel }, BoostColorSwatch);
+        yield return new("fuel", new[] { FuelLabel }, FuelColorSwatch);
         yield return new("flightInstruments", new[] { FlightInstrumentsLabel, FlightInstrumentsValue }, FlightInstrumentsColorSwatch);
         yield return new("forceFeedback", new[] { ForceFeedbackLabel, ForceFeedbackValue }, ForceFeedbackColorSwatch);
         yield return new("ifcsToggles", new[] { IfcsTogglesLabel }, IfcsTogglesColorSwatch);
         yield return new("actorStatus", new[] { ActorStatusLabel, ActorStatusValue }, ActorStatusColorSwatch);
-        yield return new("actorVitals", new[] { ActorVitalsLabel, ActorVitalsValue }, ActorVitalsColorSwatch);
+        yield return new("actorVitals", new[] { ActorVitalsLabel }, ActorVitalsColorSwatch);
         yield return new("environment", new[] { EnvironmentLabel, EnvironmentValue }, EnvironmentColorSwatch);
         yield return new("weapons", new[] { WeaponsLabel, WeaponsValue }, WeaponsColorSwatch);
     }
@@ -937,25 +941,99 @@ public partial class OverlayWindow : Window
     }
 
     // Tableau de bord télémétrie complet (voir MainWindow.UpdateOverlayFromTelemetryXxx,
-    // qui lit les sous-frames protobuf et compose le texte/les pastilles — cette fenêtre
-    // reste volontairement sans dépendance au schéma protobuf, comme pour SetZone/
-    // SetJuridiction/SetPhrase : un texte déjà prêt ("—" si absent) ou une liste de
-    // pastilles déjà construite). Ignorées silencieusement (dernière valeur gardée) si
-    // la sous-frame correspondante est absente — l'appelant ne les appelle alors pas.
+    // qui lit les sous-frames protobuf et compose le texte/les pastilles/les valeurs
+    // numériques — cette fenêtre reste volontairement sans dépendance au schéma
+    // protobuf, comme pour SetZone/SetJuridiction/SetPhrase : un texte déjà prêt
+    // ("—" si absent), une liste de pastilles déjà construite, ou de simples
+    // double/bool pour les jauges et barres graphiques (gForce/boost/fuel/
+    // actorVitals). Ignorées silencieusement (dernière valeur gardée) si la
+    // sous-frame correspondante est absente — l'appelant ne les appelle alors pas.
     public void SetVehicleInfo(string? text) => VehicleInfoValue.Text = string.IsNullOrEmpty(text) ? "—" : text;
     public void SetVehicleComponents(IReadOnlyList<OverlayChip> chips) => VehicleComponentsChips.ItemsSource = chips;
     public void SetAnnunciators(IReadOnlyList<OverlayChip> chips) => AnnunciatorsChips.ItemsSource = chips;
     public void SetPower(IReadOnlyList<OverlayChip> chips) => PowerChips.ItemsSource = chips;
     public void SetShields(string? text) => ShieldsValue.Text = string.IsNullOrEmpty(text) ? "—" : text;
     public void SetMasterMode(string? text) => MasterModeValue.Text = string.IsNullOrEmpty(text) ? "—" : text;
-    public void SetGForce(string? text) => GForceValue.Text = string.IsNullOrEmpty(text) ? "—" : text;
-    public void SetBoost(string? text) => BoostValue.Text = string.IsNullOrEmpty(text) ? "—" : text;
-    public void SetFuel(string? text) => FuelValue.Text = string.IsNullOrEmpty(text) ? "—" : text;
+
+    private const double GForceMin = -3, GForceMax = 9;
+    private readonly Queue<double> _gForceHistory = new();
+    private const int GForceHistoryCapacity = 40;
+
+    /// <summary>Jauge circulaire (-3G/+9G) + historique en ligne (voir RedrawGForceHistory) — échelle fixe pour rester lisible d'un coup d'œil, comme le G-mètre de la capture de référence.</summary>
+    public void SetGForce(double? current, double? peak)
+    {
+        GForceGauge.SetValue(current, peak);
+        if (current is double c)
+        {
+            _gForceHistory.Enqueue(Math.Clamp(c, GForceMin, GForceMax));
+            while (_gForceHistory.Count > GForceHistoryCapacity) _gForceHistory.Dequeue();
+        }
+        RedrawGForceHistory();
+    }
+
+    private void RedrawGForceHistory()
+    {
+        var width = GForceHistoryCanvas.ActualWidth > 0 ? GForceHistoryCanvas.ActualWidth : 190;
+        var height = GForceHistoryCanvas.ActualHeight > 0 ? GForceHistoryCanvas.ActualHeight : 28;
+        var samples = _gForceHistory.ToArray();
+        if (samples.Length < 2)
+        {
+            GForceHistoryLine.Points = null;
+            return;
+        }
+        var points = new PointCollection(samples.Length);
+        for (var i = 0; i < samples.Length; i++)
+        {
+            var x = i / (double)(samples.Length - 1) * width;
+            var frac = Math.Clamp((samples[i] - GForceMin) / (GForceMax - GForceMin), 0, 1);
+            points.Add(new Point(x, height - frac * height));
+        }
+        GForceHistoryLine.Points = points;
+    }
+
+    /// <summary>Barres segmentées sortie/réserves (voir SegmentBarControl) — les libellés (déjà alignés en colonnes, voir TelemetryLine) restent composés côté MainWindow comme pour les autres lignes texte.</summary>
+    public void SetBoost(string outputLabel, double outputRatio, string reservesLabel, double reservesRatio, bool critical)
+    {
+        BoostOutputCaption.Text = outputLabel;
+        BoostOutputBar.SetValue(outputRatio);
+        BoostReservesCaption.Text = reservesLabel;
+        BoostReservesBar.SetFilledColor(critical ? "#E0585B" : "#2DD4FF");
+        BoostReservesBar.SetValue(reservesRatio);
+        BoostCriticalText.Text = critical ? "⚠ CRIT" : "";
+    }
+
+    /// <summary>Grilles de segments H2/quantique (voir SegmentBarControl) — la ligne quantique se masque entièrement si le vaisseau n'a pas de réservoir quantique (quantumLabel/quantumRatio absents).</summary>
+    public void SetFuel(string hydrogenLabel, double hydrogenRatio, string? quantumLabel, double? quantumRatio)
+    {
+        FuelH2Caption.Text = hydrogenLabel;
+        FuelH2Bar.SetValue(hydrogenRatio);
+        if (quantumLabel is not null && quantumRatio is double qr)
+        {
+            FuelQRow.Visibility = Visibility.Visible;
+            FuelQCaption.Text = quantumLabel;
+            FuelQBar.SetValue(qr);
+        }
+        else
+        {
+            FuelQRow.Visibility = Visibility.Collapsed;
+        }
+    }
+
     public void SetFlightInstruments(string? text) => FlightInstrumentsValue.Text = string.IsNullOrEmpty(text) ? "—" : text;
     public void SetForceFeedback(string? text) => ForceFeedbackValue.Text = string.IsNullOrEmpty(text) ? "—" : text;
     public void SetIfcsToggles(IReadOnlyList<OverlayChip> chips) => IfcsTogglesChips.ItemsSource = chips;
     public void SetActorStatus(string? text) => ActorStatusValue.Text = string.IsNullOrEmpty(text) ? "—" : text;
-    public void SetActorVitals(string? text) => ActorVitalsValue.Text = string.IsNullOrEmpty(text) ? "—" : text;
+
+    /// <summary>Jauges circulaires santé/oxygène/faim/soif (0-100%, voir ArcGaugeControl) + rythme cardiaque en texte — chaque jauge affiche "—" si sa valeur est absente (gauge max = 0 côté protobuf).</summary>
+    public void SetActorVitals(double? health, double? oxygen, double? hunger, double? thirst, double heartRate)
+    {
+        VitalsHealthGauge.SetValue(health);
+        VitalsOxygenGauge.SetValue(oxygen);
+        VitalsHungerGauge.SetValue(hunger);
+        VitalsThirstGauge.SetValue(thirst);
+        VitalsHeartRateText.Text = $"♥ {heartRate:0} bpm";
+    }
+
     public void SetEnvironment(string? text) => EnvironmentValue.Text = string.IsNullOrEmpty(text) ? "—" : text;
     public void SetWeapons(string? text) => WeaponsValue.Text = string.IsNullOrEmpty(text) ? "—" : text;
 

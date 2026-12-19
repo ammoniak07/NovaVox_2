@@ -630,7 +630,15 @@
                                 <TextBlock x:Name="GForceLabel" Text="G-FORCE" Margin="6,0,0,0" Style="{StaticResource TelemetryPanelHeaderStyle}" />
                             </StackPanel>
                             <Border Style="{StaticResource TelemetryPanelSeparatorStyle}" />
-                            <TextBlock x:Name="GForceValue" Text="—" Style="{StaticResource TelemetryValueMonoStyle}" />
+                            <!-- Jauge circulaire + historique en ligne, façon G-mètre de la
+                                 capture de référence (voir ArcGaugeControl + RedrawGForceHistory,
+                                 OverlayWindow.xaml.cs) : échelle fixe -3G/+9G, pic = pastille
+                                 dorée sur l'anneau. -->
+                            <controls:ArcGaugeControl x:Name="GForceGauge" Caption="G-FORCE" MinValue="-3" MaxValue="9"
+                                                       Unit="G" ShowPeak="True" AccentColorHex="#2DD4FF" />
+                            <Canvas x:Name="GForceHistoryCanvas" Height="28" Margin="0,6,0,0" ClipToBounds="True" HorizontalAlignment="Stretch">
+                                <Polyline x:Name="GForceHistoryLine" Stroke="#D9A94E" StrokeThickness="1.3" />
+                            </Canvas>
                         </StackPanel>
                     </Border>
                     <Button x:Name="GForceColorSwatch" Grid.Column="2" Tag="gForce" Style="{StaticResource OverlayRowColorSwatchStyle}" VerticalAlignment="Top" Margin="6,2,0,0" Click="RowColorSwatch_Click" />
@@ -652,9 +660,15 @@
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="🔥" Width="16" TextAlignment="Center" />
                                 <TextBlock x:Name="BoostLabel" Text="BOOST" Margin="6,0,0,0" Style="{StaticResource TelemetryPanelHeaderStyle}" />
+                                <TextBlock x:Name="BoostCriticalText" Margin="8,0,0,0" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="#E0585B" />
                             </StackPanel>
                             <Border Style="{StaticResource TelemetryPanelSeparatorStyle}" />
-                            <TextBlock x:Name="BoostValue" Text="—" Style="{StaticResource TelemetryValueMonoStyle}" />
+                            <!-- Barres segmentées façon "THRUSTER BOOST" de la capture de
+                                 référence (voir SegmentBarControl) : sortie puis réserves. -->
+                            <TextBlock x:Name="BoostOutputCaption" Text="—" Style="{StaticResource TelemetryValueMonoStyle}" />
+                            <controls:SegmentBarControl x:Name="BoostOutputBar" Columns="16" Rows="1" Margin="0,2,0,6" />
+                            <TextBlock x:Name="BoostReservesCaption" Text="—" Style="{StaticResource TelemetryValueMonoStyle}" />
+                            <controls:SegmentBarControl x:Name="BoostReservesBar" Columns="16" Rows="1" Margin="0,2,0,0" />
                         </StackPanel>
                     </Border>
                     <Button x:Name="BoostColorSwatch" Grid.Column="2" Tag="boost" Style="{StaticResource OverlayRowColorSwatchStyle}" VerticalAlignment="Top" Margin="6,2,0,0" Click="RowColorSwatch_Click" />
@@ -678,7 +692,15 @@
                                 <TextBlock x:Name="FuelLabel" Text="CARBURANT" Margin="6,0,0,0" Style="{StaticResource TelemetryPanelHeaderStyle}" />
                             </StackPanel>
                             <Border Style="{StaticResource TelemetryPanelSeparatorStyle}" />
-                            <TextBlock x:Name="FuelValue" Text="—" Style="{StaticResource TelemetryValueMonoStyle}" />
+                            <!-- Grilles de segments façon "VEHICLE FUEL" de la capture de
+                                 référence (voir SegmentBarControl) : H2 toujours affiché,
+                                 quantique masqué si le vaisseau n'en a pas (SetFuel). -->
+                            <TextBlock x:Name="FuelH2Caption" Text="—" Style="{StaticResource TelemetryValueMonoStyle}" />
+                            <controls:SegmentBarControl x:Name="FuelH2Bar" Columns="20" Rows="2" Margin="0,2,0,6" />
+                            <StackPanel x:Name="FuelQRow">
+                                <TextBlock x:Name="FuelQCaption" Text="—" Style="{StaticResource TelemetryValueMonoStyle}" />
+                                <controls:SegmentBarControl x:Name="FuelQBar" Columns="20" Rows="2" Margin="0,2,0,0" />
+                            </StackPanel>
                         </StackPanel>
                     </Border>
                     <Button x:Name="FuelColorSwatch" Grid.Column="2" Tag="fuel" Style="{StaticResource OverlayRowColorSwatchStyle}" VerticalAlignment="Top" Margin="6,2,0,0" Click="RowColorSwatch_Click" />
@@ -804,7 +826,16 @@
                                 <TextBlock x:Name="ActorVitalsLabel" Text="VITAUX" Margin="6,0,0,0" Style="{StaticResource TelemetryPanelHeaderStyle}" />
                             </StackPanel>
                             <Border Style="{StaticResource TelemetryPanelSeparatorStyle}" />
-                            <TextBlock x:Name="ActorVitalsValue" Text="—" Style="{StaticResource TelemetryValueMonoStyle}" />
+                            <!-- Jauges circulaires façon "ACTOR VITALS" de la capture de
+                                 référence (voir ArcGaugeControl) : santé/oxygène/faim/soif
+                                 en %, plus le rythme cardiaque en texte. -->
+                            <WrapPanel Orientation="Horizontal" MaxWidth="200">
+                                <controls:ArcGaugeControl x:Name="VitalsHealthGauge" Caption="SANTÉ" MinValue="0" MaxValue="100" Unit="%" AccentColorHex="#3ED2A0" />
+                                <controls:ArcGaugeControl x:Name="VitalsOxygenGauge" Caption="OXYGÈNE" MinValue="0" MaxValue="100" Unit="%" AccentColorHex="#2DD4FF" />
+                                <controls:ArcGaugeControl x:Name="VitalsHungerGauge" Caption="FAIM" MinValue="0" MaxValue="100" Unit="%" AccentColorHex="#D9A94E" />
+                                <controls:ArcGaugeControl x:Name="VitalsThirstGauge" Caption="SOIF" MinValue="0" MaxValue="100" Unit="%" AccentColorHex="#5BA7E0" />
+                            </WrapPanel>
+                            <TextBlock x:Name="VitalsHeartRateText" Text="—" Margin="0,4,0,0" Style="{StaticResource TelemetryValueMonoStyle}" />
                         </StackPanel>
                     </Border>
                     <Button x:Name="ActorVitalsColorSwatch" Grid.Column="2" Tag="actorVitals" Style="{StaticResource OverlayRowColorSwatchStyle}" VerticalAlignment="Top" Margin="6,2,0,0" Click="RowColorSwatch_Click" />
