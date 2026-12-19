@@ -862,7 +862,7 @@
                             <ItemsControl x:Name="EnvironmentChips" ItemTemplate="{StaticResource TelemetryChipDotTemplate}">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>
-                                        <WrapPanel Orientation="Horizontal" />
+                                        <StackPanel Orientation="Vertical" />
                                     </ItemsPanelTemplate>
                                 </ItemsControl.ItemsPanel>
                             </ItemsControl>
