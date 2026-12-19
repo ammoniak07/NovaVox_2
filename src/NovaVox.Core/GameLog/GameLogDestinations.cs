@@ -575,7 +575,7 @@ public static partial class GameLogDestinations
         if (withoutOc.Length == 0) return null;
         var normalized = NormalizeKnownIdSynonyms(NormalizeForAliasLookup(withoutOc));
         if (AmbiguousSharedDestinationIds.Contains(normalized)) return null;
-        if (userAliases is not null && userAliases.TryGetValue(normalized, out var existing) && !string.IsNullOrEmpty(existing))
+        if (userAliases is not null && userAliases.TryGetValue(normalized, out var existing) && !IsUneditedAlias(normalized, existing))
             return null;
         return normalized;
     }
@@ -588,7 +588,7 @@ public static partial class GameLogDestinations
         if (withoutOc.Length == 0) return false;
         var normalized = NormalizeKnownIdSynonyms(NormalizeForAliasLookup(withoutOc));
         if (AmbiguousSharedDestinationIds.Contains(normalized)) return false;
-        if (userAliases is not null && userAliases.TryGetValue(normalized, out var existing) && !string.IsNullOrEmpty(existing))
+        if (userAliases is not null && userAliases.TryGetValue(normalized, out var existing) && !IsUneditedAlias(normalized, existing))
             return false;
         if (KnownLocationAliases.ContainsKey(normalized)) return false;
         if (LiveLocationNames.ContainsKey(normalized)) return false;

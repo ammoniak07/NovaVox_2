@@ -468,7 +468,12 @@ public static partial class GameLogAnnouncer
         {
             aliasKey = GameLogDestinations.DestinationAliasKey(rawDestination, config.GameLogDestinationAliases);
             isNewAlias = aliasKey is not null && !config.GameLogDestinationAliases.ContainsKey(aliasKey);
-            if (isNewAlias) config.GameLogDestinationAliases[aliasKey!] = resolved!;
+            // DestinationAliasKey ne renvoie un aliasKey non-null que si rien
+            // n'a encore été choisi à la main pour cette clé : on peut donc
+            // toujours écrire ici, que ce soit une toute nouvelle entrée ou
+            // une entrée déjà présente (placeholder = ID brut recopié tel quel
+            // par un précédent passage non résolu).
+            if (aliasKey is not null) config.GameLogDestinationAliases[aliasKey] = resolved!;
             unresolvedWarning = false; // résolu avec confiance : pas de "destination non reconnue" à signaler.
         }
         else
@@ -502,14 +507,22 @@ public static partial class GameLogAnnouncer
         if (!string.IsNullOrEmpty(obstructionLabel) && !GameLogDestinations.ObstructionLabelIsGenericGuess(obstructionLabel))
             return (false, null, false);
 
+        // DestinationAliasKey ne renvoie null que si la clé est vide/ambiguë ou
+        // déjà nommée à la main par l'utilisateur ailleurs — une entrée déjà
+        // présente mais encore un simple placeholder (ID brut recopié tel
+        // quel, voir IsUneditedAlias) donne quand même une clé ici, pour que
+        // chaque nouvelle rencontre de cette destination non reconnue
+        // continue de proposer sa résolution (notamment via la télémétrie),
+        // pas seulement la toute première fois.
         var key = GameLogDestinations.DestinationAliasKey(rawId, config.GameLogDestinationAliases);
-        if (key is null || config.GameLogDestinationAliases.ContainsKey(key)) return (false, null, false);
+        if (key is null) return (false, null, false);
 
         var unresolvedWarning = GameLogDestinations.DestinationIsUnresolved(rawId, config.GameLogDestinationAliases);
         if (!unresolvedWarning) return (false, null, false);
 
+        var isNew = !config.GameLogDestinationAliases.ContainsKey(key);
         config.GameLogDestinationAliases[key] = (currentName ?? "").Trim();
-        return (true, key, unresolvedWarning);
+        return (isNew, key, unresolvedWarning);
     }
 
     /// <summary>Port de la branche hud_notification de _gamelog_announce + _register_hud_text_seen.</summary>

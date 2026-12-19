@@ -381,6 +381,46 @@ public class GameLogAnnouncerTests
     }
 
     [Fact]
+    public void Build_RouteSet_RepeatedSelectionOfStillUnresolvedDestination_KeepsReportingUnresolvedWarning()
+    {
+        // Reproduit le cas réel remonté par un utilisateur : une destination
+        // déjà croisée une première fois (donc déjà présente dans
+        // GameLogDestinationAliases comme simple recopie de l'ID brut, jamais
+        // résolue par la télémétrie à ce moment-là) est sélectionnée une
+        // SECONDE fois, sans hint télémétrie disponible pendant ce Build. Le
+        // signal "non reconnu" doit continuer à être renvoyé à chaque
+        // nouvelle sélection, pas seulement la toute première fois — sinon
+        // le pont télémétrie->Game.log (côté App) n'est plus jamais réarmé
+        // et l'ID brut reste affiché pour toujours, même si la télémétrie
+        // finit par révéler le vrai nom.
+        var config = NewConfig();
+
+        var first = GameLogAnnouncer.Build(new GameLogEvent { Type = GameLogEventTypes.RouteSet, Destination = "990386666548", Ts = 1000.0 }, config)!;
+        Assert.True(first.IsNewDestinationAlias);
+        Assert.True(first.UnresolvedDestinationWarning);
+        Assert.Equal("990386666548", first.UnresolvedDestinationRawId);
+
+        var second = GameLogAnnouncer.Build(new GameLogEvent { Type = GameLogEventTypes.RouteSet, Destination = "990386666548", Ts = 2000.0 }, config)!;
+
+        Assert.False(second.IsNewDestinationAlias); // pas une nouvelle ligne dans "Alias de destinations"...
+        Assert.True(second.UnresolvedDestinationWarning); // ...mais toujours signalée comme non reconnue.
+        Assert.Equal("990386666548", second.UnresolvedDestinationRawId);
+    }
+
+    [Fact]
+    public void Build_RouteSet_RepeatedSelectionOfStillUnresolvedDestination_LaterTelemetryHintStillResolvesIt()
+    {
+        var config = NewConfig();
+        GameLogAnnouncer.Build(new GameLogEvent { Type = GameLogEventTypes.RouteSet, Destination = "990386666548", Ts = 1000.0 }, config);
+
+        var hint = new TelemetryDestinationHint("Station-service Delta de la People's", ObservedAtUnixSeconds: 2001.5);
+        var result = GameLogAnnouncer.Build(new GameLogEvent { Type = GameLogEventTypes.RouteSet, Destination = "990386666548", Ts = 2000.0 }, config, hint)!;
+
+        Assert.False(result.UnresolvedDestinationWarning);
+        Assert.Equal("Station-service Delta de la People's", config.GameLogDestinationAliases["990386666548"]);
+    }
+
+    [Fact]
     public void Build_ZoneChangeArrival_ReusesAliasRegisteredByEarlierTelemetryResolvedRouteSet()
     {
         var config = NewConfig();
