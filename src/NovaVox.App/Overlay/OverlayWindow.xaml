@@ -92,6 +92,59 @@
                 </Setter.Value>
             </Setter>
         </Style>
+
+        <!-- Habillage "panneau" du tableau de bord télémétrie (voir la capture
+             de référence "SC Telemetry Viewer" fournie par l'utilisateur) :
+             carte sombre à bordure cyan fine (même teinte d'accent que le
+             reste de l'overlay), bandeau de titre doré + filet séparateur,
+             pour que les 16 lignes groupées ressemblent aux panneaux de la
+             capture plutôt qu'à une ligne de texte brute. -->
+        <Style x:Key="TelemetryPanelBorderStyle" TargetType="Border">
+            <Setter Property="Background" Value="#B30A0E14" />
+            <Setter Property="BorderBrush" Value="#332DD4FF" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="5" />
+            <Setter Property="Padding" Value="8,6" />
+            <Setter Property="MinWidth" Value="210" />
+        </Style>
+        <Style x:Key="TelemetryPanelHeaderStyle" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Consolas" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="#D9A94E" />
+        </Style>
+        <Style x:Key="TelemetryPanelSeparatorStyle" TargetType="Border">
+            <Setter Property="Height" Value="1" />
+            <Setter Property="Background" Value="#262D3B4A" />
+            <Setter Property="Margin" Value="0,4,0,5" />
+        </Style>
+        <Style x:Key="TelemetryValueMonoStyle" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Consolas" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Foreground" Value="#DBE4EE" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <!-- Pastille pleine (annonciateurs/composants véhicule) : fond =
+             couleur sémantique de l'état réel (jamais la couleur
+             personnalisable de la ligne, voir RowColorTargets), texte sombre
+             pour le contraste — comme les annonciateurs PWR/WPN/... de la
+             capture de référence. -->
+        <DataTemplate x:Key="TelemetryChipPillTemplate">
+            <Border Background="{Binding ColorHex, Mode=OneWay, Converter={StaticResource HexColorToBrush}}"
+                    CornerRadius="3" Padding="6,2" Margin="0,0,5,4">
+                <TextBlock Text="{Binding Label, Mode=OneWay}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="#0A0E14" />
+            </Border>
+        </DataTemplate>
+        <!-- Pastille + libellé (alimentation/IFCS) : simple point coloré
+             devant un texte clair, pour la longue liste de réglages binaires
+             — comme POWER/IFCS TOGGLES de la capture de référence. -->
+        <DataTemplate x:Key="TelemetryChipDotTemplate">
+            <StackPanel Orientation="Horizontal" Width="100" Margin="0,0,0,4">
+                <Ellipse Width="7" Height="7" Margin="0,0,5,0" VerticalAlignment="Center"
+                         Fill="{Binding ColorHex, Mode=OneWay, Converter={StaticResource HexColorToBrush}}" />
+                <TextBlock Text="{Binding Label, Mode=OneWay}" FontFamily="Consolas" FontSize="10" Foreground="#C8D2DE" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+        </DataTemplate>
     </Window.Resources>
     <Grid>
         <!-- Échelle de l'overlay (Réglages > ⬡ NovaVox > Apparence, curseur
@@ -395,28 +448,35 @@
                      16 lignes groupées par panneau plutôt qu'une ligne par valeur individuelle (~80
                      sinon) — chacune reste une ligne complète du système existant (glisser/masquer/
                      couleur). Masquées automatiquement selon le poste du joueur en plus de la case
-                     "Afficher" manuelle (voir OverlayWindow.SetSeatContext). -->
-                <Grid x:Name="RowVehicleInfo" Margin="0,0,0,6">
+                     "Afficher" manuelle (voir OverlayWindow.SetSeatContext). Rendu en "panneaux"
+                     (TelemetryPanelBorderStyle/Header/Separator, pastilles TelemetryChipPillTemplate/
+                     ChipDotTemplate ci-dessus) plutôt qu'en simple ligne de texte, pour se rapprocher
+                     du style du tableau de bord "SC Telemetry Viewer" donné en référence. -->
+                <Grid x:Name="RowVehicleInfo" Margin="0,0,0,8">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <TextBlock x:Name="VehicleInfoDragHandle" Grid.Column="0" Text="⠿" Tag="vehicleInfo" Style="{StaticResource OverlayRowDragHandleStyle}"
+                    <TextBlock x:Name="VehicleInfoDragHandle" Grid.Column="0" Text="⠿" Tag="vehicleInfo" VerticalAlignment="Top" Style="{StaticResource OverlayRowDragHandleStyle}"
                                PreviewMouseLeftButtonDown="RowDragHandle_PreviewMouseLeftButtonDown" />
-                    <StackPanel Grid.Column="1" Orientation="Horizontal">
-                        <TextBlock Text="🚀" Width="16" TextAlignment="Center" />
-                        <TextBlock x:Name="VehicleInfoLabel" Text="Vaisseau :" Margin="6,0,4,0" Foreground="#DBE4EE" />
-                        <TextBlock x:Name="VehicleInfoValue" Text="—" Foreground="#DBE4EE"
-                                   TextTrimming="CharacterEllipsis" MaxWidth="200" />
-                    </StackPanel>
-                    <Button x:Name="VehicleInfoColorSwatch" Grid.Column="2" Tag="vehicleInfo" Style="{StaticResource OverlayRowColorSwatchStyle}" VerticalAlignment="Center" Click="RowColorSwatch_Click" />
+                    <Border Grid.Column="1" Style="{StaticResource TelemetryPanelBorderStyle}">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="🚀" Width="16" TextAlignment="Center" />
+                                <TextBlock x:Name="VehicleInfoLabel" Text="VAISSEAU" Margin="6,0,0,0" Style="{StaticResource TelemetryPanelHeaderStyle}" />
+                            </StackPanel>
+                            <Border Style="{StaticResource TelemetryPanelSeparatorStyle}" />
+                            <TextBlock x:Name="VehicleInfoValue" Text="—" Style="{StaticResource TelemetryValueMonoStyle}" />
+                        </StackPanel>
+                    </Border>
+                    <Button x:Name="VehicleInfoColorSwatch" Grid.Column="2" Tag="vehicleInfo" Style="{StaticResource OverlayRowColorSwatchStyle}" VerticalAlignment="Top" Margin="6,2,0,0" Click="RowColorSwatch_Click" />
                     <CheckBox x:Name="VehicleInfoRowCheckbox" Grid.Column="3" Tag="vehicleInfo" Style="{StaticResource OverlayRowCheckboxStyle}"
-                              VerticalAlignment="Center" Margin="8,0,0,0" Visibility="Collapsed"
+                              VerticalAlignment="Top" Margin="8,2,0,0" Visibility="Collapsed"
                               Checked="RowVisibilityCheckbox_Changed" Unchecked="RowVisibilityCheckbox_Changed" />
                 </Grid>
-                <Grid x:Name="RowVehicleComponents" Margin="0,0,0,6">
+                <Grid x:Name="RowVehicleComponents" Margin="0,0,0,8">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
@@ -425,33 +485,28 @@
                     </Grid.ColumnDefinitions>
                     <TextBlock x:Name="VehicleComponentsDragHandle" Grid.Column="0" Text="⠿" Tag="vehicleComponents" VerticalAlignment="Top" Style="{StaticResource OverlayRowDragHandleStyle}"
                                PreviewMouseLeftButtonDown="RowDragHandle_PreviewMouseLeftButtonDown" />
-                    <StackPanel Grid.Column="1">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="🔧" Width="16" TextAlignment="Center" />
-                            <TextBlock x:Name="VehicleComponentsLabel" Text="Systèmes :" Margin="6,0,0,0" Foreground="#DBE4EE" />
+                    <Border Grid.Column="1" Style="{StaticResource TelemetryPanelBorderStyle}">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="🔧" Width="16" TextAlignment="Center" />
+                                <TextBlock x:Name="VehicleComponentsLabel" Text="SYSTÈMES" Margin="6,0,0,0" Style="{StaticResource TelemetryPanelHeaderStyle}" />
+                            </StackPanel>
+                            <Border Style="{StaticResource TelemetryPanelSeparatorStyle}" />
+                            <ItemsControl x:Name="VehicleComponentsChips" ItemTemplate="{StaticResource TelemetryChipPillTemplate}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel Orientation="Horizontal" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                            </ItemsControl>
                         </StackPanel>
-                        <ItemsControl x:Name="VehicleComponentsChips" Margin="22,2,0,0">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <WrapPanel Orientation="Horizontal" />
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Border Background="{Binding ColorHex, Mode=OneWay, Converter={StaticResource HexColorToBrush}}"
-                                            CornerRadius="3" Padding="4,1" Margin="0,0,4,3">
-                                        <TextBlock Text="{Binding Label, Mode=OneWay}" FontSize="10" FontWeight="SemiBold" Foreground="#0A0E14" />
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </StackPanel>
-                    <Button x:Name="VehicleComponentsColorSwatch" Grid.Column="2" Tag="vehicleComponents" Style="{StaticResource OverlayRowColorSwatchStyle}" VerticalAlignment="Top" Click="RowColorSwatch_Click" />
+                    </Border>
+                    <Button x:Name="VehicleComponentsColorSwatch" Grid.Column="2" Tag="vehicleComponents" Style="{StaticResource OverlayRowColorSwatchStyle}" VerticalAlignment="Top" Margin="6,2,0,0" Click="RowColorSwatch_Click" />
                     <CheckBox x:Name="VehicleComponentsRowCheckbox" Grid.Column="3" Tag="vehicleComponents" Style="{StaticResource OverlayRowCheckboxStyle}"
-                              VerticalAlignment="Top" Margin="8,0,0,0" Visibility="Collapsed"
+                              VerticalAlignment="Top" Margin="8,2,0,0" Visibility="Collapsed"
                               Checked="RowVisibilityCheckbox_Changed" Unchecked="RowVisibilityCheckbox_Changed" />
                 </Grid>
-                <Grid x:Name="RowAnnunciators" Margin="0,0,0,6">
+                <Grid x:Name="RowAnnunciators" Margin="0,0,0,8">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
@@ -460,33 +515,28 @@
                     </Grid.ColumnDefinitions>
                     <TextBlock x:Name="AnnunciatorsDragHandle" Grid.Column="0" Text="⠿" Tag="annunciators" VerticalAlignment="Top" Style="{StaticResource OverlayRowDragHandleStyle}"
                                PreviewMouseLeftButtonDown="RowDragHandle_PreviewMouseLeftButtonDown" />
-                    <StackPanel Grid.Column="1">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="🚨" Width="16" TextAlignment="Center" />
-                            <TextBlock x:Name="AnnunciatorsLabel" Text="Annonciateurs :" Margin="6,0,0,0" Foreground="#DBE4EE" />
+                    <Border Grid.Column="1" Style="{StaticResource TelemetryPanelBorderStyle}">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="🚨" Width="16" TextAlignment="Center" />
+                                <TextBlock x:Name="AnnunciatorsLabel" Text="ANNONCIATEURS" Margin="6,0,0,0" Style="{StaticResource TelemetryPanelHeaderStyle}" />
+                            </StackPanel>
+                            <Border Style="{StaticResource TelemetryPanelSeparatorStyle}" />
+                            <ItemsControl x:Name="AnnunciatorsChips" ItemTemplate="{StaticResource TelemetryChipPillTemplate}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel Orientation="Horizontal" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                            </ItemsControl>
                         </StackPanel>
-                        <ItemsControl x:Name="AnnunciatorsChips" Margin="22,2,0,0">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <WrapPanel Orientation="Horizontal" />
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Border Background="{Binding ColorHex, Mode=OneWay, Converter={StaticResource HexColorToBrush}}"
-                                            CornerRadius="3" Padding="4,1" Margin="0,0,4,3">
-                                        <TextBlock Text="{Binding Label, Mode=OneWay}" FontSize="10" FontWeight="SemiBold" Foreground="#0A0E14" />
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </StackPanel>
-                    <Button x:Name="AnnunciatorsColorSwatch" Grid.Column="2" Tag="annunciators" Style="{StaticResource OverlayRowColorSwatchStyle}" VerticalAlignment="Top" Click="RowColorSwatch_Click" />
+                    </Border>
+                    <Button x:Name="AnnunciatorsColorSwatch" Grid.Column="2" Tag="annunciators" Style="{StaticResource OverlayRowColorSwatchStyle}" VerticalAlignment="Top" Margin="6,2,0,0" Click="RowColorSwatch_Click" />
                     <CheckBox x:Name="AnnunciatorsRowCheckbox" Grid.Column="3" Tag="annunciators" Style="{StaticResource OverlayRowCheckboxStyle}"
-                              VerticalAlignment="Top" Margin="8,0,0,0" Visibility="Collapsed"
+                              VerticalAlignment="Top" Margin="8,2,0,0" Visibility="Collapsed"
                               Checked="RowVisibilityCheckbox_Changed" Unchecked="RowVisibilityCheckbox_Changed" />
                 </Grid>
-                <Grid x:Name="RowPower" Margin="0,0,0,6">
+                <Grid x:Name="RowPower" Margin="0,0,0,8">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
@@ -495,168 +545,196 @@
                     </Grid.ColumnDefinitions>
                     <TextBlock x:Name="PowerDragHandle" Grid.Column="0" Text="⠿" Tag="power" VerticalAlignment="Top" Style="{StaticResource OverlayRowDragHandleStyle}"
                                PreviewMouseLeftButtonDown="RowDragHandle_PreviewMouseLeftButtonDown" />
-                    <StackPanel Grid.Column="1">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="🔌" Width="16" TextAlignment="Center" />
-                            <TextBlock x:Name="PowerLabel" Text="Alimentation :" Margin="6,0,0,0" Foreground="#DBE4EE" />
+                    <Border Grid.Column="1" Style="{StaticResource TelemetryPanelBorderStyle}">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="🔌" Width="16" TextAlignment="Center" />
+                                <TextBlock x:Name="PowerLabel" Text="ALIMENTATION" Margin="6,0,0,0" Style="{StaticResource TelemetryPanelHeaderStyle}" />
+                            </StackPanel>
+                            <Border Style="{StaticResource TelemetryPanelSeparatorStyle}" />
+                            <ItemsControl x:Name="PowerChips" ItemTemplate="{StaticResource TelemetryChipDotTemplate}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel Orientation="Horizontal" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                            </ItemsControl>
                         </StackPanel>
-                        <ItemsControl x:Name="PowerChips" Margin="22,2,0,0">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <WrapPanel Orientation="Horizontal" />
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Border Background="{Binding ColorHex, Mode=OneWay, Converter={StaticResource HexColorToBrush}}"
-                                            CornerRadius="3" Padding="4,1" Margin="0,0,4,3">
-                                        <TextBlock Text="{Binding Label, Mode=OneWay}" FontSize="10" FontWeight="SemiBold" Foreground="#0A0E14" />
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </StackPanel>
-                    <Button x:Name="PowerColorSwatch" Grid.Column="2" Tag="power" Style="{StaticResource OverlayRowColorSwatchStyle}" VerticalAlignment="Top" Click="RowColorSwatch_Click" />
+                    </Border>
+                    <Button x:Name="PowerColorSwatch" Grid.Column="2" Tag="power" Style="{StaticResource OverlayRowColorSwatchStyle}" VerticalAlignment="Top" Margin="6,2,0,0" Click="RowColorSwatch_Click" />
                     <CheckBox x:Name="PowerRowCheckbox" Grid.Column="3" Tag="power" Style="{StaticResource OverlayRowCheckboxStyle}"
-                              VerticalAlignment="Top" Margin="8,0,0,0" Visibility="Collapsed"
+                              VerticalAlignment="Top" Margin="8,2,0,0" Visibility="Collapsed"
                               Checked="RowVisibilityCheckbox_Changed" Unchecked="RowVisibilityCheckbox_Changed" />
                 </Grid>
-                <Grid x:Name="RowShields" Margin="0,0,0,6">
+                <Grid x:Name="RowShields" Margin="0,0,0,8">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <TextBlock x:Name="ShieldsDragHandle" Grid.Column="0" Text="⠿" Tag="shields" Style="{StaticResource OverlayRowDragHandleStyle}"
+                    <TextBlock x:Name="ShieldsDragHandle" Grid.Column="0" Text="⠿" Tag="shields" VerticalAlignment="Top" Style="{StaticResource OverlayRowDragHandleStyle}"
                                PreviewMouseLeftButtonDown="RowDragHandle_PreviewMouseLeftButtonDown" />
-                    <StackPanel Grid.Column="1" Orientation="Horizontal">
-                        <TextBlock Text="🛡" Width="16" TextAlignment="Center" />
-                        <TextBlock x:Name="ShieldsLabel" Text="Boucliers :" Margin="6,0,4,0" Foreground="#DBE4EE" />
-                        <TextBlock x:Name="ShieldsValue" Text="—" Foreground="#DBE4EE"
-                                   TextTrimming="CharacterEllipsis" MaxWidth="200" />
-                    </StackPanel>
-                    <Button x:Name="ShieldsColorSwatch" Grid.Column="2" Tag="shields" Style="{StaticResource OverlayRowColorSwatchStyle}" VerticalAlignment="Center" Click="RowColorSwatch_Click" />
+                    <Border Grid.Column="1" Style="{StaticResource TelemetryPanelBorderStyle}">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="🛡" Width="16" TextAlignment="Center" />
+                                <TextBlock x:Name="ShieldsLabel" Text="BOUCLIERS" Margin="6,0,0,0" Style="{StaticResource TelemetryPanelHeaderStyle}" />
+                            </StackPanel>
+                            <Border Style="{StaticResource TelemetryPanelSeparatorStyle}" />
+                            <TextBlock x:Name="ShieldsValue" Text="—" Style="{StaticResource TelemetryValueMonoStyle}" />
+                        </StackPanel>
+                    </Border>
+                    <Button x:Name="ShieldsColorSwatch" Grid.Column="2" Tag="shields" Style="{StaticResource OverlayRowColorSwatchStyle}" VerticalAlignment="Top" Margin="6,2,0,0" Click="RowColorSwatch_Click" />
                     <CheckBox x:Name="ShieldsRowCheckbox" Grid.Column="3" Tag="shields" Style="{StaticResource OverlayRowCheckboxStyle}"
-                              VerticalAlignment="Center" Margin="8,0,0,0" Visibility="Collapsed"
+                              VerticalAlignment="Top" Margin="8,2,0,0" Visibility="Collapsed"
                               Checked="RowVisibilityCheckbox_Changed" Unchecked="RowVisibilityCheckbox_Changed" />
                 </Grid>
-                <Grid x:Name="RowMasterMode" Margin="0,0,0,6">
+                <Grid x:Name="RowMasterMode" Margin="0,0,0,8">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <TextBlock x:Name="MasterModeDragHandle" Grid.Column="0" Text="⠿" Tag="masterMode" Style="{StaticResource OverlayRowDragHandleStyle}"
+                    <TextBlock x:Name="MasterModeDragHandle" Grid.Column="0" Text="⠿" Tag="masterMode" VerticalAlignment="Top" Style="{StaticResource OverlayRowDragHandleStyle}"
                                PreviewMouseLeftButtonDown="RowDragHandle_PreviewMouseLeftButtonDown" />
-                    <StackPanel Grid.Column="1" Orientation="Horizontal">
-                        <TextBlock Text="🎚" Width="16" TextAlignment="Center" />
-                        <TextBlock x:Name="MasterModeLabel" Text="Mode :" Margin="6,0,4,0" Foreground="#DBE4EE" />
-                        <TextBlock x:Name="MasterModeValue" Text="—" Foreground="#DBE4EE" />
-                    </StackPanel>
-                    <Button x:Name="MasterModeColorSwatch" Grid.Column="2" Tag="masterMode" Style="{StaticResource OverlayRowColorSwatchStyle}" VerticalAlignment="Center" Click="RowColorSwatch_Click" />
+                    <Border Grid.Column="1" Style="{StaticResource TelemetryPanelBorderStyle}">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="🎚" Width="16" TextAlignment="Center" />
+                                <TextBlock x:Name="MasterModeLabel" Text="MODE" Margin="6,0,0,0" Style="{StaticResource TelemetryPanelHeaderStyle}" />
+                            </StackPanel>
+                            <Border Style="{StaticResource TelemetryPanelSeparatorStyle}" />
+                            <TextBlock x:Name="MasterModeValue" Text="—" Style="{StaticResource TelemetryValueMonoStyle}" />
+                        </StackPanel>
+                    </Border>
+                    <Button x:Name="MasterModeColorSwatch" Grid.Column="2" Tag="masterMode" Style="{StaticResource OverlayRowColorSwatchStyle}" VerticalAlignment="Top" Margin="6,2,0,0" Click="RowColorSwatch_Click" />
                     <CheckBox x:Name="MasterModeRowCheckbox" Grid.Column="3" Tag="masterMode" Style="{StaticResource OverlayRowCheckboxStyle}"
-                              VerticalAlignment="Center" Margin="8,0,0,0" Visibility="Collapsed"
+                              VerticalAlignment="Top" Margin="8,2,0,0" Visibility="Collapsed"
                               Checked="RowVisibilityCheckbox_Changed" Unchecked="RowVisibilityCheckbox_Changed" />
                 </Grid>
-                <Grid x:Name="RowGForce" Margin="0,0,0,6">
+                <Grid x:Name="RowGForce" Margin="0,0,0,8">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <TextBlock x:Name="GForceDragHandle" Grid.Column="0" Text="⠿" Tag="gForce" Style="{StaticResource OverlayRowDragHandleStyle}"
+                    <TextBlock x:Name="GForceDragHandle" Grid.Column="0" Text="⠿" Tag="gForce" VerticalAlignment="Top" Style="{StaticResource OverlayRowDragHandleStyle}"
                                PreviewMouseLeftButtonDown="RowDragHandle_PreviewMouseLeftButtonDown" />
-                    <StackPanel Grid.Column="1" Orientation="Horizontal">
-                        <TextBlock Text="🌀" Width="16" TextAlignment="Center" />
-                        <TextBlock x:Name="GForceLabel" Text="G-force :" Margin="6,0,4,0" Foreground="#DBE4EE" />
-                        <TextBlock x:Name="GForceValue" Text="—" Foreground="#DBE4EE" />
-                    </StackPanel>
-                    <Button x:Name="GForceColorSwatch" Grid.Column="2" Tag="gForce" Style="{StaticResource OverlayRowColorSwatchStyle}" VerticalAlignment="Center" Click="RowColorSwatch_Click" />
+                    <Border Grid.Column="1" Style="{StaticResource TelemetryPanelBorderStyle}">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="🌀" Width="16" TextAlignment="Center" />
+                                <TextBlock x:Name="GForceLabel" Text="G-FORCE" Margin="6,0,0,0" Style="{StaticResource TelemetryPanelHeaderStyle}" />
+                            </StackPanel>
+                            <Border Style="{StaticResource TelemetryPanelSeparatorStyle}" />
+                            <TextBlock x:Name="GForceValue" Text="—" Style="{StaticResource TelemetryValueMonoStyle}" />
+                        </StackPanel>
+                    </Border>
+                    <Button x:Name="GForceColorSwatch" Grid.Column="2" Tag="gForce" Style="{StaticResource OverlayRowColorSwatchStyle}" VerticalAlignment="Top" Margin="6,2,0,0" Click="RowColorSwatch_Click" />
                     <CheckBox x:Name="GForceRowCheckbox" Grid.Column="3" Tag="gForce" Style="{StaticResource OverlayRowCheckboxStyle}"
-                              VerticalAlignment="Center" Margin="8,0,0,0" Visibility="Collapsed"
+                              VerticalAlignment="Top" Margin="8,2,0,0" Visibility="Collapsed"
                               Checked="RowVisibilityCheckbox_Changed" Unchecked="RowVisibilityCheckbox_Changed" />
                 </Grid>
-                <Grid x:Name="RowBoost" Margin="0,0,0,6">
+                <Grid x:Name="RowBoost" Margin="0,0,0,8">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <TextBlock x:Name="BoostDragHandle" Grid.Column="0" Text="⠿" Tag="boost" Style="{StaticResource OverlayRowDragHandleStyle}"
+                    <TextBlock x:Name="BoostDragHandle" Grid.Column="0" Text="⠿" Tag="boost" VerticalAlignment="Top" Style="{StaticResource OverlayRowDragHandleStyle}"
                                PreviewMouseLeftButtonDown="RowDragHandle_PreviewMouseLeftButtonDown" />
-                    <StackPanel Grid.Column="1" Orientation="Horizontal">
-                        <TextBlock Text="🔥" Width="16" TextAlignment="Center" />
-                        <TextBlock x:Name="BoostLabel" Text="Boost :" Margin="6,0,4,0" Foreground="#DBE4EE" />
-                        <TextBlock x:Name="BoostValue" Text="—" Foreground="#DBE4EE" />
-                    </StackPanel>
-                    <Button x:Name="BoostColorSwatch" Grid.Column="2" Tag="boost" Style="{StaticResource OverlayRowColorSwatchStyle}" VerticalAlignment="Center" Click="RowColorSwatch_Click" />
+                    <Border Grid.Column="1" Style="{StaticResource TelemetryPanelBorderStyle}">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="🔥" Width="16" TextAlignment="Center" />
+                                <TextBlock x:Name="BoostLabel" Text="BOOST" Margin="6,0,0,0" Style="{StaticResource TelemetryPanelHeaderStyle}" />
+                            </StackPanel>
+                            <Border Style="{StaticResource TelemetryPanelSeparatorStyle}" />
+                            <TextBlock x:Name="BoostValue" Text="—" Style="{StaticResource TelemetryValueMonoStyle}" />
+                        </StackPanel>
+                    </Border>
+                    <Button x:Name="BoostColorSwatch" Grid.Column="2" Tag="boost" Style="{StaticResource OverlayRowColorSwatchStyle}" VerticalAlignment="Top" Margin="6,2,0,0" Click="RowColorSwatch_Click" />
                     <CheckBox x:Name="BoostRowCheckbox" Grid.Column="3" Tag="boost" Style="{StaticResource OverlayRowCheckboxStyle}"
-                              VerticalAlignment="Center" Margin="8,0,0,0" Visibility="Collapsed"
+                              VerticalAlignment="Top" Margin="8,2,0,0" Visibility="Collapsed"
                               Checked="RowVisibilityCheckbox_Changed" Unchecked="RowVisibilityCheckbox_Changed" />
                 </Grid>
-                <Grid x:Name="RowFuel" Margin="0,0,0,6">
+                <Grid x:Name="RowFuel" Margin="0,0,0,8">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <TextBlock x:Name="FuelDragHandle" Grid.Column="0" Text="⠿" Tag="fuel" Style="{StaticResource OverlayRowDragHandleStyle}"
+                    <TextBlock x:Name="FuelDragHandle" Grid.Column="0" Text="⠿" Tag="fuel" VerticalAlignment="Top" Style="{StaticResource OverlayRowDragHandleStyle}"
                                PreviewMouseLeftButtonDown="RowDragHandle_PreviewMouseLeftButtonDown" />
-                    <StackPanel Grid.Column="1" Orientation="Horizontal">
-                        <TextBlock Text="⛽" Width="16" TextAlignment="Center" />
-                        <TextBlock x:Name="FuelLabel" Text="Carburant :" Margin="6,0,4,0" Foreground="#DBE4EE" />
-                        <TextBlock x:Name="FuelValue" Text="—" Foreground="#DBE4EE" />
-                    </StackPanel>
-                    <Button x:Name="FuelColorSwatch" Grid.Column="2" Tag="fuel" Style="{StaticResource OverlayRowColorSwatchStyle}" VerticalAlignment="Center" Click="RowColorSwatch_Click" />
+                    <Border Grid.Column="1" Style="{StaticResource TelemetryPanelBorderStyle}">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="⛽" Width="16" TextAlignment="Center" />
+                                <TextBlock x:Name="FuelLabel" Text="CARBURANT" Margin="6,0,0,0" Style="{StaticResource TelemetryPanelHeaderStyle}" />
+                            </StackPanel>
+                            <Border Style="{StaticResource TelemetryPanelSeparatorStyle}" />
+                            <TextBlock x:Name="FuelValue" Text="—" Style="{StaticResource TelemetryValueMonoStyle}" />
+                        </StackPanel>
+                    </Border>
+                    <Button x:Name="FuelColorSwatch" Grid.Column="2" Tag="fuel" Style="{StaticResource OverlayRowColorSwatchStyle}" VerticalAlignment="Top" Margin="6,2,0,0" Click="RowColorSwatch_Click" />
                     <CheckBox x:Name="FuelRowCheckbox" Grid.Column="3" Tag="fuel" Style="{StaticResource OverlayRowCheckboxStyle}"
-                              VerticalAlignment="Center" Margin="8,0,0,0" Visibility="Collapsed"
+                              VerticalAlignment="Top" Margin="8,2,0,0" Visibility="Collapsed"
                               Checked="RowVisibilityCheckbox_Changed" Unchecked="RowVisibilityCheckbox_Changed" />
                 </Grid>
-                <Grid x:Name="RowFlightInstruments" Margin="0,0,0,6">
+                <Grid x:Name="RowFlightInstruments" Margin="0,0,0,8">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <TextBlock x:Name="FlightInstrumentsDragHandle" Grid.Column="0" Text="⠿" Tag="flightInstruments" Style="{StaticResource OverlayRowDragHandleStyle}"
+                    <TextBlock x:Name="FlightInstrumentsDragHandle" Grid.Column="0" Text="⠿" Tag="flightInstruments" VerticalAlignment="Top" Style="{StaticResource OverlayRowDragHandleStyle}"
                                PreviewMouseLeftButtonDown="RowDragHandle_PreviewMouseLeftButtonDown" />
-                    <StackPanel Grid.Column="1" Orientation="Horizontal">
-                        <TextBlock Text="✈" Width="16" TextAlignment="Center" />
-                        <TextBlock x:Name="FlightInstrumentsLabel" Text="Instruments :" Margin="6,0,4,0" Foreground="#DBE4EE" />
-                        <TextBlock x:Name="FlightInstrumentsValue" Text="—" Foreground="#DBE4EE"
-                                   TextTrimming="CharacterEllipsis" MaxWidth="220" />
-                    </StackPanel>
-                    <Button x:Name="FlightInstrumentsColorSwatch" Grid.Column="2" Tag="flightInstruments" Style="{StaticResource OverlayRowColorSwatchStyle}" VerticalAlignment="Center" Click="RowColorSwatch_Click" />
+                    <Border Grid.Column="1" Style="{StaticResource TelemetryPanelBorderStyle}">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="✈" Width="16" TextAlignment="Center" />
+                                <TextBlock x:Name="FlightInstrumentsLabel" Text="INSTRUMENTS" Margin="6,0,0,0" Style="{StaticResource TelemetryPanelHeaderStyle}" />
+                            </StackPanel>
+                            <Border Style="{StaticResource TelemetryPanelSeparatorStyle}" />
+                            <TextBlock x:Name="FlightInstrumentsValue" Text="—" Style="{StaticResource TelemetryValueMonoStyle}" />
+                        </StackPanel>
+                    </Border>
+                    <Button x:Name="FlightInstrumentsColorSwatch" Grid.Column="2" Tag="flightInstruments" Style="{StaticResource OverlayRowColorSwatchStyle}" VerticalAlignment="Top" Margin="6,2,0,0" Click="RowColorSwatch_Click" />
                     <CheckBox x:Name="FlightInstrumentsRowCheckbox" Grid.Column="3" Tag="flightInstruments" Style="{StaticResource OverlayRowCheckboxStyle}"
-                              VerticalAlignment="Center" Margin="8,0,0,0" Visibility="Collapsed"
+                              VerticalAlignment="Top" Margin="8,2,0,0" Visibility="Collapsed"
                               Checked="RowVisibilityCheckbox_Changed" Unchecked="RowVisibilityCheckbox_Changed" />
                 </Grid>
-                <Grid x:Name="RowForceFeedback" Margin="0,0,0,6">
+                <Grid x:Name="RowForceFeedback" Margin="0,0,0,8">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <TextBlock x:Name="ForceFeedbackDragHandle" Grid.Column="0" Text="⠿" Tag="forceFeedback" Style="{StaticResource OverlayRowDragHandleStyle}"
+                    <TextBlock x:Name="ForceFeedbackDragHandle" Grid.Column="0" Text="⠿" Tag="forceFeedback" VerticalAlignment="Top" Style="{StaticResource OverlayRowDragHandleStyle}"
                                PreviewMouseLeftButtonDown="RowDragHandle_PreviewMouseLeftButtonDown" />
-                    <StackPanel Grid.Column="1" Orientation="Horizontal">
-                        <TextBlock Text="📳" Width="16" TextAlignment="Center" />
-                        <TextBlock x:Name="ForceFeedbackLabel" Text="Retour de force :" Margin="6,0,4,0" Foreground="#DBE4EE" />
-                        <TextBlock x:Name="ForceFeedbackValue" Text="—" Foreground="#DBE4EE" />
-                    </StackPanel>
-                    <Button x:Name="ForceFeedbackColorSwatch" Grid.Column="2" Tag="forceFeedback" Style="{StaticResource OverlayRowColorSwatchStyle}" VerticalAlignment="Center" Click="RowColorSwatch_Click" />
+                    <Border Grid.Column="1" Style="{StaticResource TelemetryPanelBorderStyle}">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="📳" Width="16" TextAlignment="Center" />
+                                <TextBlock x:Name="ForceFeedbackLabel" Text="RETOUR DE FORCE" Margin="6,0,0,0" Style="{StaticResource TelemetryPanelHeaderStyle}" />
+                            </StackPanel>
+                            <Border Style="{StaticResource TelemetryPanelSeparatorStyle}" />
+                            <TextBlock x:Name="ForceFeedbackValue" Text="—" Style="{StaticResource TelemetryValueMonoStyle}" />
+                        </StackPanel>
+                    </Border>
+                    <Button x:Name="ForceFeedbackColorSwatch" Grid.Column="2" Tag="forceFeedback" Style="{StaticResource OverlayRowColorSwatchStyle}" VerticalAlignment="Top" Margin="6,2,0,0" Click="RowColorSwatch_Click" />
                     <CheckBox x:Name="ForceFeedbackRowCheckbox" Grid.Column="3" Tag="forceFeedback" Style="{StaticResource OverlayRowCheckboxStyle}"
-                              VerticalAlignment="Center" Margin="8,0,0,0" Visibility="Collapsed"
+                              VerticalAlignment="Top" Margin="8,2,0,0" Visibility="Collapsed"
                               Checked="RowVisibilityCheckbox_Changed" Unchecked="RowVisibilityCheckbox_Changed" />
                 </Grid>
-                <Grid x:Name="RowIfcsToggles" Margin="0,0,0,6">
+                <Grid x:Name="RowIfcsToggles" Margin="0,0,0,8">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
@@ -665,90 +743,97 @@
                     </Grid.ColumnDefinitions>
                     <TextBlock x:Name="IfcsTogglesDragHandle" Grid.Column="0" Text="⠿" Tag="ifcsToggles" VerticalAlignment="Top" Style="{StaticResource OverlayRowDragHandleStyle}"
                                PreviewMouseLeftButtonDown="RowDragHandle_PreviewMouseLeftButtonDown" />
-                    <StackPanel Grid.Column="1">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="⚙" Width="16" TextAlignment="Center" />
-                            <TextBlock x:Name="IfcsTogglesLabel" Text="IFCS :" Margin="6,0,0,0" Foreground="#DBE4EE" />
+                    <Border Grid.Column="1" Style="{StaticResource TelemetryPanelBorderStyle}">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="⚙" Width="16" TextAlignment="Center" />
+                                <TextBlock x:Name="IfcsTogglesLabel" Text="IFCS" Margin="6,0,0,0" Style="{StaticResource TelemetryPanelHeaderStyle}" />
+                            </StackPanel>
+                            <Border Style="{StaticResource TelemetryPanelSeparatorStyle}" />
+                            <ItemsControl x:Name="IfcsTogglesChips" ItemTemplate="{StaticResource TelemetryChipDotTemplate}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel Orientation="Horizontal" MaxWidth="220" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                            </ItemsControl>
                         </StackPanel>
-                        <ItemsControl x:Name="IfcsTogglesChips" Margin="22,2,0,0">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <WrapPanel Orientation="Horizontal" MaxWidth="220" />
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Border Background="{Binding ColorHex, Mode=OneWay, Converter={StaticResource HexColorToBrush}}"
-                                            CornerRadius="3" Padding="4,1" Margin="0,0,4,3">
-                                        <TextBlock Text="{Binding Label, Mode=OneWay}" FontSize="10" FontWeight="SemiBold" Foreground="#0A0E14" />
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </StackPanel>
-                    <Button x:Name="IfcsTogglesColorSwatch" Grid.Column="2" Tag="ifcsToggles" Style="{StaticResource OverlayRowColorSwatchStyle}" VerticalAlignment="Top" Click="RowColorSwatch_Click" />
+                    </Border>
+                    <Button x:Name="IfcsTogglesColorSwatch" Grid.Column="2" Tag="ifcsToggles" Style="{StaticResource OverlayRowColorSwatchStyle}" VerticalAlignment="Top" Margin="6,2,0,0" Click="RowColorSwatch_Click" />
                     <CheckBox x:Name="IfcsTogglesRowCheckbox" Grid.Column="3" Tag="ifcsToggles" Style="{StaticResource OverlayRowCheckboxStyle}"
-                              VerticalAlignment="Top" Margin="8,0,0,0" Visibility="Collapsed"
+                              VerticalAlignment="Top" Margin="8,2,0,0" Visibility="Collapsed"
                               Checked="RowVisibilityCheckbox_Changed" Unchecked="RowVisibilityCheckbox_Changed" />
                 </Grid>
-                <Grid x:Name="RowActorStatus" Margin="0,0,0,6">
+                <Grid x:Name="RowActorStatus" Margin="0,0,0,8">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <TextBlock x:Name="ActorStatusDragHandle" Grid.Column="0" Text="⠿" Tag="actorStatus" Style="{StaticResource OverlayRowDragHandleStyle}"
+                    <TextBlock x:Name="ActorStatusDragHandle" Grid.Column="0" Text="⠿" Tag="actorStatus" VerticalAlignment="Top" Style="{StaticResource OverlayRowDragHandleStyle}"
                                PreviewMouseLeftButtonDown="RowDragHandle_PreviewMouseLeftButtonDown" />
-                    <StackPanel Grid.Column="1" Orientation="Horizontal">
-                        <TextBlock Text="🧍" Width="16" TextAlignment="Center" />
-                        <TextBlock x:Name="ActorStatusLabel" Text="Statut :" Margin="6,0,4,0" Foreground="#DBE4EE" />
-                        <TextBlock x:Name="ActorStatusValue" Text="—" Foreground="#DBE4EE"
-                                   TextTrimming="CharacterEllipsis" MaxWidth="200" />
-                    </StackPanel>
-                    <Button x:Name="ActorStatusColorSwatch" Grid.Column="2" Tag="actorStatus" Style="{StaticResource OverlayRowColorSwatchStyle}" VerticalAlignment="Center" Click="RowColorSwatch_Click" />
+                    <Border Grid.Column="1" Style="{StaticResource TelemetryPanelBorderStyle}">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="🧍" Width="16" TextAlignment="Center" />
+                                <TextBlock x:Name="ActorStatusLabel" Text="STATUT" Margin="6,0,0,0" Style="{StaticResource TelemetryPanelHeaderStyle}" />
+                            </StackPanel>
+                            <Border Style="{StaticResource TelemetryPanelSeparatorStyle}" />
+                            <TextBlock x:Name="ActorStatusValue" Text="—" Style="{StaticResource TelemetryValueMonoStyle}" />
+                        </StackPanel>
+                    </Border>
+                    <Button x:Name="ActorStatusColorSwatch" Grid.Column="2" Tag="actorStatus" Style="{StaticResource OverlayRowColorSwatchStyle}" VerticalAlignment="Top" Margin="6,2,0,0" Click="RowColorSwatch_Click" />
                     <CheckBox x:Name="ActorStatusRowCheckbox" Grid.Column="3" Tag="actorStatus" Style="{StaticResource OverlayRowCheckboxStyle}"
-                              VerticalAlignment="Center" Margin="8,0,0,0" Visibility="Collapsed"
+                              VerticalAlignment="Top" Margin="8,2,0,0" Visibility="Collapsed"
                               Checked="RowVisibilityCheckbox_Changed" Unchecked="RowVisibilityCheckbox_Changed" />
                 </Grid>
-                <Grid x:Name="RowActorVitals" Margin="0,0,0,6">
+                <Grid x:Name="RowActorVitals" Margin="0,0,0,8">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <TextBlock x:Name="ActorVitalsDragHandle" Grid.Column="0" Text="⠿" Tag="actorVitals" Style="{StaticResource OverlayRowDragHandleStyle}"
+                    <TextBlock x:Name="ActorVitalsDragHandle" Grid.Column="0" Text="⠿" Tag="actorVitals" VerticalAlignment="Top" Style="{StaticResource OverlayRowDragHandleStyle}"
                                PreviewMouseLeftButtonDown="RowDragHandle_PreviewMouseLeftButtonDown" />
-                    <StackPanel Grid.Column="1" Orientation="Horizontal">
-                        <TextBlock Text="❤" Width="16" TextAlignment="Center" />
-                        <TextBlock x:Name="ActorVitalsLabel" Text="Vitaux :" Margin="6,0,4,0" Foreground="#DBE4EE" />
-                        <TextBlock x:Name="ActorVitalsValue" Text="—" Foreground="#DBE4EE"
-                                   TextTrimming="CharacterEllipsis" MaxWidth="220" />
-                    </StackPanel>
-                    <Button x:Name="ActorVitalsColorSwatch" Grid.Column="2" Tag="actorVitals" Style="{StaticResource OverlayRowColorSwatchStyle}" VerticalAlignment="Center" Click="RowColorSwatch_Click" />
+                    <Border Grid.Column="1" Style="{StaticResource TelemetryPanelBorderStyle}">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="❤" Width="16" TextAlignment="Center" />
+                                <TextBlock x:Name="ActorVitalsLabel" Text="VITAUX" Margin="6,0,0,0" Style="{StaticResource TelemetryPanelHeaderStyle}" />
+                            </StackPanel>
+                            <Border Style="{StaticResource TelemetryPanelSeparatorStyle}" />
+                            <TextBlock x:Name="ActorVitalsValue" Text="—" Style="{StaticResource TelemetryValueMonoStyle}" />
+                        </StackPanel>
+                    </Border>
+                    <Button x:Name="ActorVitalsColorSwatch" Grid.Column="2" Tag="actorVitals" Style="{StaticResource OverlayRowColorSwatchStyle}" VerticalAlignment="Top" Margin="6,2,0,0" Click="RowColorSwatch_Click" />
                     <CheckBox x:Name="ActorVitalsRowCheckbox" Grid.Column="3" Tag="actorVitals" Style="{StaticResource OverlayRowCheckboxStyle}"
-                              VerticalAlignment="Center" Margin="8,0,0,0" Visibility="Collapsed"
+                              VerticalAlignment="Top" Margin="8,2,0,0" Visibility="Collapsed"
                               Checked="RowVisibilityCheckbox_Changed" Unchecked="RowVisibilityCheckbox_Changed" />
                 </Grid>
-                <Grid x:Name="RowEnvironment" Margin="0,0,0,6">
+                <Grid x:Name="RowEnvironment" Margin="0,0,0,8">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <TextBlock x:Name="EnvironmentDragHandle" Grid.Column="0" Text="⠿" Tag="environment" Style="{StaticResource OverlayRowDragHandleStyle}"
+                    <TextBlock x:Name="EnvironmentDragHandle" Grid.Column="0" Text="⠿" Tag="environment" VerticalAlignment="Top" Style="{StaticResource OverlayRowDragHandleStyle}"
                                PreviewMouseLeftButtonDown="RowDragHandle_PreviewMouseLeftButtonDown" />
-                    <StackPanel Grid.Column="1" Orientation="Horizontal">
-                        <TextBlock Text="🌡" Width="16" TextAlignment="Center" />
-                        <TextBlock x:Name="EnvironmentLabel" Text="Environnement :" Margin="6,0,4,0" Foreground="#DBE4EE" />
-                        <TextBlock x:Name="EnvironmentValue" Text="—" Foreground="#DBE4EE"
-                                   TextTrimming="CharacterEllipsis" MaxWidth="220" />
-                    </StackPanel>
-                    <Button x:Name="EnvironmentColorSwatch" Grid.Column="2" Tag="environment" Style="{StaticResource OverlayRowColorSwatchStyle}" VerticalAlignment="Center" Click="RowColorSwatch_Click" />
+                    <Border Grid.Column="1" Style="{StaticResource TelemetryPanelBorderStyle}">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="🌡" Width="16" TextAlignment="Center" />
+                                <TextBlock x:Name="EnvironmentLabel" Text="ENVIRONNEMENT" Margin="6,0,0,0" Style="{StaticResource TelemetryPanelHeaderStyle}" />
+                            </StackPanel>
+                            <Border Style="{StaticResource TelemetryPanelSeparatorStyle}" />
+                            <TextBlock x:Name="EnvironmentValue" Text="—" Style="{StaticResource TelemetryValueMonoStyle}" />
+                        </StackPanel>
+                    </Border>
+                    <Button x:Name="EnvironmentColorSwatch" Grid.Column="2" Tag="environment" Style="{StaticResource OverlayRowColorSwatchStyle}" VerticalAlignment="Top" Margin="6,2,0,0" Click="RowColorSwatch_Click" />
                     <CheckBox x:Name="EnvironmentRowCheckbox" Grid.Column="3" Tag="environment" Style="{StaticResource OverlayRowCheckboxStyle}"
-                              VerticalAlignment="Center" Margin="8,0,0,0" Visibility="Collapsed"
+                              VerticalAlignment="Top" Margin="8,2,0,0" Visibility="Collapsed"
                               Checked="RowVisibilityCheckbox_Changed" Unchecked="RowVisibilityCheckbox_Changed" />
                 </Grid>
                 <Grid x:Name="RowWeapons">
@@ -758,17 +843,21 @@
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <TextBlock x:Name="WeaponsDragHandle" Grid.Column="0" Text="⠿" Tag="weapons" Style="{StaticResource OverlayRowDragHandleStyle}"
+                    <TextBlock x:Name="WeaponsDragHandle" Grid.Column="0" Text="⠿" Tag="weapons" VerticalAlignment="Top" Style="{StaticResource OverlayRowDragHandleStyle}"
                                PreviewMouseLeftButtonDown="RowDragHandle_PreviewMouseLeftButtonDown" />
-                    <StackPanel Grid.Column="1" Orientation="Horizontal">
-                        <TextBlock Text="🔫" Width="16" TextAlignment="Center" />
-                        <TextBlock x:Name="WeaponsLabel" Text="Armes :" Margin="6,0,4,0" Foreground="#DBE4EE" />
-                        <TextBlock x:Name="WeaponsValue" Text="—" Foreground="#DBE4EE"
-                                   TextTrimming="CharacterEllipsis" MaxWidth="220" />
-                    </StackPanel>
-                    <Button x:Name="WeaponsColorSwatch" Grid.Column="2" Tag="weapons" Style="{StaticResource OverlayRowColorSwatchStyle}" VerticalAlignment="Center" Click="RowColorSwatch_Click" />
+                    <Border Grid.Column="1" Style="{StaticResource TelemetryPanelBorderStyle}">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="🔫" Width="16" TextAlignment="Center" />
+                                <TextBlock x:Name="WeaponsLabel" Text="ARMES" Margin="6,0,0,0" Style="{StaticResource TelemetryPanelHeaderStyle}" />
+                            </StackPanel>
+                            <Border Style="{StaticResource TelemetryPanelSeparatorStyle}" />
+                            <TextBlock x:Name="WeaponsValue" Text="—" Style="{StaticResource TelemetryValueMonoStyle}" />
+                        </StackPanel>
+                    </Border>
+                    <Button x:Name="WeaponsColorSwatch" Grid.Column="2" Tag="weapons" Style="{StaticResource OverlayRowColorSwatchStyle}" VerticalAlignment="Top" Margin="6,2,0,0" Click="RowColorSwatch_Click" />
                     <CheckBox x:Name="WeaponsRowCheckbox" Grid.Column="3" Tag="weapons" Style="{StaticResource OverlayRowCheckboxStyle}"
-                              VerticalAlignment="Center" Margin="8,0,0,0" Visibility="Collapsed"
+                              VerticalAlignment="Top" Margin="8,2,0,0" Visibility="Collapsed"
                               Checked="RowVisibilityCheckbox_Changed" Unchecked="RowVisibilityCheckbox_Changed" />
                 </Grid>
                 </StackPanel>

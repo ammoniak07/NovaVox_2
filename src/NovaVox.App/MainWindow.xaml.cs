@@ -3078,16 +3078,20 @@ public partial class MainWindow : Window
     // pression, heart_rate, atmospheric_density qui sont déjà dans leur unité
     // naturelle.
 
+    /// <summary>Aligne "LIBELLÉ   valeur" sur colonnes fixes (police monospace du panneau) — voir TelemetryValueMonoStyle/TelemetryPanelHeaderStyle (OverlayWindow.xaml).</summary>
+    private static string TelemetryLine(string label, string value) => string.Format("{0,-10}{1}", label, value);
+
     private void UpdateOverlayFromTelemetryVehicleInfo(TelemetryStreamResponse frame)
     {
         var v = frame.Vehicle?.State;
         if (v is null) return;
-        var parts = new List<string>();
-        if (!string.IsNullOrEmpty(v.Name)) parts.Add(v.Name);
-        if (!string.IsNullOrEmpty(v.ClassName) && v.ClassName != v.Name) parts.Add($"({v.ClassName})");
-        if (!string.IsNullOrEmpty(v.Manufacturer)) parts.Add(v.Manufacturer);
-        if (v.HasHealth) parts.Add($"{v.Health * 100:0}%");
-        _overlayWindow?.SetVehicleInfo(string.Join(" · ", parts));
+        var lines = new List<string>();
+        if (!string.IsNullOrEmpty(v.Name)) lines.Add(v.Name);
+        var sub = new List<string>();
+        if (!string.IsNullOrEmpty(v.Manufacturer)) sub.Add(v.Manufacturer);
+        if (v.HasHealth) sub.Add($"{v.Health * 100:0}%");
+        if (sub.Count > 0) lines.Add(string.Join(" · ", sub));
+        _overlayWindow?.SetVehicleInfo(string.Join("\n", lines));
     }
 
     /// <summary>Pastille colorée pour une Availability IFCS (enabled/active) — vert si active, jaune si réglable mais inactive, gris sinon.</summary>
@@ -3181,9 +3185,9 @@ public partial class MainWindow : Window
     {
         var s = frame.Vehicle?.State?.Shields;
         if (s is null) return;
-        var text = $"{s.Level * 100:0}%";
-        if (s.Faces.Count > 0) text += " · " + string.Join("/", s.Faces.Select(f => $"{f * 100:0}%"));
-        _overlayWindow?.SetShields(text);
+        var lines = new List<string> { TelemetryLine("NIVEAU", $"{s.Level * 100:0}%") };
+        if (s.Faces.Count > 0) lines.Add(string.Join(" / ", s.Faces.Select(f => $"{f * 100:0}%")));
+        _overlayWindow?.SetShields(string.Join("\n", lines));
     }
 
     private void UpdateOverlayFromTelemetryMasterMode(TelemetryStreamResponse frame)
@@ -3211,20 +3215,18 @@ public partial class MainWindow : Window
     {
         var boost = frame.Vehicle?.State?.Flight?.Instruments?.Boost;
         if (boost is null) return;
-        var text = boost.Engaged
-            ? $"ON · {boost.Output * 100:0}% · Réserves {boost.Reserves * 100:0}%"
-            : $"OFF · Réserves {boost.Reserves * 100:0}%";
-        if (boost.Critical) text += " · CRIT";
-        _overlayWindow?.SetBoost(text);
+        var line1 = boost.Engaged ? TelemetryLine("SORTIE", $"{boost.Output * 100:0}%") : "OFF";
+        var line2 = TelemetryLine("RÉSERVES", $"{boost.Reserves * 100:0}%") + (boost.Critical ? "  CRIT" : "");
+        _overlayWindow?.SetBoost($"{line1}\n{line2}");
     }
 
     private void UpdateOverlayFromTelemetryFuel(TelemetryStreamResponse frame)
     {
         var instruments = frame.Vehicle?.State?.Flight?.Instruments;
         if (instruments is null) return;
-        var text = $"H2 {instruments.HydrogenFuel * 100:0}%";
-        if (instruments.HasQuantumFuel) text += $" · QT {instruments.QuantumFuel * 100:0}%";
-        _overlayWindow?.SetFuel(text);
+        var lines = new List<string> { TelemetryLine("H2", $"{instruments.HydrogenFuel * 100:0}%") };
+        if (instruments.HasQuantumFuel) lines.Add(TelemetryLine("QUANTIQUE", $"{instruments.QuantumFuel * 100:0}%"));
+        _overlayWindow?.SetFuel(string.Join("\n", lines));
     }
 
     private void UpdateOverlayFromTelemetryFlightInstruments(TelemetryStreamResponse frame)
@@ -3278,17 +3280,17 @@ public partial class MainWindow : Window
         if (a is null) return;
         var locomotion = a.Locomotion switch
         {
-            ActorLocomotionState.OnFoot => "À pied",
+            ActorLocomotionState.OnFoot => "À PIED",
             ActorLocomotionState.Eva => "EVA",
             ActorLocomotionState.Seated => a.CrewRole switch
             {
-                ActorCrewRole.Pilot => "Pilote",
-                ActorCrewRole.Gunner => "Tourelle",
-                _ => "Assis",
+                ActorCrewRole.Pilot => "PILOTE",
+                ActorCrewRole.Gunner => "TOURELLE",
+                _ => "ASSIS",
             },
             _ => "—",
         };
-        _overlayWindow?.SetActorStatus($"{locomotion} · {a.UecBalance:N0} aUEC");
+        _overlayWindow?.SetActorStatus($"{locomotion}\n{a.UecBalance:N0} aUEC");
     }
 
     private void UpdateOverlayFromTelemetryActorVitals(TelemetryStreamResponse frame)
@@ -3296,15 +3298,28 @@ public partial class MainWindow : Window
         var v = frame.Actor?.Vitals;
         if (v is null) return;
         static string Pct(Gauge g) => g.Max > 0 ? $"{g.Current / g.Max * 100:0}%" : "—";
-        _overlayWindow?.SetActorVitals($"❤ {Pct(v.Health)} · O2 {Pct(v.Oxygen)} · Faim {Pct(v.Hunger)} · Soif {Pct(v.Thirst)} · {v.HeartRate:0}bpm");
+        var lines = new[]
+        {
+            TelemetryLine("SANTÉ", Pct(v.Health)),
+            TelemetryLine("OXYGÈNE", Pct(v.Oxygen)),
+            TelemetryLine("FAIM", Pct(v.Hunger)),
+            TelemetryLine("SOIF", Pct(v.Thirst)),
+            $"♥ {v.HeartRate:0} bpm",
+        };
+        _overlayWindow?.SetActorVitals(string.Join("\n", lines));
     }
 
     private void UpdateOverlayFromTelemetryEnvironment(TelemetryStreamResponse frame)
     {
         var e = frame.Actor?.Environment;
         if (e is null) return;
-        var breathable = e.BreathableAtmosphere ? "Respirable" : "Non respirable";
-        _overlayWindow?.SetEnvironment($"{e.ExternalTemperature:0}°C · Rad {e.AmbientRadiationRate:0.00} · {breathable}");
+        var lines = new[]
+        {
+            TelemetryLine("TEMP.", $"{e.ExternalTemperature:0}°C"),
+            TelemetryLine("RADIATION", $"{e.AmbientRadiationRate:0.00}"),
+            e.BreathableAtmosphere ? "Respirable" : "Non respirable",
+        };
+        _overlayWindow?.SetEnvironment(string.Join("\n", lines));
     }
 
     private void UpdateOverlayFromTelemetryWeapons(TelemetryStreamResponse frame)
@@ -3312,13 +3327,17 @@ public partial class MainWindow : Window
         var w = frame.Weapons;
         if (w is null) return;
         var ready = w.Weapons.Count(x => x.ReadyToFire);
-        var text = $"Preset {w.PresetIndex} · {ready}/{w.Weapons.Count} prêtes";
+        var lines = new List<string>
+        {
+            TelemetryLine("PRESET", w.PresetIndex.ToString()),
+            TelemetryLine("PRÊTES", $"{ready}/{w.Weapons.Count}"),
+        };
         foreach (var cm in w.Countermeasures)
         {
-            var label = cm.Type == Countermeasures.Types.CountermeasureType.Decoy ? "Leurres" : "Brouillage";
-            text += $" · {label} {cm.Amount}";
+            var label = cm.Type == Countermeasures.Types.CountermeasureType.Decoy ? "LEURRES" : "BROUILLAGE";
+            lines.Add(TelemetryLine(label, cm.Amount.ToString()));
         }
-        _overlayWindow?.SetWeapons(text);
+        _overlayWindow?.SetWeapons(string.Join("\n", lines));
     }
 
     /// <summary>Visibilité contextuelle du tableau de bord selon le poste (voir OverlayWindow.SetSeatContext/SeatRelevance) — réutilise ClassifyActorSeat, déjà utilisée pour le changement de profil automatique.</summary>
