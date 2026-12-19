@@ -40,7 +40,8 @@ public static class UiLocalization
         UiLocalizationViewModels.Entries,
         UiLocalizationServices.Entries,
         UiLocalizationCombat.Entries,
-        UiLocalizationData.Entries
+        UiLocalizationData.Entries,
+        UiLocalizationTelemetry.Entries
     );
 
     private static IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> Merge(

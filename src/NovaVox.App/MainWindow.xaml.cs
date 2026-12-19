@@ -30,8 +30,10 @@ using NovaVox.Core.Gemini;
 using NovaVox.Core.Hotkeys;
 using NovaVox.Core.Localization;
 using NovaVox.Core.Speech;
+using NovaVox.Core.Telemetry;
 using NovaVox.Core.Tts;
 using NovaVox.Core.Update;
+using Sc.Game.Telemetry.V1;
 
 namespace NovaVox.App;
 
@@ -90,6 +92,15 @@ public partial class MainWindow : Window
 
     private const int MicGateMax = 4000; // doit correspondre au Maximum de MicGateSlider
     private readonly MicLevelMonitor _micLevelMonitor = new();
+
+    /// <summary>Télémétrie officielle du jeu (service gRPC local, voir Réglages > 📡 Télémétrie) — voir InitializeTelemetry/OnTelemetryFrame.</summary>
+    private GameTelemetryClient? _telemetryClient;
+    /// <summary>Dernière valeur connue de CrimeStat (voir OnTelemetryFrame) — pour ne parler qu'un VRAI changement, jamais à chaque frame (~20/s) tant que la valeur ne bouge pas.</summary>
+    private uint? _lastTelemetryCrimeStat;
+    /// <summary>Dernier état de voyage quantique connu (voir OnTelemetryFrame) — l'annonce ETA ne doit se déclencher qu'à la bascule vers "en voyage", jamais à chaque frame tant qu'on y reste déjà.</summary>
+    private QuantumTravelState? _lastTelemetryQuantumState;
+    /// <summary>Visage (face) de bouclier déjà annoncé comme critique récemment, pour ne pas spammer la même alerte à chaque frame tant qu'il reste sous le seuil — voir OnTelemetryFrame.</summary>
+    private readonly HashSet<int> _telemetryShieldCriticalFacesAnnounced = new();
 
     private GameLogWatcher? _gameLogWatcher;
     private readonly ObservableCollection<GameLogPhraseRowVm> _gameLogPhraseRows = new();
@@ -244,6 +255,7 @@ public partial class MainWindow : Window
         LoadSettingsIntoControls();
         ApplyUiTranslations();
         InitializeVoiceOrchestrator();
+        InitializeTelemetry();
         InitializeVoskCatalog();
         InitializePiperCatalog();
         InitializeGeminiChat();
@@ -539,7 +551,9 @@ public partial class MainWindow : Window
             $"gamelog_actif={ai.GameLogEnabled} gamelog_annonce={ai.GameLogAnnounceEvents} pseudo_rsi={ai.GameLogPlayerHandle} " +
             $"gemini_actif={ai.GeminiEnabled} gemini_modèle={ai.GeminiModel} gemini_clé={(ai.GeminiApiKey.Length > 0 ? "définie" : "vide")} " +
             $"gemini_nom={ai.GeminiName} gemini_longueur_réponse={ai.GeminiResponseLength} " +
-            $"gemini_contexte={(ai.GeminiCustomContext.Length > 0 ? $"défini ({ai.GeminiCustomContext.Length} car.)" : "vide")}";
+            $"gemini_contexte={(ai.GeminiCustomContext.Length > 0 ? $"défini ({ai.GeminiCustomContext.Length} car.)" : "vide")} " +
+            $"télémétrie_active={ai.TelemetryEnabled} télémétrie_hôte={ai.TelemetryHost}:{ai.TelemetryPort} " +
+            $"télémétrie_phrase={(ai.TelemetryPassphrase.Length > 0 ? "définie" : "vide")}";
     }
 
     private string OverlaySettingsLogSummary()
@@ -1399,6 +1413,7 @@ public partial class MainWindow : Window
         // Crédite le vaisseau en cours et le temps de jeu écoulé jusqu'à la fermeture, sans attendre le prochain tick de _shipTimeFlushTimer.
         FlushLiveStats();
         _voiceOrchestrator?.Dispose();
+        _telemetryClient?.Dispose();
         _testTts?.Dispose();
         _micLevelMonitor.Dispose();
         _gameLogWatcher?.Dispose();
@@ -1485,6 +1500,17 @@ public partial class MainWindow : Window
             ApplyShowSystemLog(ai.ShowSystemLog);
 
             AutolaunchCheckbox.IsChecked = NovaVox.App.Autolaunch.StarCitizenAutolaunch.IsEnabled();
+
+            TelemetryEnabledCheckbox.IsChecked = ai.TelemetryEnabled;
+            TelemetryPassphraseBox.Text = ai.TelemetryPassphrase;
+            TelemetryHostBox.Text = ai.TelemetryHost;
+            TelemetryPortBox.Text = ai.TelemetryPort.ToString(CultureInfo.InvariantCulture);
+            // Section "Avancé" repliée par défaut, sauf si hôte/port diffèrent déjà des valeurs par défaut.
+            TelemetryAdvancedCheckbox.IsChecked = ai.TelemetryHost != AiConfig.DefaultTelemetryHost || ai.TelemetryPort != AiConfig.DefaultTelemetryPort;
+            TelemetryAnnounceMissionCheckbox.IsChecked = ai.TelemetryAnnounceMission;
+            TelemetryAnnounceCrimeStatCheckbox.IsChecked = ai.TelemetryAnnounceCrimeStat;
+            TelemetryAnnounceQuantumEtaCheckbox.IsChecked = ai.TelemetryAnnounceQuantumEta;
+            TelemetryAnnounceShieldCriticalCheckbox.IsChecked = ai.TelemetryAnnounceShieldCritical;
         }
         finally
         {
@@ -2173,6 +2199,23 @@ public partial class MainWindow : Window
         GameLogBackupsPathBox.ToolTip = T("settings.gamelog.backupsPathTooltip");
         GameLogBackupsPathBrowseButton.Content = T("settings.gamelog.browse");
 
+        // Onglet 📡 Télémétrie.
+        TelemetrySettingsTab.Header = T("settings.tab.telemetry");
+        TelemetryIntroText.Text = T("settings.telemetry.intro");
+        TelemetryEnabledCheckbox.Content = T("settings.telemetry.enable");
+        TelemetryStatusLabelText.Text = T("settings.telemetry.statusLabel");
+        TelemetryPassphraseLabelText.Text = T("settings.telemetry.passphrase");
+        TelemetryPassphraseHintText.Text = T("settings.telemetry.passphraseHint");
+        TelemetryAdvancedCheckbox.Content = T("settings.telemetry.advanced");
+        TelemetryHostLabelText.Text = T("settings.telemetry.host");
+        TelemetryPortLabelText.Text = T("settings.telemetry.port");
+        TelemetryAnnouncesLabelText.Text = T("settings.telemetry.announcesLabel");
+        TelemetryAnnounceMissionCheckbox.Content = T("settings.telemetry.announceMission");
+        TelemetryAnnounceCrimeStatCheckbox.Content = T("settings.telemetry.announceCrimeStat");
+        TelemetryAnnounceQuantumEtaCheckbox.Content = T("settings.telemetry.announceQuantumEta");
+        TelemetryAnnounceShieldCriticalCheckbox.Content = T("settings.telemetry.announceShieldCritical");
+        UpdateTelemetryStatusDisplay(_telemetryClient?.State ?? TelemetryConnectionState.Disconnected);
+
         // Onglet ⬡ NovaVox (général).
         AutolaunchCheckbox.Content = T("settings.general.autolaunch");
         InterfaceSectionLabelText.Text = T("settings.general.interfaceSection");
@@ -2541,10 +2584,323 @@ public partial class MainWindow : Window
             _overlayWindow?.SetLastCommand($"{e.Phrase} ({e.KeysLabel})");
             _overlayWindow?.FlashCommand();
         });
+        _voiceOrchestrator.TelemetryVoiceQuery += (_, kind) => Dispatcher.BeginInvoke(() => OnTelemetryVoiceQuery(kind));
 
         ModelPathText.Text = string.IsNullOrEmpty(_state.Audio.ModelPath)
             ? UiLocalization.T(_state.Ai.UiLanguage, "settings.sons.noModelSelected")
             : _state.Audio.ModelPath;
+    }
+
+    // ---------------------------------------------------------- Télémétrie
+
+    /// <summary>
+    /// Service gRPC local officiel du jeu (voir Réglages > 📡 Télémétrie,
+    /// NovaVox.Core.Telemetry.GameTelemetryClient) — créé une seule fois au
+    /// lancement, Start()/Stop() au gré de TelemetryEnabledCheckbox plutôt
+    /// que recréé à chaque bascule (Host/Port/Passphrase relus à chaque
+    /// tentative de connexion, voir GameTelemetryClient).
+    /// </summary>
+    private void InitializeTelemetry()
+    {
+        _telemetryClient = new GameTelemetryClient
+        {
+            Host = _state.Ai.TelemetryHost,
+            Port = _state.Ai.TelemetryPort,
+            Passphrase = _state.Ai.TelemetryPassphrase,
+        };
+        _telemetryClient.StateChanged += (_, state) => Dispatcher.BeginInvoke(() => UpdateTelemetryStatusDisplay(state));
+        _telemetryClient.FrameReceived += (_, frame) => Dispatcher.BeginInvoke(() => OnTelemetryFrame(frame));
+        UpdateTelemetryStatusDisplay(TelemetryConnectionState.Disconnected);
+        if (_state.Ai.TelemetryEnabled) _telemetryClient.Start();
+    }
+
+    private void UpdateTelemetryStatusDisplay(TelemetryConnectionState state)
+    {
+        var lang = _state.Ai.UiLanguage;
+        TelemetryStatusText.Text = UiLocalization.T(lang, state switch
+        {
+            TelemetryConnectionState.Connected => "settings.telemetry.status.connected",
+            TelemetryConnectionState.Connecting => "settings.telemetry.status.connecting",
+            TelemetryConnectionState.Unauthenticated => "settings.telemetry.status.unauthenticated",
+            TelemetryConnectionState.Unavailable => "settings.telemetry.status.unavailable",
+            _ => "settings.telemetry.status.disconnected",
+        });
+        TelemetryStatusText.Foreground = state switch
+        {
+            TelemetryConnectionState.Connected => (Brush)FindResource("SuccessBrush"),
+            TelemetryConnectionState.Unauthenticated => (Brush)FindResource("DangerBrush"),
+            _ => (Brush)FindResource("MutedBrush"),
+        };
+    }
+
+    private void TelemetryEnabledCheckbox_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_loadingSettings) return;
+        _state.Ai.TelemetryEnabled = TelemetryEnabledCheckbox.IsChecked ?? false;
+        SaveAiAndLog();
+        if (_state.Ai.TelemetryEnabled) _telemetryClient?.Start();
+        else _telemetryClient?.Stop();
+    }
+
+    private void TelemetryPassphraseBox_LostFocus(object sender, RoutedEventArgs e)
+    {
+        if (_loadingSettings) return;
+        _state.Ai.TelemetryPassphrase = TelemetryPassphraseBox.Text.Trim();
+        SaveAiAndLog();
+        // Pas besoin de forcer une reconnexion : si un flux est déjà ouvert avec
+        // l'ancienne phrase, il continue jusqu'à sa prochaine coupure naturelle ;
+        // sinon (Unauthenticated/Unavailable), la boucle de reconnexion de
+        // GameTelemetryClient relit cette propriété au prochain essai.
+        if (_telemetryClient is not null) _telemetryClient.Passphrase = _state.Ai.TelemetryPassphrase;
+    }
+
+    private void TelemetryHostBox_LostFocus(object sender, RoutedEventArgs e)
+    {
+        if (_loadingSettings) return;
+        var value = TelemetryHostBox.Text.Trim();
+        _state.Ai.TelemetryHost = value.Length == 0 ? AiConfig.DefaultTelemetryHost : value;
+        TelemetryHostBox.Text = _state.Ai.TelemetryHost;
+        SaveAiAndLog();
+        RestartTelemetryConnectionIfEnabled();
+    }
+
+    private void TelemetryPortBox_LostFocus(object sender, RoutedEventArgs e)
+    {
+        if (_loadingSettings) return;
+        var port = int.TryParse(TelemetryPortBox.Text.Trim(), out var parsed) && parsed is >= 1024 and <= 65535
+            ? parsed : AiConfig.DefaultTelemetryPort;
+        _state.Ai.TelemetryPort = port;
+        TelemetryPortBox.Text = port.ToString(CultureInfo.InvariantCulture);
+        SaveAiAndLog();
+        RestartTelemetryConnectionIfEnabled();
+    }
+
+    /// <summary>Hôte/port changés : contrairement à la phrase de passe, rien côté jeu ne ferme le flux ouvert vers l'ancienne adresse — on force donc une reconnexion immédiate vers la nouvelle.</summary>
+    private void RestartTelemetryConnectionIfEnabled()
+    {
+        if (_telemetryClient is null) return;
+        _telemetryClient.Host = _state.Ai.TelemetryHost;
+        _telemetryClient.Port = _state.Ai.TelemetryPort;
+        if (!_state.Ai.TelemetryEnabled) return;
+        _telemetryClient.Stop();
+        _telemetryClient.Start();
+    }
+
+    private void TelemetryAnnounceMissionCheckbox_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_loadingSettings) return;
+        _state.Ai.TelemetryAnnounceMission = TelemetryAnnounceMissionCheckbox.IsChecked ?? false;
+        SaveAiAndLog();
+    }
+
+    private void TelemetryAnnounceCrimeStatCheckbox_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_loadingSettings) return;
+        _state.Ai.TelemetryAnnounceCrimeStat = TelemetryAnnounceCrimeStatCheckbox.IsChecked ?? false;
+        SaveAiAndLog();
+    }
+
+    private void TelemetryAnnounceQuantumEtaCheckbox_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_loadingSettings) return;
+        _state.Ai.TelemetryAnnounceQuantumEta = TelemetryAnnounceQuantumEtaCheckbox.IsChecked ?? false;
+        SaveAiAndLog();
+    }
+
+    private void TelemetryAnnounceShieldCriticalCheckbox_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_loadingSettings) return;
+        _state.Ai.TelemetryAnnounceShieldCritical = TelemetryAnnounceShieldCriticalCheckbox.IsChecked ?? false;
+        SaveAiAndLog();
+    }
+
+    /// <summary>
+    /// Appelé (sur le thread UI, voir InitializeTelemetry) à chaque frame
+    /// reçue du jeu, ~20 fois par seconde tant que le flux est ouvert — voir
+    /// GameTelemetryClient.FrameReceived. Chaque fonctionnalité ci-dessous
+    /// ignore silencieusement la frame si sa donnée n'y est pas présente
+    /// (sous-frame optionnelle absente, voir TelemetryStreamResponse).
+    /// </summary>
+    private void OnTelemetryFrame(TelemetryStreamResponse frame)
+    {
+        UpdateOverlayFromTelemetryLocation(frame);
+        AnnounceTelemetryCrimeStatChange(frame);
+        AnnounceTelemetryQuantumTravelStart(frame);
+        AnnounceTelemetryShieldCritical(frame);
+    }
+
+    /// <summary>
+    /// Zone/juridiction/armistice EN DIRECT (voir ActorLocation, ~20
+    /// fois/seconde tant que connecté) plutôt que déduits du Game.log —
+    /// plus fiable (ne dépend pas du format du texte du jeu) et sans le
+    /// délai d'écriture du Game.log. Ignoré silencieusement si la
+    /// sous-frame n'est pas présente (hors du jeu, personnage pas encore
+    /// chargé...) : l'overlay garde alors sa dernière valeur connue, comme
+    /// pour la voie Game.log.
+    /// </summary>
+    private void UpdateOverlayFromTelemetryLocation(TelemetryStreamResponse frame)
+    {
+        var location = frame.Actor?.State?.Location;
+        if (location is null) return;
+        if (location.Hierarchy.Count > 0) _overlayWindow?.SetZone(location.Hierarchy[^1].DisplayName);
+        if (location.Jurisdiction is not null) _overlayWindow?.SetJuridiction(location.Jurisdiction.DisplayName);
+        _overlayWindow?.SetArmistice(location.ArmisticeZone);
+    }
+
+    /// <summary>Annonce vocale un vrai changement de CrimeStat (jamais à la première frame reçue : _lastTelemetryCrimeStat vaut alors null, donc "inconnu -> valeur actuelle" n'est pas un changement à annoncer, juste l'état de départ).</summary>
+    private void AnnounceTelemetryCrimeStatChange(TelemetryStreamResponse frame)
+    {
+        var actorState = frame.Actor?.State;
+        if (actorState is null) return;
+        var crimeStat = actorState.CrimeStat;
+        var previous = _lastTelemetryCrimeStat;
+        _lastTelemetryCrimeStat = crimeStat;
+        if (previous is null || previous == crimeStat || !_state.Ai.TelemetryAnnounceCrimeStat) return;
+
+        var lang = _state.Ai.UiLanguage;
+        var text = string.Format(UiLocalization.T(lang, "log.telemetry.crimeStatChanged"), crimeStat);
+        AppendLog(text, crimeStat > previous ? "warning" : "info");
+        EnsureTestTts();
+        _testTts!.Speak(text);
+    }
+
+    /// <summary>Annonce la destination/ETA seulement à la BASCULE vers "en voyage" (jamais à chaque frame tant qu'on y reste déjà) — voir QuantumTravelState.</summary>
+    private void AnnounceTelemetryQuantumTravelStart(TelemetryStreamResponse frame)
+    {
+        var travel = frame.Vehicle?.State?.QuantumTravel;
+        if (travel is null)
+        {
+            _lastTelemetryQuantumState = null;
+            return;
+        }
+        var previous = _lastTelemetryQuantumState;
+        _lastTelemetryQuantumState = travel.State;
+        if (travel.State != QuantumTravelState.Traveling || previous == QuantumTravelState.Traveling) return;
+        if (!_state.Ai.TelemetryAnnounceQuantumEta) return;
+
+        var lang = _state.Ai.UiLanguage;
+        var destination = travel.Destination?.DisplayName;
+        string text;
+        if (destination is not null && travel.HasEtaSeconds)
+            text = string.Format(UiLocalization.T(lang, "log.telemetry.quantumTravelStartedWithDestinationAndEta"), destination, FormatEtaSeconds(travel.EtaSeconds, lang));
+        else if (destination is not null)
+            text = string.Format(UiLocalization.T(lang, "log.telemetry.quantumTravelStartedWithDestination"), destination);
+        else
+            text = UiLocalization.T(lang, "log.telemetry.quantumTravelStarted");
+
+        AppendLog(text, "info");
+        EnsureTestTts();
+        _testTts!.Speak(text);
+    }
+
+    private static string FormatEtaSeconds(float seconds, string lang)
+    {
+        var total = Math.Max(0, (int)Math.Round(seconds));
+        var minutes = total / 60;
+        var secs = total % 60;
+        return minutes > 0
+            ? string.Format(UiLocalization.T(lang, "log.telemetry.etaMinutesSeconds"), minutes, secs)
+            : string.Format(UiLocalization.T(lang, "log.telemetry.etaSecondsOnly"), secs);
+    }
+
+    /// <summary>Seuil de bouclier "critique" (ratio 0.0-1.0 d'une face) — voir VehicleShields.faces.</summary>
+    private const double TelemetryShieldCriticalThreshold = 0.15;
+
+    /// <summary>
+    /// Avertit une seule fois par face tant qu'elle reste sous le seuil
+    /// (_telemetryShieldCriticalFacesAnnounced), pour ne pas répéter la même
+    /// alerte ~20 fois par seconde — elle redevient annonçable dès que
+    /// cette face repasse au-dessus du seuil (bouclier régénéré).
+    /// </summary>
+    private void AnnounceTelemetryShieldCritical(TelemetryStreamResponse frame)
+    {
+        var shields = frame.Vehicle?.State?.Shields;
+        if (shields is null)
+        {
+            _telemetryShieldCriticalFacesAnnounced.Clear();
+            return;
+        }
+        if (!_state.Ai.TelemetryAnnounceShieldCritical) return;
+        var lang = _state.Ai.UiLanguage;
+        for (var i = 0; i < shields.Faces.Count; i++)
+        {
+            if (shields.Faces[i] > TelemetryShieldCriticalThreshold)
+            {
+                _telemetryShieldCriticalFacesAnnounced.Remove(i);
+                continue;
+            }
+            if (!_telemetryShieldCriticalFacesAnnounced.Add(i)) continue; // déjà annoncée, toujours sous le seuil.
+
+            var faceLabel = TelemetryShieldFaceLabel(shields.Faces.Count, i, lang);
+            var text = string.Format(UiLocalization.T(lang, "log.telemetry.shieldCritical"), faceLabel);
+            AppendLog(text, "warning");
+            EnsureTestTts();
+            _testTts!.Speak(text);
+        }
+    }
+
+    /// <summary>Ordre des faces du bouclier, voir VehicleShields.faces : 1 (bulle), 2 (avant/arrière) ou 4 (par quadrant, avant/arrière/gauche/droite).</summary>
+    private static string TelemetryShieldFaceLabel(int faceCount, int index, string lang) => faceCount switch
+    {
+        1 => UiLocalization.T(lang, "log.telemetry.shieldFace.bubble"),
+        2 => UiLocalization.T(lang, index == 0 ? "log.telemetry.shieldFace.front" : "log.telemetry.shieldFace.back"),
+        _ => UiLocalization.T(lang, index switch
+        {
+            0 => "log.telemetry.shieldFace.front",
+            1 => "log.telemetry.shieldFace.back",
+            2 => "log.telemetry.shieldFace.left",
+            _ => "log.telemetry.shieldFace.right",
+        }),
+    };
+
+    /// <summary>
+    /// Réponse aux deux questions intégrées de télémétrie ("c'est quoi ma
+    /// mission" / "comment est ma connexion", voir TelemetryVoiceTriggers)
+    /// reconnues par VoiceCommandDispatcher — TelemetryVoiceQuery
+    /// (VoiceOrchestrator) relaie VoiceActionKind.AskMissionStatus/
+    /// AskConnectionDiagnostics jusqu'ici, où la réponse est construite à
+    /// partir de la dernière frame reçue (_telemetryClient.LatestFrame) et
+    /// prononcée, exactement comme les annonces automatiques ci-dessus.
+    /// </summary>
+    private void OnTelemetryVoiceQuery(VoiceActionKind kind)
+    {
+        var text = kind == VoiceActionKind.AskMissionStatus ? BuildMissionStatusSpeech() : BuildConnectionDiagnosticsSpeech();
+        AppendLog(text, "info");
+        EnsureTestTts();
+        _testTts!.Speak(text);
+    }
+
+    private string BuildMissionStatusSpeech()
+    {
+        var lang = _state.Ai.UiLanguage;
+        var frame = _telemetryClient?.LatestFrame;
+        if (frame is null) return UiLocalization.T(lang, "log.telemetry.voice.notConnected");
+
+        var details = frame.Actor?.State?.TrackedContract?.Details;
+        if (details is null) return UiLocalization.T(lang, "log.telemetry.voice.noMission");
+
+        var objective = details.CurrentObjective?.Text;
+        return objective is not null
+            ? string.Format(UiLocalization.T(lang, "log.telemetry.voice.missionStatusWithObjective"), details.Title, details.ObjectivesCompleted, details.ObjectivesTotal, objective)
+            : string.Format(UiLocalization.T(lang, "log.telemetry.voice.missionStatus"), details.Title, details.ObjectivesCompleted, details.ObjectivesTotal);
+    }
+
+    /// <summary>Absent de la frame tant que "server.game.telemetry.debug.displayinfo" n'est pas activé en jeu — voir GameDebugInfo.</summary>
+    private string BuildConnectionDiagnosticsSpeech()
+    {
+        var lang = _state.Ai.UiLanguage;
+        var frame = _telemetryClient?.LatestFrame;
+        if (frame is null) return UiLocalization.T(lang, "log.telemetry.voice.notConnected");
+
+        var network = frame.Game?.Debug?.Network;
+        if (network is null) return UiLocalization.T(lang, "log.telemetry.voice.debugInfoDisabled");
+
+        var pingMs = (int)MathF.Round(network.PingMs);
+        var lossPercent = MathF.Round(network.PacketLossPercent, 1);
+        var server = frame.Game?.Debug?.Server;
+        return server is not null
+            ? string.Format(UiLocalization.T(lang, "log.telemetry.voice.connectionStatusWithServer"), pingMs, lossPercent, (int)MathF.Round(server.Fps))
+            : string.Format(UiLocalization.T(lang, "log.telemetry.voice.connectionStatus"), pingMs, lossPercent);
     }
 
     // ------------------------------------------------------- Journal système

@@ -12,6 +12,10 @@ public enum VoiceActionKind
     AwaitGeminiQuestion,
     /// <summary>Délai dépassé depuis AwaitGeminiQuestion : l'attente est annulée.</summary>
     GeminiTimeout,
+    /// <summary>Question intégrée "c'est quoi ma mission" — voir TelemetryVoiceTriggers.IsMissionQuery.</summary>
+    AskMissionStatus,
+    /// <summary>Question intégrée "comment est ma connexion" — voir TelemetryVoiceTriggers.IsConnectionQuery.</summary>
+    AskConnectionDiagnostics,
 }
 
 public sealed class VoiceDispatchResult
@@ -54,10 +58,15 @@ public static partial class VoiceCommandDispatcher
         string geminiName,
         string? uiLanguage,
         VoiceDispatcherState state,
-        double nowSeconds)
+        double nowSeconds,
+        bool telemetryEnabled = false)
     {
         var textNorm = text.ToLowerInvariant().Trim();
-        var geminiWakeWord = geminiEnabled ? geminiName.ToLowerInvariant().Trim() : "";
+        // Le nom prononcé active aussi les questions intégrées de télémétrie
+        // (AskMissionStatus/AskConnectionDiagnostics), indépendamment de Gemini
+        // lui-même : seul le nom du "wake word" est réutilisé, pas le reste du
+        // mécanisme Gemini (pas d'appel réseau, pas de AskGemini en repli ici).
+        var geminiWakeWord = geminiEnabled || telemetryEnabled ? geminiName.ToLowerInvariant().Trim() : "";
 
         // Étape 1 : la phrase précédente était le nom de l'IA seul — celle-ci est la question.
         if (state.GeminiAwaitingQuestion)
@@ -69,10 +78,17 @@ public static partial class VoiceCommandDispatcher
             if (textNorm.Length == 0)
                 return new VoiceDispatchResult { Kind = VoiceActionKind.None };
 
+            if (telemetryEnabled && TelemetryVoiceTriggers.IsMissionQuery(textNorm, uiLanguage))
+                return new VoiceDispatchResult { Kind = VoiceActionKind.AskMissionStatus };
+            if (telemetryEnabled && TelemetryVoiceTriggers.IsConnectionQuery(textNorm, uiLanguage))
+                return new VoiceDispatchResult { Kind = VoiceActionKind.AskConnectionDiagnostics };
+
             var trimmed = text.Trim();
             var (idx, ratio) = TryMatchCommandFromAiText(trimmed, commands, uiLanguage);
             if (idx is not null)
                 return new VoiceDispatchResult { Kind = VoiceActionKind.ExecuteCommand, CommandIndex = idx.Value, ViaAi = true, MatchRatio = ratio };
+            if (!geminiEnabled)
+                return new VoiceDispatchResult { Kind = VoiceActionKind.None };
             return new VoiceDispatchResult { Kind = VoiceActionKind.AskGemini, Question = trimmed };
         }
 
@@ -88,9 +104,16 @@ public static partial class VoiceCommandDispatcher
 
                 if (question.Length > 0)
                 {
+                    if (telemetryEnabled && TelemetryVoiceTriggers.IsMissionQuery(question, uiLanguage))
+                        return new VoiceDispatchResult { Kind = VoiceActionKind.AskMissionStatus };
+                    if (telemetryEnabled && TelemetryVoiceTriggers.IsConnectionQuery(question, uiLanguage))
+                        return new VoiceDispatchResult { Kind = VoiceActionKind.AskConnectionDiagnostics };
+
                     var (idx, ratio) = TryMatchCommandFromAiText(question, commands, uiLanguage);
                     if (idx is not null)
                         return new VoiceDispatchResult { Kind = VoiceActionKind.ExecuteCommand, CommandIndex = idx.Value, ViaAi = true, MatchRatio = ratio };
+                    if (!geminiEnabled)
+                        return new VoiceDispatchResult { Kind = VoiceActionKind.None };
                     return new VoiceDispatchResult { Kind = VoiceActionKind.AskGemini, Question = question };
                 }
 

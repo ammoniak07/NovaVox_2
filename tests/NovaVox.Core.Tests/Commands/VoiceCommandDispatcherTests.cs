@@ -116,4 +116,88 @@ public class VoiceCommandDispatcherTests
 
         Assert.Equal(VoiceActionKind.None, result.Kind);
     }
+
+    [Fact]
+    public void TelemetryEnabled_WakeWordFollowedByMissionQuery_ReturnsAskMissionStatus()
+    {
+        var result = VoiceCommandDispatcher.Dispatch(
+            "gemini c'est quoi ma mission", Array.Empty<string>(), SampleCommands(),
+            geminiEnabled: false, geminiName: "Gemini", uiLanguage: "fr",
+            state: new VoiceDispatcherState(), nowSeconds: 0, telemetryEnabled: true);
+
+        Assert.Equal(VoiceActionKind.AskMissionStatus, result.Kind);
+    }
+
+    [Fact]
+    public void TelemetryEnabled_WakeWordFollowedByConnectionQuery_ReturnsAskConnectionDiagnostics()
+    {
+        var result = VoiceCommandDispatcher.Dispatch(
+            "gemini comment est ma connexion", Array.Empty<string>(), SampleCommands(),
+            geminiEnabled: false, geminiName: "Gemini", uiLanguage: "fr",
+            state: new VoiceDispatcherState(), nowSeconds: 0, telemetryEnabled: true);
+
+        Assert.Equal(VoiceActionKind.AskConnectionDiagnostics, result.Kind);
+    }
+
+    [Fact]
+    public void TelemetryEnabledButGeminiDisabled_WakeWordAlone_EntersAwaitingQuestionState()
+    {
+        var state = new VoiceDispatcherState();
+        var result = VoiceCommandDispatcher.Dispatch(
+            "gemini", Array.Empty<string>(), SampleCommands(),
+            geminiEnabled: false, geminiName: "Gemini", uiLanguage: "fr",
+            state: state, nowSeconds: 100, telemetryEnabled: true);
+
+        Assert.Equal(VoiceActionKind.AwaitGeminiQuestion, result.Kind);
+        Assert.True(state.GeminiAwaitingQuestion);
+    }
+
+    [Fact]
+    public void TelemetryEnabledButGeminiDisabled_AwaitingQuestionBecomesMissionQuery()
+    {
+        var state = new VoiceDispatcherState { GeminiAwaitingQuestion = true, GeminiAwaitingSinceSeconds = 100 };
+        var result = VoiceCommandDispatcher.Dispatch(
+            "c'est quoi ma mission", Array.Empty<string>(), SampleCommands(),
+            geminiEnabled: false, geminiName: "Gemini", uiLanguage: "fr",
+            state: state, nowSeconds: 101, telemetryEnabled: true);
+
+        Assert.Equal(VoiceActionKind.AskMissionStatus, result.Kind);
+    }
+
+    [Fact]
+    public void TelemetryEnabledButGeminiDisabled_AwaitingQuestionWithUnrelatedPhrase_NeverAsksGemini()
+    {
+        // Avant le correctif : ce chemin, désormais atteignable dès que
+        // telemetryEnabled seul est vrai, retournait AskGemini alors même
+        // que Gemini est désactivé. Doit retomber sur None.
+        var state = new VoiceDispatcherState { GeminiAwaitingQuestion = true, GeminiAwaitingSinceSeconds = 100 };
+        var result = VoiceCommandDispatcher.Dispatch(
+            "une phrase sans rapport", Array.Empty<string>(), SampleCommands(),
+            geminiEnabled: false, geminiName: "Gemini", uiLanguage: "fr",
+            state: state, nowSeconds: 101, telemetryEnabled: true);
+
+        Assert.Equal(VoiceActionKind.None, result.Kind);
+    }
+
+    [Fact]
+    public void TelemetryEnabledButGeminiDisabled_WakeWordFollowedByUnrelatedPhrase_NeverAsksGemini()
+    {
+        var result = VoiceCommandDispatcher.Dispatch(
+            "gemini raconte moi une blague", Array.Empty<string>(), SampleCommands(),
+            geminiEnabled: false, geminiName: "Gemini", uiLanguage: "fr",
+            state: new VoiceDispatcherState(), nowSeconds: 0, telemetryEnabled: true);
+
+        Assert.Equal(VoiceActionKind.None, result.Kind);
+    }
+
+    [Fact]
+    public void TelemetryDisabledAndGeminiDisabled_WakeWordStillNeverMatches()
+    {
+        var result = VoiceCommandDispatcher.Dispatch(
+            "gemini c'est quoi ma mission", Array.Empty<string>(), SampleCommands(),
+            geminiEnabled: false, geminiName: "Gemini", uiLanguage: "fr",
+            state: new VoiceDispatcherState(), nowSeconds: 0, telemetryEnabled: false);
+
+        Assert.Equal(VoiceActionKind.None, result.Kind);
+    }
 }

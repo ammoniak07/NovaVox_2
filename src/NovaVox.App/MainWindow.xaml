@@ -701,6 +701,50 @@
                             </StackPanel>
                         </TabItem>
 
+                        <!-- Service gRPC local officiel du jeu (CIG, sc-oss/starcitizen-sdk) —
+                             voir NovaVox.Core.Telemetry.GameTelemetryClient. Distinct du Game.log
+                             (texte, événements passés) : ici des données EN DIRECT (~20 fois par
+                             seconde) tant que le jeu tourne et que l'option est activée côté jeu. -->
+                        <TabItem x:Name="TelemetrySettingsTab" Header="📡 Télémétrie">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <StackPanel Margin="10">
+                                <TextBlock x:Name="TelemetryIntroText" Text="Données en direct envoyées par Star Citizen lui-même (position, bouclier, mission suivie...), à activer dans le jeu : Options &gt; Comms, FOIP, VR &amp; Head Tracking &gt; Game Telemetry (tout en bas de la liste)."
+                                           Foreground="{DynamicResource MutedBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,10" />
+                                <CheckBox x:Name="TelemetryEnabledCheckbox" Content="Activer la télémétrie du jeu" Checked="TelemetryEnabledCheckbox_Changed" Unchecked="TelemetryEnabledCheckbox_Changed" />
+                                <StackPanel x:Name="TelemetryOptionsPanel" Margin="0,10,0,0"
+                                            IsEnabled="{Binding IsChecked, ElementName=TelemetryEnabledCheckbox}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock x:Name="TelemetryStatusLabelText" Text="État :" VerticalAlignment="Center" />
+                                        <TextBlock x:Name="TelemetryStatusText" Text="—" FontWeight="SemiBold" Margin="6,0,0,0" VerticalAlignment="Center" />
+                                    </StackPanel>
+
+                                    <TextBlock x:Name="TelemetryPassphraseLabelText" Text="Phrase de passe" Margin="0,12,0,4" />
+                                    <TextBlock x:Name="TelemetryPassphraseHintText" Text="Dans le jeu, clique sur « Game Telemetry Passphrase » pour la copier, puis colle-la ici."
+                                               Foreground="{DynamicResource MutedBrush}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,6" />
+                                    <TextBox x:Name="TelemetryPassphraseBox" LostFocus="TelemetryPassphraseBox_LostFocus" />
+
+                                    <CheckBox x:Name="TelemetryAdvancedCheckbox" Content="Afficher les réglages avancés (hôte/port)" Margin="0,16,0,0" />
+                                    <StackPanel Margin="20,6,0,0" Visibility="{Binding IsChecked, ElementName=TelemetryAdvancedCheckbox, Converter={StaticResource BoolToVis}}">
+                                        <TextBlock x:Name="TelemetryHostLabelText" Text="Hôte" Margin="0,4,0,4" />
+                                        <TextBox x:Name="TelemetryHostBox" Width="160" HorizontalAlignment="Left" LostFocus="TelemetryHostBox_LostFocus" />
+                                        <TextBlock x:Name="TelemetryPortLabelText" Text="Port" Margin="0,10,0,4" />
+                                        <TextBox x:Name="TelemetryPortBox" Width="80" HorizontalAlignment="Left" LostFocus="TelemetryPortBox_LostFocus" />
+                                    </StackPanel>
+
+                                    <TextBlock x:Name="TelemetryAnnouncesLabelText" Text="Annonces vocales" FontWeight="Bold" Margin="0,18,0,6" />
+                                    <CheckBox x:Name="TelemetryAnnounceMissionCheckbox" Content="Mission suivie (« c'est quoi ma mission »)"
+                                              Checked="TelemetryAnnounceMissionCheckbox_Changed" Unchecked="TelemetryAnnounceMissionCheckbox_Changed" />
+                                    <CheckBox x:Name="TelemetryAnnounceCrimeStatCheckbox" Content="Changement de CrimeStat" Margin="0,6,0,0"
+                                              Checked="TelemetryAnnounceCrimeStatCheckbox_Changed" Unchecked="TelemetryAnnounceCrimeStatCheckbox_Changed" />
+                                    <CheckBox x:Name="TelemetryAnnounceQuantumEtaCheckbox" Content="Destination et durée au début d'un saut quantique" Margin="0,6,0,0"
+                                              Checked="TelemetryAnnounceQuantumEtaCheckbox_Changed" Unchecked="TelemetryAnnounceQuantumEtaCheckbox_Changed" />
+                                    <CheckBox x:Name="TelemetryAnnounceShieldCriticalCheckbox" Content="Bouclier critique" Margin="0,6,0,0"
+                                              Checked="TelemetryAnnounceShieldCriticalCheckbox_Changed" Unchecked="TelemetryAnnounceShieldCriticalCheckbox_Changed" />
+                                </StackPanel>
+                            </StackPanel>
+                            </ScrollViewer>
+                        </TabItem>
+
                         <!-- Toutes les options de l'overlay en jeu regroupées ici (avant :
                              éparpillées dans l'onglet NovaVox, avec les réglages généraux de
                              l'appli). L'aide-mémoire vaisseaux (dont le contenu s'affiche

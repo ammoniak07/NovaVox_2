@@ -81,6 +81,8 @@ public sealed class VoiceOrchestrator : IDisposable
     public event EventHandler<string>? CommandExecuted;
     /// <summary>Phrase + touche(s) d'une commande qui vient d'être déclenchée — pour l'overlay (_overlay_set_phrase/_overlay_set_last_command/_overlay_flash_command, app.py).</summary>
     public event EventHandler<(string Phrase, string KeysLabel)>? CommandTriggered;
+    /// <summary>Question intégrée de télémétrie reconnue (AskMissionStatus/AskConnectionDiagnostics) — MainWindow construit et prononce la réponse à partir de GameTelemetryClient.LatestFrame.</summary>
+    public event EventHandler<VoiceActionKind>? TelemetryVoiceQuery;
 
     public VoiceOrchestrator(AppState state, IntPtr windowHandle)
     {
@@ -242,7 +244,8 @@ public sealed class VoiceOrchestrator : IDisposable
         var result = VoiceCommandDispatcher.Dispatch(
             e.Text, e.Alternatives, commands,
             _state.Ai.GeminiEnabled, _state.Ai.GeminiName, _state.Ai.UiLanguage,
-            _dispatcherState, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 1000.0);
+            _dispatcherState, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 1000.0,
+            _state.Ai.TelemetryEnabled);
 
         switch (result.Kind)
         {
@@ -260,6 +263,11 @@ public sealed class VoiceOrchestrator : IDisposable
 
             case VoiceActionKind.GeminiTimeout:
                 RaiseLog(string.Format(UiLocalization.T(Lang, "log.voice.geminiTimeout"), _state.Ai.GeminiName), "warning");
+                break;
+
+            case VoiceActionKind.AskMissionStatus:
+            case VoiceActionKind.AskConnectionDiagnostics:
+                TelemetryVoiceQuery?.Invoke(this, result.Kind);
                 break;
         }
     }
