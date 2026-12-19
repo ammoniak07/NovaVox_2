@@ -4666,6 +4666,13 @@ public partial class MainWindow : Window
         // souvent le saut quantique longtemps après l'avoir choisi sur la
         // starmap, voir ce correctif), pas seulement dans les quelques
         // secondes couvertes par le hint ci-dessus.
+        // EN SUSPENS (GameLogAnnouncer.BuildDestinationAnnouncement renvoie
+        // désormais toujours UnresolvedDestinationWarning=false) : l'ID brut
+        // n'étant pas stable d'une sélection à l'autre, "résoudre" puis
+        // enregistrer un alias par ID croiserait des milliers d'entrées
+        // inutiles. _pendingUnresolvedGameLogDestination reste donc toujours
+        // null ci-dessous, et TryResolvePendingGameLogDestinationFromTelemetry
+        // n'écrit plus jamais rien — facile à réactiver si besoin.
         if (evt.Type is GameLogEventTypes.RouteSet or GameLogEventTypes.JumpStart)
         {
             _pendingUnresolvedGameLogDestination = result.UnresolvedDestinationWarning && result.UnresolvedDestinationRawId is not null

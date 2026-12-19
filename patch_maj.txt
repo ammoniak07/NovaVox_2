@@ -16,6 +16,7 @@ v0.2.8
 - Télémétrie : « Changement de profil automatique » distingue maintenant le poste capitaine et le poste missiles de la catégorie générique « Autre poste », avec un profil assignable séparément pour chacun.
 - Correction : un chiffre romain dans un nom de lieu (ex. « Nyx I ») était lu par la voix comme la lettre « i » au lieu du nombre correspondant (« un ») — corrigé pour tous les chiffres romains, partout où Nova parle.
 - Game.log : quand la destination d'un saut quantique ou d'une arrivée reste totalement inconnue (identifiant numérique illisible, ex. « 990365450932 »), Nova annonce maintenant simplement « Destination sélectionnée » / « Arrivée à destination » au lieu de lire ce numéro.
+- Game.log : l'enregistrement automatique de nouvelles entrées dans « Alias de destinations » est mis en suspens — avec la 5.0, l'identifiant brut loggué pour une destination non reconnue n'est plus stable d'une sélection à l'autre (il change à chaque fois, même vers le même lieu), ce qui créait des milliers d'entrées inutiles au lieu d'alias réutilisables. Les entrées déjà créées restent modifiables normalement.
 
 v0.2.7
 ------

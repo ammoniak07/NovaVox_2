@@ -477,23 +477,17 @@ public static partial class GameLogAnnouncer
             : new Dictionary<string, string>();
         var text = GameLogPhraseCatalog.Format(key, config.GameLogPhrases, args);
 
-        bool isNewAlias; string? aliasKey; bool unresolvedWarning;
-        if (resolvedByTelemetry)
-        {
-            aliasKey = GameLogDestinations.DestinationAliasKey(rawDestination, config.GameLogDestinationAliases);
-            isNewAlias = aliasKey is not null && !config.GameLogDestinationAliases.ContainsKey(aliasKey);
-            // DestinationAliasKey ne renvoie un aliasKey non-null que si rien
-            // n'a encore été choisi à la main pour cette clé : on peut donc
-            // toujours écrire ici, que ce soit une toute nouvelle entrée ou
-            // une entrée déjà présente (placeholder = ID brut recopié tel quel
-            // par un précédent passage non résolu).
-            if (aliasKey is not null) config.GameLogDestinationAliases[aliasKey] = resolved!;
-            unresolvedWarning = false; // résolu avec confiance : pas de "destination non reconnue" à signaler.
-        }
-        else
-        {
-            (isNewAlias, aliasKey, unresolvedWarning) = MaybeRegisterDestinationAlias(rawDestination, resolved, evt.ObstructionLabel, config);
-        }
+        // Enregistrement dans "Alias de destinations" mis en suspens : avec la
+        // 5.0, l'identifiant brut loggué (ex. "990365450932") n'est PAS stable
+        // pour un même lieu réel — il change à chaque nouvelle sélection,
+        // même vers exactement la même destination. Continuer à enregistrer
+        // une entrée par ID rencontré créerait donc des milliers d'entrées
+        // inutiles (une par trajet) au lieu d'un alias réutilisable une
+        // bonne fois pour toutes. Le mécanisme reste en place (voir
+        // MaybeRegisterDestinationAlias) pour être réactivé facilement si
+        // CIG stabilise ces identifiants ou si un autre signal fiable
+        // apparaît — seule l'écriture est coupée ici.
+        bool isNewAlias = false; string? aliasKey = null; bool unresolvedWarning = false;
 
         return new GameLogAnnouncement(
             key, text, GameLogPhraseCatalog.Emoji.GetValueOrDefault(key, ""), RawHudText: null,

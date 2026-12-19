@@ -321,8 +321,12 @@ public class GameLogAnnouncerTests
     }
 
     [Fact]
-    public void Build_RouteSet_UnresolvedNumericDestination_WithRecentTelemetryHint_UsesTelemetryNameAndRegistersReliableAlias()
+    public void Build_RouteSet_UnresolvedNumericDestination_WithRecentTelemetryHint_UsesTelemetryNameWithoutRegisteringAlias()
     {
+        // L'enregistrement dans "Alias de destinations" est en suspens (voir
+        // BuildDestinationAnnouncement) : l'identifiant brut n'est pas stable
+        // d'une sélection à l'autre, donc la télémétrie résout bien le nom
+        // pour CETTE annonce, mais rien n'est jamais écrit dans la config.
         var config = NewConfig();
         var evt = new GameLogEvent { Type = GameLogEventTypes.RouteSet, Destination = "990386741872", Ts = 1000.0 };
         var hint = new TelemetryDestinationHint("Seraphim Station", ObservedAtUnixSeconds: 997.5); // 2.5 s plus tôt : même sélection.
@@ -332,12 +336,13 @@ public class GameLogAnnouncerTests
         Assert.Equal("Route tracée vers Seraphim Station", result.Text);
         Assert.False(result.UnresolvedDestinationWarning);
         Assert.Null(result.UnresolvedDestinationRawId);
-        Assert.True(result.IsNewDestinationAlias);
-        Assert.Equal("Seraphim Station", config.GameLogDestinationAliases[result.DestinationAliasKey!]);
+        Assert.False(result.IsNewDestinationAlias);
+        Assert.Null(result.DestinationAliasKey);
+        Assert.Empty(config.GameLogDestinationAliases);
     }
 
     [Fact]
-    public void Build_RouteSet_UnresolvedNumericDestination_WithStaleTelemetryHint_FallsBackToUnresolvedWarning()
+    public void Build_RouteSet_UnresolvedNumericDestination_WithStaleTelemetryHint_FallsBackToGenericPhrase()
     {
         var config = NewConfig();
         var evt = new GameLogEvent { Type = GameLogEventTypes.RouteSet, Destination = "990386741872", Ts = 1000.0 };
@@ -346,7 +351,9 @@ public class GameLogAnnouncerTests
 
         var result = GameLogAnnouncer.Build(evt, config, staleHint)!;
 
-        Assert.True(result.UnresolvedDestinationWarning);
+        Assert.False(result.UnresolvedDestinationWarning);
+        Assert.Equal("route_set_no_dest", result.Key);
+        Assert.Equal("Destination sélectionnée", result.Text);
         Assert.DoesNotContain("Baijini Point", result.Text);
     }
 
@@ -364,52 +371,45 @@ public class GameLogAnnouncerTests
     }
 
     [Fact]
-    public void Build_RouteSet_TelemetryResolvedAlias_NotRegisteredTwice()
+    public void Build_RouteSet_TelemetryResolvedDestination_NeverRegistersAlias()
     {
         var config = NewConfig();
-        var hint = new TelemetryDestinationHint("Seraphim Station", ObservedAtUnixSeconds: 999.0);
+        var hint1 = new TelemetryDestinationHint("Seraphim Station", ObservedAtUnixSeconds: 999.0);
+        var hint2 = new TelemetryDestinationHint("Seraphim Station", ObservedAtUnixSeconds: 1009.0);
 
-        var first = GameLogAnnouncer.Build(new GameLogEvent { Type = GameLogEventTypes.RouteSet, Destination = "990386741872", Ts = 1000.0 }, config, hint)!;
-        Assert.True(first.IsNewDestinationAlias);
+        var first = GameLogAnnouncer.Build(new GameLogEvent { Type = GameLogEventTypes.RouteSet, Destination = "990386741872", Ts = 1000.0 }, config, hint1)!;
+        var second = GameLogAnnouncer.Build(new GameLogEvent { Type = GameLogEventTypes.RouteSet, Destination = "990386741872", Ts = 1010.0 }, config, hint2)!;
 
-        // Le joueur renomme l'alias enregistré automatiquement ; une seconde
-        // sélection vers le même lieu ne doit pas écraser son choix.
-        config.GameLogDestinationAliases[first.DestinationAliasKey!] = "Mon nom perso";
-        var second = GameLogAnnouncer.Build(new GameLogEvent { Type = GameLogEventTypes.RouteSet, Destination = "990386741872", Ts = 1010.0 }, config, hint)!;
-
+        Assert.False(first.IsNewDestinationAlias);
         Assert.False(second.IsNewDestinationAlias);
-        Assert.Equal("Mon nom perso", config.GameLogDestinationAliases[first.DestinationAliasKey!]);
+        Assert.Equal("Route tracée vers Seraphim Station", first.Text);
+        Assert.Equal("Route tracée vers Seraphim Station", second.Text);
+        Assert.Empty(config.GameLogDestinationAliases);
     }
 
     [Fact]
-    public void Build_RouteSet_RepeatedSelectionOfStillUnresolvedDestination_KeepsReportingUnresolvedWarning()
+    public void Build_RouteSet_RepeatedSelectionOfStillUnresolvedDestination_NeverRegistersWhileSuspended()
     {
-        // Reproduit le cas réel remonté par un utilisateur : une destination
-        // déjà croisée une première fois (donc déjà présente dans
-        // GameLogDestinationAliases comme simple recopie de l'ID brut, jamais
-        // résolue par la télémétrie à ce moment-là) est sélectionnée une
-        // SECONDE fois, sans hint télémétrie disponible pendant ce Build. Le
-        // signal "non reconnu" doit continuer à être renvoyé à chaque
-        // nouvelle sélection, pas seulement la toute première fois — sinon
-        // le pont télémétrie->Game.log (côté App) n'est plus jamais réarmé
-        // et l'ID brut reste affiché pour toujours, même si la télémétrie
-        // finit par révéler le vrai nom.
+        // L'enregistrement dans "Alias de destinations" est en suspens (voir
+        // BuildDestinationAnnouncement) : l'identifiant brut n'étant pas
+        // stable d'une sélection à l'autre, rien ne doit jamais être écrit,
+        // même en répétant exactement la même sélection.
         var config = NewConfig();
 
         var first = GameLogAnnouncer.Build(new GameLogEvent { Type = GameLogEventTypes.RouteSet, Destination = "990386666548", Ts = 1000.0 }, config)!;
-        Assert.True(first.IsNewDestinationAlias);
-        Assert.True(first.UnresolvedDestinationWarning);
-        Assert.Equal("990386666548", first.UnresolvedDestinationRawId);
+        Assert.False(first.IsNewDestinationAlias);
+        Assert.False(first.UnresolvedDestinationWarning);
+        Assert.Null(first.UnresolvedDestinationRawId);
+        Assert.Equal("Destination sélectionnée", first.Text);
 
         var second = GameLogAnnouncer.Build(new GameLogEvent { Type = GameLogEventTypes.RouteSet, Destination = "990386666548", Ts = 2000.0 }, config)!;
-
-        Assert.False(second.IsNewDestinationAlias); // pas une nouvelle ligne dans "Alias de destinations"...
-        Assert.True(second.UnresolvedDestinationWarning); // ...mais toujours signalée comme non reconnue.
-        Assert.Equal("990386666548", second.UnresolvedDestinationRawId);
+        Assert.False(second.IsNewDestinationAlias);
+        Assert.False(second.UnresolvedDestinationWarning);
+        Assert.Empty(config.GameLogDestinationAliases);
     }
 
     [Fact]
-    public void Build_RouteSet_RepeatedSelectionOfStillUnresolvedDestination_LaterTelemetryHintStillResolvesIt()
+    public void Build_RouteSet_RepeatedSelectionOfUnresolvedDestination_LaterTelemetryHintStillResolvesAnnouncement()
     {
         var config = NewConfig();
         GameLogAnnouncer.Build(new GameLogEvent { Type = GameLogEventTypes.RouteSet, Destination = "990386666548", Ts = 1000.0 }, config);
@@ -418,7 +418,8 @@ public class GameLogAnnouncerTests
         var result = GameLogAnnouncer.Build(new GameLogEvent { Type = GameLogEventTypes.RouteSet, Destination = "990386666548", Ts = 2000.0 }, config, hint)!;
 
         Assert.False(result.UnresolvedDestinationWarning);
-        Assert.Equal("Station-service Delta de la People's", config.GameLogDestinationAliases["990386666548"]);
+        Assert.Equal("Route tracée vers Station-service Delta de la People's", result.Text);
+        Assert.Empty(config.GameLogDestinationAliases);
     }
 
     [Fact]
@@ -438,17 +439,19 @@ public class GameLogAnnouncerTests
     }
 
     [Fact]
-    public void Build_ZoneChangeArrival_ReusesAliasRegisteredByEarlierTelemetryResolvedRouteSet()
+    public void Build_ZoneChangeArrival_DoesNotReuseEarlierTelemetryResolvedRouteSetName_WhileRegistrationSuspended()
     {
         var config = NewConfig();
         var hint = new TelemetryDestinationHint("Seraphim Station", ObservedAtUnixSeconds: 999.0);
         GameLogAnnouncer.Build(new GameLogEvent { Type = GameLogEventTypes.RouteSet, Destination = "990386741872", Ts = 1000.0 }, config, hint);
 
-        // L'arrivée (ZoneChange) ne reçoit jamais de hint (voir Build) : elle profite
-        // de l'alias déjà enregistré par la sélection, sans télémétrie à ce moment-là.
+        // L'arrivée (ZoneChange) ne reçoit jamais de hint (voir Build), et
+        // l'enregistrement est en suspens : rien n'a été persisté par la
+        // sélection précédente, donc elle retombe sur la phrase générique.
         var arrival = GameLogAnnouncer.Build(new GameLogEvent { Type = GameLogEventTypes.ZoneChange, Zone = "990386741872", Ts = 1120.0 }, config)!;
 
-        Assert.Equal("Seraphim Station", arrival.ResolvedZone);
+        Assert.Null(arrival.ResolvedZone);
+        Assert.Empty(config.GameLogDestinationAliases);
     }
 
     [Fact]
@@ -918,21 +921,21 @@ public class GameLogAnnouncerTests
     }
 
     [Fact]
-    public void Build_ZoneChange_UnknownDestination_StillRegistersAliasOnFirstSighting()
+    public void Build_ZoneChange_UnknownDestination_NoLongerRegistersAliasWhileSuspended()
     {
-        // À l'inverse : une destination qu'AUCUN mécanisme intégré ne sait
-        // résoudre (ni catalogue, ni point de saut, ni format OOC_...) doit
-        // toujours être ajoutée à "Alias de destinations", prête à être
-        // renommée — c'est le seul cas où une entrée a un intérêt réel.
+        // Avant la suspension : une destination qu'AUCUN mécanisme intégré ne
+        // sait résoudre était ajoutée à "Alias de destinations". Désormais
+        // suspendu (voir BuildDestinationAnnouncement) — même un identifiant
+        // non numérique ne doit plus jamais créer d'entrée.
         var config = NewConfig();
         var evt = new GameLogEvent { Type = GameLogEventTypes.ZoneChange, Zone = "Some_Random_Depot_Site" };
 
         var result = GameLogAnnouncer.Build(evt, config);
 
         Assert.NotNull(result);
-        Assert.True(result!.IsNewDestinationAlias);
-        Assert.True(result.UnresolvedDestinationWarning);
-        Assert.True(config.GameLogDestinationAliases.ContainsKey("some random depot site"));
+        Assert.False(result!.IsNewDestinationAlias);
+        Assert.False(result.UnresolvedDestinationWarning);
+        Assert.Empty(config.GameLogDestinationAliases);
     }
 
     [Fact]
