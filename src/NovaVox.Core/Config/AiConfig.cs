@@ -118,6 +118,8 @@ public sealed class AiConfig
     public bool TelemetryAnnounceCrimeStat { get; set; } = true;
     /// <summary>Annonce vocale de la destination/ETA au début d'un saut quantique.</summary>
     public bool TelemetryAnnounceQuantumEta { get; set; } = true;
+    /// <summary>Annonce vocale à mi-parcours d'un saut quantique (jamais pour un trajet de moins de 30 secondes).</summary>
+    public bool TelemetryAnnounceQuantumHalfway { get; set; } = true;
     /// <summary>Avertissement vocal quand un bouclier passe sous le seuil critique.</summary>
     public bool TelemetryAnnounceShieldCritical { get; set; } = true;
     /// <summary>Mode debug/dev : affiche le contenu brut de chaque frame de télémétrie reçue (voir Réglages > Télémétrie > Avancé) — à activer seulement pour diagnostiquer un souci, jamais utile en jeu normal.</summary>
@@ -318,6 +320,7 @@ public sealed class AiConfigStore
             config.TelemetryAnnounceMission = GetBool(data["telemetry_announce_mission"], true);
             config.TelemetryAnnounceCrimeStat = GetBool(data["telemetry_announce_crime_stat"], true);
             config.TelemetryAnnounceQuantumEta = GetBool(data["telemetry_announce_quantum_eta"], true);
+            config.TelemetryAnnounceQuantumHalfway = GetBool(data["telemetry_announce_quantum_halfway"], true);
             config.TelemetryAnnounceShieldCritical = GetBool(data["telemetry_announce_shield_critical"], true);
         }
         catch
@@ -383,6 +386,7 @@ public sealed class AiConfigStore
             ["telemetry_announce_mission"] = config.TelemetryAnnounceMission,
             ["telemetry_announce_crime_stat"] = config.TelemetryAnnounceCrimeStat,
             ["telemetry_announce_quantum_eta"] = config.TelemetryAnnounceQuantumEta,
+            ["telemetry_announce_quantum_halfway"] = config.TelemetryAnnounceQuantumHalfway,
             ["telemetry_announce_shield_critical"] = config.TelemetryAnnounceShieldCritical,
         };
         File.WriteAllText(_path, data.ToJsonString(WriteOptions));

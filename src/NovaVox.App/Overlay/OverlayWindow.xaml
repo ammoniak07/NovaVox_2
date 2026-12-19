@@ -173,6 +173,25 @@
                               VerticalAlignment="Center" Margin="8,0,0,0" Visibility="Collapsed"
                               Checked="RowVisibilityCheckbox_Changed" Unchecked="RowVisibilityCheckbox_Changed" />
                 </Grid>
+                <Grid x:Name="RowQuantum" Margin="0,0,0,6">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="QuantumDragHandle" Grid.Column="0" Text="⠿" Tag="quantum" Style="{StaticResource OverlayRowDragHandleStyle}"
+                               PreviewMouseLeftButtonDown="RowDragHandle_PreviewMouseLeftButtonDown" />
+                    <StackPanel Grid.Column="1" Orientation="Horizontal">
+                        <TextBlock Text="⏱" Width="16" TextAlignment="Center" />
+                        <TextBlock x:Name="QuantumLabel" Text="Saut quantique :" Margin="6,0,4,0" Foreground="#DBE4EE" />
+                        <TextBlock x:Name="QuantumValue" Text="—" Foreground="#DBE4EE" />
+                    </StackPanel>
+                    <Button x:Name="QuantumColorSwatch" Grid.Column="2" Tag="quantum" Style="{StaticResource OverlayRowColorSwatchStyle}" VerticalAlignment="Center" Click="RowColorSwatch_Click" />
+                    <CheckBox x:Name="QuantumRowCheckbox" Grid.Column="3" Tag="quantum" Style="{StaticResource OverlayRowCheckboxStyle}"
+                              VerticalAlignment="Center" Margin="8,0,0,0" Visibility="Collapsed"
+                              Checked="RowVisibilityCheckbox_Changed" Unchecked="RowVisibilityCheckbox_Changed" />
+                </Grid>
                 <Grid x:Name="RowListening" Margin="0,0,0,6">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
@@ -362,6 +381,7 @@
                 <StackPanel x:Name="Column7" />
                 <StackPanel x:Name="Column8" />
                 <StackPanel x:Name="Column9" />
+                <StackPanel x:Name="Column10" />
             </StackPanel>
         </Border>
 

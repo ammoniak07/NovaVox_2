@@ -81,7 +81,7 @@ public partial class OverlayWindow : Window
     private const double PlacementReevaluateThresholdPx = 6.0;
     private readonly Dictionary<string, Grid> _rowGridByKey;
     private readonly Dictionary<Grid, string> _rowKeyByGrid;
-    private Panel[] ColumnPanels => new Panel[] { Column0, Column1, Column2, Column3, Column4, Column5, Column6, Column7, Column8, Column9 };
+    private Panel[] ColumnPanels => new Panel[] { Column0, Column1, Column2, Column3, Column4, Column5, Column6, Column7, Column8, Column9, Column10 };
 
     /// <summary>Une fenêtre connue (principale ou satellite) pour la logique de glisser-déposer, indépendamment de son type concret.</summary>
     private sealed record OverlayWindowEntry(Window Window, Panel ColumnsPanel, Panel[] Columns);
@@ -538,6 +538,7 @@ public partial class OverlayWindow : Window
     {
         yield return new("time", new[] { TimeValue }, TimeColorSwatch);
         yield return new("fps", new[] { FpsLabel, FpsValue }, FpsColorSwatch);
+        yield return new("quantum", new[] { QuantumLabel, QuantumValue }, QuantumColorSwatch);
         yield return new("listening", new[] { ListeningLabel, ListeningValue }, ListeningColorSwatch);
         yield return new("mic", new[] { MicLabel, MicValue }, MicColorSwatch);
         yield return new("phrase", new[] { PhraseValue }, PhraseColorSwatch);
@@ -552,6 +553,7 @@ public partial class OverlayWindow : Window
     {
         RowTime.Visibility = RowVisibility(visibleRows, "time");
         RowFps.Visibility = RowVisibility(visibleRows, "fps");
+        RowQuantum.Visibility = RowVisibility(visibleRows, "quantum");
         RowListening.Visibility = RowVisibility(visibleRows, "listening");
         RowMic.Visibility = RowVisibility(visibleRows, "mic");
         RowPhrase.Visibility = RowVisibility(visibleRows, "phrase");
@@ -591,6 +593,7 @@ public partial class OverlayWindow : Window
     {
         yield return (RowTime, TimeRowCheckbox, TimeDragHandle, TimeColorSwatch, "time");
         yield return (RowFps, FpsRowCheckbox, FpsDragHandle, FpsColorSwatch, "fps");
+        yield return (RowQuantum, QuantumRowCheckbox, QuantumDragHandle, QuantumColorSwatch, "quantum");
         yield return (RowListening, ListeningRowCheckbox, ListeningDragHandle, ListeningColorSwatch, "listening");
         yield return (RowMic, MicRowCheckbox, MicDragHandle, MicColorSwatch, "mic");
         yield return (RowPhrase, PhraseRowCheckbox, PhraseDragHandle, PhraseColorSwatch, "phrase");
@@ -687,6 +690,7 @@ public partial class OverlayWindow : Window
     {
         _lang = lang ?? UiLocalization.DefaultLanguage;
         FpsLabel.Text = UiLocalization.T(_lang, "ingameoverlay.fpsLabel");
+        QuantumLabel.Text = UiLocalization.T(_lang, "ingameoverlay.quantumLabel");
         ListeningLabel.Text = UiLocalization.T(_lang, "ingameoverlay.listeningLabel");
         MicLabel.Text = UiLocalization.T(_lang, "ingameoverlay.micLabel");
         ZoneLabel.Text = UiLocalization.T(_lang, "ingameoverlay.zoneLabel");
@@ -722,6 +726,23 @@ public partial class OverlayWindow : Window
     public void SetFps(float? fps)
     {
         if (fps is { } value) FpsValue.Text = ((int)MathF.Round(value)).ToString();
+    }
+
+    /// <summary>
+    /// Chronomètre (compte à rebours) du saut quantique en cours, au format
+    /// m:ss — null tant qu'aucun saut n'est en cours (voir MainWindow.
+    /// UpdateOverlayFromTelemetryQuantum), auquel cas la ligne retombe sur
+    /// son tiret neutre.
+    /// </summary>
+    public void SetQuantum(float? etaSeconds)
+    {
+        if (etaSeconds is not { } value)
+        {
+            QuantumValue.Text = "—";
+            return;
+        }
+        var total = Math.Max(0, (int)MathF.Round(value));
+        QuantumValue.Text = $"{total / 60}:{total % 60:D2}";
     }
 
     public void SetPhrase(string? text) => PhraseValue.Text = string.IsNullOrEmpty(text) ? "…" : text;

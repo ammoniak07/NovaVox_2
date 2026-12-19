@@ -99,6 +99,10 @@ public partial class MainWindow : Window
     private uint? _lastTelemetryCrimeStat;
     /// <summary>Dernier état de voyage quantique connu (voir OnTelemetryFrame) — l'annonce ETA ne doit se déclencher qu'à la bascule vers "en voyage", jamais à chaque frame tant qu'on y reste déjà.</summary>
     private QuantumTravelState? _lastTelemetryQuantumState;
+    /// <summary>ETA relevé à l'instant précis où le voyage quantique en cours a débuté (voir AnnounceTelemetryQuantumTravelStart) — sert de durée totale de référence pour détecter la moitié du trajet, puisque la télémétrie ne fournit qu'un ETA qui diminue en direct, jamais la durée totale. Remis à null dès qu'on quitte l'état "en voyage".</summary>
+    private float? _telemetryQuantumTravelTotalEtaSeconds;
+    /// <summary>Annonce "mi-parcours" déjà faite pour le voyage quantique en cours — pour ne la dire qu'une seule fois par trajet (voir AnnounceTelemetryQuantumHalfway).</summary>
+    private bool _telemetryQuantumHalfwayAnnounced;
     /// <summary>Visage (face) de bouclier déjà annoncé comme critique récemment, pour ne pas spammer la même alerte à chaque frame tant qu'il reste sous le seuil — voir OnTelemetryFrame.</summary>
     private readonly HashSet<int> _telemetryShieldCriticalFacesAnnounced = new();
     /// <summary>Pont télémétrie -> Game.log (voir GameLogAnnouncer.TelemetryDestinationHint) : dernier nom de destination de saut quantique vu par la télémétrie, passé à OnGameLogEvent pour compléter un ID brut non reconnu du Game.log pour la même sélection.</summary>
@@ -1527,6 +1531,7 @@ public partial class MainWindow : Window
             TelemetryAnnounceMissionCheckbox.IsChecked = ai.TelemetryAnnounceMission;
             TelemetryAnnounceCrimeStatCheckbox.IsChecked = ai.TelemetryAnnounceCrimeStat;
             TelemetryAnnounceQuantumEtaCheckbox.IsChecked = ai.TelemetryAnnounceQuantumEta;
+            TelemetryAnnounceQuantumHalfwayCheckbox.IsChecked = ai.TelemetryAnnounceQuantumHalfway;
             TelemetryAnnounceShieldCriticalCheckbox.IsChecked = ai.TelemetryAnnounceShieldCritical;
             TelemetryDebugModeCheckbox.IsChecked = ai.TelemetryDebugMode;
         }
@@ -2231,6 +2236,7 @@ public partial class MainWindow : Window
         TelemetryAnnounceMissionCheckbox.Content = T("settings.telemetry.announceMission");
         TelemetryAnnounceCrimeStatCheckbox.Content = T("settings.telemetry.announceCrimeStat");
         TelemetryAnnounceQuantumEtaCheckbox.Content = T("settings.telemetry.announceQuantumEta");
+        TelemetryAnnounceQuantumHalfwayCheckbox.Content = T("settings.telemetry.announceQuantumHalfway");
         TelemetryAnnounceShieldCriticalCheckbox.Content = T("settings.telemetry.announceShieldCritical");
         TelemetryDebugLabelText.Text = T("settings.telemetry.debugLabel");
         TelemetryDebugModeCheckbox.Content = T("settings.telemetry.debugMode");
@@ -2728,6 +2734,13 @@ public partial class MainWindow : Window
         SaveAiAndLog();
     }
 
+    private void TelemetryAnnounceQuantumHalfwayCheckbox_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_loadingSettings) return;
+        _state.Ai.TelemetryAnnounceQuantumHalfway = TelemetryAnnounceQuantumHalfwayCheckbox.IsChecked ?? false;
+        SaveAiAndLog();
+    }
+
     private void TelemetryAnnounceShieldCriticalCheckbox_Changed(object sender, RoutedEventArgs e)
     {
         if (_loadingSettings) return;
@@ -2754,8 +2767,10 @@ public partial class MainWindow : Window
     {
         UpdateOverlayFromTelemetryLocation(frame);
         UpdateOverlayFromTelemetryFps(frame);
+        UpdateOverlayFromTelemetryQuantum(frame);
         AnnounceTelemetryCrimeStatChange(frame);
         AnnounceTelemetryQuantumTravelStart(frame);
+        AnnounceTelemetryQuantumHalfway(frame);
         AnnounceTelemetryShieldCritical(frame);
         UpdateTelemetryQuantumDestinationHint(frame);
         UpdateTelemetryDebugDump(frame);
@@ -2870,6 +2885,14 @@ public partial class MainWindow : Window
         _overlayWindow?.SetFps(debug.Fps);
     }
 
+    /// <summary>Chronomètre du saut quantique en cours (ligne "quantum" de l'overlay) — null (tiret neutre) dès qu'on n'est pas/plus en voyage.</summary>
+    private void UpdateOverlayFromTelemetryQuantum(TelemetryStreamResponse frame)
+    {
+        var travel = frame.Vehicle?.State?.QuantumTravel;
+        var eta = travel is { State: QuantumTravelState.Traveling, HasEtaSeconds: true } ? (float?)travel.EtaSeconds : null;
+        _overlayWindow?.SetQuantum(eta);
+    }
+
     /// <summary>Annonce vocale un vrai changement de CrimeStat (jamais à la première frame reçue : _lastTelemetryCrimeStat vaut alors null, donc "inconnu -> valeur actuelle" n'est pas un changement à annoncer, juste l'état de départ).</summary>
     private void AnnounceTelemetryCrimeStatChange(TelemetryStreamResponse frame)
     {
@@ -2894,11 +2917,22 @@ public partial class MainWindow : Window
         if (travel is null)
         {
             _lastTelemetryQuantumState = null;
+            _telemetryQuantumTravelTotalEtaSeconds = null;
+            _telemetryQuantumHalfwayAnnounced = false;
             return;
         }
         var previous = _lastTelemetryQuantumState;
         _lastTelemetryQuantumState = travel.State;
-        if (travel.State != QuantumTravelState.Traveling || previous == QuantumTravelState.Traveling) return;
+        if (travel.State != QuantumTravelState.Traveling)
+        {
+            _telemetryQuantumTravelTotalEtaSeconds = null;
+            _telemetryQuantumHalfwayAnnounced = false;
+            return;
+        }
+        if (previous == QuantumTravelState.Traveling) return;
+
+        _telemetryQuantumTravelTotalEtaSeconds = travel.HasEtaSeconds ? travel.EtaSeconds : null;
+        _telemetryQuantumHalfwayAnnounced = false;
         if (!_state.Ai.TelemetryAnnounceQuantumEta) return;
 
         var lang = _state.Ai.UiLanguage;
@@ -2921,9 +2955,42 @@ public partial class MainWindow : Window
         var total = Math.Max(0, (int)Math.Round(seconds));
         var minutes = total / 60;
         var secs = total % 60;
-        return minutes > 0
-            ? string.Format(UiLocalization.T(lang, "log.telemetry.etaMinutesSeconds"), minutes, secs)
-            : string.Format(UiLocalization.T(lang, "log.telemetry.etaSecondsOnly"), secs);
+        var secondWord = UiLocalization.T(lang, secs == 1 ? "log.telemetry.unit.second.one" : "log.telemetry.unit.second.many");
+        if (minutes <= 0) return string.Format(UiLocalization.T(lang, "log.telemetry.etaSecondsOnly"), secs, secondWord);
+
+        var minuteWord = UiLocalization.T(lang, minutes == 1 ? "log.telemetry.unit.minute.one" : "log.telemetry.unit.minute.many");
+        return string.Format(UiLocalization.T(lang, "log.telemetry.etaMinutesSeconds"), minutes, minuteWord, secs, secondWord);
+    }
+
+    /// <summary>Durée minimale d'un trajet pour que l'annonce "mi-parcours" ait lieu — en dessous, le trajet est trop court pour que ça ait un sens.</summary>
+    private const float TelemetryQuantumHalfwayMinTripSeconds = 30f;
+
+    /// <summary>
+    /// Annonce une seule fois la moitié d'un trajet de voyage quantique, en comparant l'ETA en
+    /// direct à la moitié de l'ETA relevé au tout début du trajet
+    /// (_telemetryQuantumTravelTotalEtaSeconds, posé par AnnounceTelemetryQuantumTravelStart)
+    /// — la télémétrie ne fournit pas de durée totale, seulement un ETA qui diminue en direct.
+    /// </summary>
+    private void AnnounceTelemetryQuantumHalfway(TelemetryStreamResponse frame)
+    {
+        var travel = frame.Vehicle?.State?.QuantumTravel;
+        if (travel is null || travel.State != QuantumTravelState.Traveling) return;
+        if (_telemetryQuantumHalfwayAnnounced) return;
+        if (_telemetryQuantumTravelTotalEtaSeconds is not { } total || total < TelemetryQuantumHalfwayMinTripSeconds) return;
+        if (!travel.HasEtaSeconds || travel.EtaSeconds > total / 2f) return;
+
+        _telemetryQuantumHalfwayAnnounced = true;
+        if (!_state.Ai.TelemetryAnnounceQuantumHalfway) return;
+
+        var lang = _state.Ai.UiLanguage;
+        var destination = travel.Destination?.DisplayName;
+        var text = destination is not null
+            ? string.Format(UiLocalization.T(lang, "log.telemetry.quantumTravelHalfwayWithDestination"), destination)
+            : UiLocalization.T(lang, "log.telemetry.quantumTravelHalfway");
+
+        AppendLog(text, "info");
+        EnsureTestTts();
+        _testTts!.Speak(text);
     }
 
     /// <summary>Seuil de bouclier "critique" (ratio 0.0-1.0 d'une face) — voir VehicleShields.faces.</summary>

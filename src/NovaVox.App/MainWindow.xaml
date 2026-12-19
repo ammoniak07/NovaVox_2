@@ -738,6 +738,8 @@
                                               Checked="TelemetryAnnounceCrimeStatCheckbox_Changed" Unchecked="TelemetryAnnounceCrimeStatCheckbox_Changed" />
                                     <CheckBox x:Name="TelemetryAnnounceQuantumEtaCheckbox" Content="Destination et durée au début d'un saut quantique" Margin="0,6,0,0"
                                               Checked="TelemetryAnnounceQuantumEtaCheckbox_Changed" Unchecked="TelemetryAnnounceQuantumEtaCheckbox_Changed" />
+                                    <CheckBox x:Name="TelemetryAnnounceQuantumHalfwayCheckbox" Content="À mi-parcours d'un saut quantique (sauf trajets de moins de 30 secondes)" Margin="0,6,0,0"
+                                              Checked="TelemetryAnnounceQuantumHalfwayCheckbox_Changed" Unchecked="TelemetryAnnounceQuantumHalfwayCheckbox_Changed" />
                                     <CheckBox x:Name="TelemetryAnnounceShieldCriticalCheckbox" Content="Bouclier critique" Margin="0,6,0,0"
                                               Checked="TelemetryAnnounceShieldCriticalCheckbox_Changed" Unchecked="TelemetryAnnounceShieldCriticalCheckbox_Changed" />
 
