@@ -859,7 +859,13 @@
                                 <TextBlock x:Name="EnvironmentLabel" Text="ENVIRONNEMENT" Margin="6,0,0,0" Style="{StaticResource TelemetryPanelHeaderStyle}" />
                             </StackPanel>
                             <Border Style="{StaticResource TelemetryPanelSeparatorStyle}" />
-                            <TextBlock x:Name="EnvironmentValue" Text="—" Style="{StaticResource TelemetryValueMonoStyle}" />
+                            <ItemsControl x:Name="EnvironmentChips" ItemTemplate="{StaticResource TelemetryChipDotTemplate}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel Orientation="Horizontal" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                            </ItemsControl>
                         </StackPanel>
                     </Border>
                     <Button x:Name="EnvironmentColorSwatch" Grid.Column="2" Tag="environment" Style="{StaticResource OverlayRowColorSwatchStyle}" VerticalAlignment="Top" Margin="6,2,0,0" Click="RowColorSwatch_Click" />

@@ -699,7 +699,10 @@ public partial class OverlayWindow : Window
         yield return new("ifcsToggles", new[] { IfcsTogglesLabel }, IfcsTogglesColorSwatch);
         yield return new("actorStatus", new[] { ActorStatusLabel, ActorStatusValue }, ActorStatusColorSwatch);
         yield return new("actorVitals", new[] { ActorVitalsLabel }, ActorVitalsColorSwatch);
-        yield return new("environment", new[] { EnvironmentLabel, EnvironmentValue }, EnvironmentColorSwatch);
+        // environment : chaque pastille (température/radiation/respirable) garde sa
+        // propre couleur sémantique (sûr/vigilance/danger), comme les lignes "chips"
+        // ci-dessus — seul le libellé de groupe suit la couleur personnalisable.
+        yield return new("environment", new[] { EnvironmentLabel }, EnvironmentColorSwatch);
         yield return new("weapons", new[] { WeaponsLabel, WeaponsValue }, WeaponsColorSwatch);
     }
 
@@ -1340,7 +1343,7 @@ public partial class OverlayWindow : Window
         VitalsHeartRateText.Text = $"♥ {heartRate:0} bpm";
     }
 
-    public void SetEnvironment(string? text) => EnvironmentValue.Text = string.IsNullOrEmpty(text) ? "—" : text;
+    public void SetEnvironment(IReadOnlyList<OverlayChip> chips) => EnvironmentChips.ItemsSource = chips;
     public void SetWeapons(string? text) => WeaponsValue.Text = string.IsNullOrEmpty(text) ? "—" : text;
 
     public void UpdateClock() => TimeValue.Text = DateTime.Now.ToString("HH:mm:ss");

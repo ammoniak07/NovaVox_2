@@ -3315,17 +3315,41 @@ public partial class MainWindow : Window
         _overlayWindow?.SetActorVitals(Pct(v.Health), Pct(v.Oxygen), Pct(v.Hunger), Pct(v.Thirst), v.HeartRate);
     }
 
+    /// <summary>
+    /// Vert (sûr) entre -40°C et +50°C, orange (vigilance, combinaison
+    /// recommandée) jusqu'à -60°C/+70°C, rouge (danger) au-delà — seuils
+    /// donnés par l'utilisateur, pas une valeur officielle du jeu.
+    /// </summary>
+    private static string EnvironmentTemperatureColor(float celsius) => celsius switch
+    {
+        < -60f or > 70f => OverlayChip.ColorMajor,
+        < -40f or > 50f => OverlayChip.ColorMinor,
+        _ => OverlayChip.ColorNominal,
+    };
+
+    /// <summary>
+    /// Vert sous 50, orange de 50 à 175 (inclus), rouge au-delà — seuils
+    /// donnés par l'utilisateur, pas une valeur officielle du jeu (l'unité
+    /// exacte de ambient_radiation_rate n'est pas documentée par le SDK).
+    /// </summary>
+    private static string EnvironmentRadiationColor(float rate) => rate switch
+    {
+        > 175f => OverlayChip.ColorMajor,
+        >= 50f => OverlayChip.ColorMinor,
+        _ => OverlayChip.ColorNominal,
+    };
+
     private void UpdateOverlayFromTelemetryEnvironment(TelemetryStreamResponse frame)
     {
         var e = frame.Actor?.Environment;
         if (e is null) return;
-        var lines = new[]
+        var chips = new List<OverlayChip>
         {
-            TelemetryLine("TEMP.", $"{e.ExternalTemperature:0}°C"),
-            TelemetryLine("RADIATION", $"{e.AmbientRadiationRate:0.00}"),
-            e.BreathableAtmosphere ? "Respirable" : "Non respirable",
+            new($"TEMP. {e.ExternalTemperature:0}°C", EnvironmentTemperatureColor(e.ExternalTemperature)),
+            new($"RADIATION {e.AmbientRadiationRate:0.00}", EnvironmentRadiationColor(e.AmbientRadiationRate)),
+            new(e.BreathableAtmosphere ? "RESPIRABLE" : "NON RESPIRABLE", e.BreathableAtmosphere ? OverlayChip.ColorNominal : OverlayChip.ColorMajor),
         };
-        _overlayWindow?.SetEnvironment(string.Join("\n", lines));
+        _overlayWindow?.SetEnvironment(chips);
     }
 
     private void UpdateOverlayFromTelemetryWeapons(TelemetryStreamResponse frame)
