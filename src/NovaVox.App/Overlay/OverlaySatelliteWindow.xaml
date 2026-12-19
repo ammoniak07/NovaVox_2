@@ -50,6 +50,22 @@
                 <StackPanel x:Name="Column9" />
                 <StackPanel x:Name="Column10" />
                 <StackPanel x:Name="Column11" />
+                <StackPanel x:Name="Column12" />
+                <StackPanel x:Name="Column13" />
+                <StackPanel x:Name="Column14" />
+                <StackPanel x:Name="Column15" />
+                <StackPanel x:Name="Column16" />
+                <StackPanel x:Name="Column17" />
+                <StackPanel x:Name="Column18" />
+                <StackPanel x:Name="Column19" />
+                <StackPanel x:Name="Column20" />
+                <StackPanel x:Name="Column21" />
+                <StackPanel x:Name="Column22" />
+                <StackPanel x:Name="Column23" />
+                <StackPanel x:Name="Column24" />
+                <StackPanel x:Name="Column25" />
+                <StackPanel x:Name="Column26" />
+                <StackPanel x:Name="Column27" />
             </StackPanel>
         </Border>
     </Grid>

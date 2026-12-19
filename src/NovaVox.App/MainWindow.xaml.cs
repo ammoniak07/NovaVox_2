@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
+using System.Linq;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
@@ -2920,6 +2921,23 @@ public partial class MainWindow : Window
         UpdateOverlayFromTelemetryLocation(frame);
         UpdateOverlayFromTelemetryFps(frame);
         UpdateOverlayFromTelemetryQuantum(frame);
+        UpdateOverlayFromTelemetryVehicleInfo(frame);
+        UpdateOverlayFromTelemetryVehicleComponents(frame);
+        UpdateOverlayFromTelemetryAnnunciators(frame);
+        UpdateOverlayFromTelemetryPower(frame);
+        UpdateOverlayFromTelemetryShields(frame);
+        UpdateOverlayFromTelemetryMasterMode(frame);
+        UpdateOverlayFromTelemetryGForce(frame);
+        UpdateOverlayFromTelemetryBoost(frame);
+        UpdateOverlayFromTelemetryFuel(frame);
+        UpdateOverlayFromTelemetryFlightInstruments(frame);
+        UpdateOverlayFromTelemetryForceFeedback(frame);
+        UpdateOverlayFromTelemetryIfcsToggles(frame);
+        UpdateOverlayFromTelemetryActorStatus(frame);
+        UpdateOverlayFromTelemetryActorVitals(frame);
+        UpdateOverlayFromTelemetryEnvironment(frame);
+        UpdateOverlayFromTelemetryWeapons(frame);
+        UpdateOverlayContextualVisibility(frame);
         LogActorSeatTransition(frame);
         UpdateOrbPilotGate(frame);
         ApplyProfileSwitchFromActorState(frame);
@@ -3048,8 +3066,272 @@ public partial class MainWindow : Window
         _overlayWindow?.SetQuantum(eta);
     }
 
-    /// <summary>Position simplifiée du joueur (à pied/EVA/poste pilote/tourelle/autre poste), déduite d'ActorState.Locomotion+CrewRole — voir UpdateOrbPilotGate et ApplyProfileSwitchFromActorState. null si la télémétrie n'a pas encore livré cette donnée.</summary>
-    private enum ActorSeatCategory { OnFoot, Eva, Pilot, Gunner, Captain, MissileOnly, OtherSeat }
+    // ===== Tableau de bord télémétrie complet (16 lignes groupées, voir le plan
+    // approuvé) : chaque méthode lit une sous-frame avec garde null (ignorée
+    // silencieusement si absente — l'overlay garde alors sa dernière valeur
+    // connue, comme le reste de cette section) et compose soit un texte déjà
+    // prêt (OverlayWindow reste agnostique du schéma protobuf), soit une liste
+    // de OverlayChip pour les lignes à pastilles (vehicleComponents/
+    // annunciators/power/ifcsToggles). Échelles confirmées dans types.proto :
+    // la plupart des ratios "santé/niveau/carburant" sont 0.0-1.0 (×100 pour
+    // un pourcentage), sauf *_balance, speed, heading, altitude, température,
+    // pression, heart_rate, atmospheric_density qui sont déjà dans leur unité
+    // naturelle.
+
+    private void UpdateOverlayFromTelemetryVehicleInfo(TelemetryStreamResponse frame)
+    {
+        var v = frame.Vehicle?.State;
+        if (v is null) return;
+        var parts = new List<string>();
+        if (!string.IsNullOrEmpty(v.Name)) parts.Add(v.Name);
+        if (!string.IsNullOrEmpty(v.ClassName) && v.ClassName != v.Name) parts.Add($"({v.ClassName})");
+        if (!string.IsNullOrEmpty(v.Manufacturer)) parts.Add(v.Manufacturer);
+        if (v.HasHealth) parts.Add($"{v.Health * 100:0}%");
+        _overlayWindow?.SetVehicleInfo(string.Join(" · ", parts));
+    }
+
+    /// <summary>Pastille colorée pour une Availability IFCS (enabled/active) — vert si active, jaune si réglable mais inactive, gris sinon.</summary>
+    private static OverlayChip AvailabilityChip(string label, Availability? availability) => new(
+        label,
+        availability switch
+        {
+            { Active: true } => OverlayChip.ColorOn,
+            { Enabled: true } => OverlayChip.ColorMinor,
+            _ => OverlayChip.ColorOff,
+        });
+
+    private static OverlayChip BoolChip(string label, bool value) => new(label, value ? OverlayChip.ColorOn : OverlayChip.ColorOff);
+
+    private static string DeploymentColor(VehicleComponentDeploymentState state) => state switch
+    {
+        VehicleComponentDeploymentState.Deployed => OverlayChip.ColorOn,
+        VehicleComponentDeploymentState.Retracted => OverlayChip.ColorOff,
+        VehicleComponentDeploymentState.Deploying or VehicleComponentDeploymentState.Retracting => OverlayChip.ColorMinor,
+        _ => OverlayChip.ColorUnknown,
+    };
+
+    private void UpdateOverlayFromTelemetryVehicleComponents(TelemetryStreamResponse frame)
+    {
+        var state = frame.Vehicle?.State;
+        if (state is null) return;
+        var flightState = state.Flight?.State;
+        var chips = new List<OverlayChip>();
+        if (flightState is { HasGear: true }) chips.Add(new("TRAIN", DeploymentColor(flightState.Gear)));
+        if (flightState is { HasVtol: true }) chips.Add(new("VTOL", DeploymentColor(flightState.Vtol)));
+        if (flightState is { HasTransformation: true }) chips.Add(new("TRANSFO", DeploymentColor(flightState.Transformation)));
+        if (state.Doors is { } doors)
+        {
+            var open = doors.OpenState == VehicleDoorState.Types.DoorOpenState.Opened;
+            var locked = doors.LockState == VehicleDoorState.Types.DoorLockState.Locked;
+            chips.Add(new(open ? "PORTE OUVERTE" : "PORTE FERMÉE", open ? OverlayChip.ColorMinor : OverlayChip.ColorOff));
+            chips.Add(new(locked ? "VERROUILLÉ" : "DÉVERROUILLÉ", locked ? OverlayChip.ColorOff : OverlayChip.ColorMinor));
+        }
+        chips.Add(BoolChip("FEUX", state.LightsEnabled));
+        _overlayWindow?.SetVehicleComponents(chips);
+    }
+
+    private static string AnnunciatorColor(VehicleAnnunciator.Types.AnnunciatorState state) => state switch
+    {
+        VehicleAnnunciator.Types.AnnunciatorState.Nominal => OverlayChip.ColorNominal,
+        VehicleAnnunciator.Types.AnnunciatorState.Off => OverlayChip.ColorOff,
+        VehicleAnnunciator.Types.AnnunciatorState.MinorFlashing or VehicleAnnunciator.Types.AnnunciatorState.MinorOn => OverlayChip.ColorMinor,
+        VehicleAnnunciator.Types.AnnunciatorState.MajorFlashing or VehicleAnnunciator.Types.AnnunciatorState.MajorOn => OverlayChip.ColorMajor,
+        _ => OverlayChip.ColorUnknown,
+    };
+
+    private void UpdateOverlayFromTelemetryAnnunciators(TelemetryStreamResponse frame)
+    {
+        var a = frame.Vehicle?.State?.Annunciators;
+        if (a is null) return;
+        _overlayWindow?.SetAnnunciators(new List<OverlayChip>
+        {
+            new("PWR", AnnunciatorColor(a.Pwr)),
+            new("WPN", AnnunciatorColor(a.Wpn)),
+            new("THR", AnnunciatorColor(a.Thr)),
+            new("SHLD", AnnunciatorColor(a.Shld)),
+            new("COOL", AnnunciatorColor(a.Cool)),
+            new("QDRV", AnnunciatorColor(a.Qdrv)),
+            new("RADR", AnnunciatorColor(a.Radr)),
+            new("PROX", AnnunciatorColor(a.Prox)),
+            new("HIT", AnnunciatorColor(a.Hit)),
+            new("MISL", AnnunciatorColor(a.Misl)),
+        });
+    }
+
+    private void UpdateOverlayFromTelemetryPower(TelemetryStreamResponse frame)
+    {
+        var p = frame.Vehicle?.State?.Power;
+        if (p is null) return;
+        _overlayWindow?.SetPower(new List<OverlayChip>
+        {
+            BoolChip("RÉACT", p.Powerplants),
+            BoolChip("MOT", p.Engines),
+            BoolChip("ARMES", p.Weapons),
+            BoolChip("REFROID", p.Coolers),
+            BoolChip("VIE", p.LifeSupport),
+            BoolChip("GRAV", p.GravityGenerators),
+            BoolChip("CAPT", p.Sensors),
+            BoolChip("BLD-GÉN", p.ShieldGenerators),
+            BoolChip("BLD-ÉM", p.ShieldEmitters),
+        });
+    }
+
+    /// <summary>Niveau global + santé par face (ordre avant/arrière/gauche/droite ou bulle — voir TelemetryShieldFaceLabel pour l'équivalent parlé).</summary>
+    private void UpdateOverlayFromTelemetryShields(TelemetryStreamResponse frame)
+    {
+        var s = frame.Vehicle?.State?.Shields;
+        if (s is null) return;
+        var text = $"{s.Level * 100:0}%";
+        if (s.Faces.Count > 0) text += " · " + string.Join("/", s.Faces.Select(f => $"{f * 100:0}%"));
+        _overlayWindow?.SetShields(text);
+    }
+
+    private void UpdateOverlayFromTelemetryMasterMode(TelemetryStreamResponse frame)
+    {
+        var m = frame.Vehicle?.State?.MasterMode;
+        if (m is null) return;
+        var mode = m.Mode switch
+        {
+            VehicleMasterMode.Navigation => "NAV",
+            VehicleMasterMode.Scm => "SCM",
+            VehicleMasterMode.Stealth => "STEALTH",
+            _ => "—",
+        };
+        _overlayWindow?.SetMasterMode(m.Spooled ? $"{mode} (SPOOL)" : mode);
+    }
+
+    private void UpdateOverlayFromTelemetryGForce(TelemetryStreamResponse frame)
+    {
+        var gauge = frame.Vehicle?.State?.Flight?.Instruments?.GMeter;
+        if (gauge is null) return;
+        _overlayWindow?.SetGForce($"{gauge.Current:0.0}G (pic {gauge.Max:0.0}G)");
+    }
+
+    private void UpdateOverlayFromTelemetryBoost(TelemetryStreamResponse frame)
+    {
+        var boost = frame.Vehicle?.State?.Flight?.Instruments?.Boost;
+        if (boost is null) return;
+        var text = boost.Engaged
+            ? $"ON · {boost.Output * 100:0}% · Réserves {boost.Reserves * 100:0}%"
+            : $"OFF · Réserves {boost.Reserves * 100:0}%";
+        if (boost.Critical) text += " · CRIT";
+        _overlayWindow?.SetBoost(text);
+    }
+
+    private void UpdateOverlayFromTelemetryFuel(TelemetryStreamResponse frame)
+    {
+        var instruments = frame.Vehicle?.State?.Flight?.Instruments;
+        if (instruments is null) return;
+        var text = $"H2 {instruments.HydrogenFuel * 100:0}%";
+        if (instruments.HasQuantumFuel) text += $" · QT {instruments.QuantumFuel * 100:0}%";
+        _overlayWindow?.SetFuel(text);
+    }
+
+    private void UpdateOverlayFromTelemetryFlightInstruments(TelemetryStreamResponse frame)
+    {
+        var instruments = frame.Vehicle?.State?.Flight?.Instruments;
+        if (instruments is null) return;
+        var parts = new List<string> { $"{instruments.Speed:0} m/s", $"Cap {instruments.Heading:0}°" };
+        if (instruments.HasAltitude) parts.Add($"Alt {instruments.Altitude:0}m");
+        _overlayWindow?.SetFlightInstruments(string.Join(" · ", parts));
+    }
+
+    /// <summary>Simplifié (recul tir + stick shaker uniquement) : les 6 valeurs résistance/amortissement par axe restent disponibles dans le dump debug JSON pour qui en a besoin.</summary>
+    private void UpdateOverlayFromTelemetryForceFeedback(TelemetryStreamResponse frame)
+    {
+        var ff = frame.ForceFeedback;
+        if (ff is null) return;
+        _overlayWindow?.SetForceFeedback($"Recul {ff.Gunfire * 100:0}% · Stick-shaker {ff.StickShaker * 100:0}%");
+    }
+
+    private void UpdateOverlayFromTelemetryIfcsToggles(TelemetryStreamResponse frame)
+    {
+        var s = frame.Vehicle?.State?.Flight?.Settings;
+        if (s is null) return;
+        _overlayWindow?.SetIfcsToggles(new List<OverlayChip>
+        {
+            AvailabilityChip("COUPLED", s.IfcsCoupled),
+            AvailabilityChip("ESP", s.IfcsEsp),
+            AvailabilityChip("G-COMP", s.IfcsGravityCompensation),
+            AvailabilityChip("G-SAFE", s.IfcsGSafe),
+            AvailabilityChip("CRUISE", s.IfcsCruiseMode),
+            BoolChip("SPACEBRK", s.IfcsSpacebreakEnablesBoost),
+            AvailabilityChip("SPD-LIM", s.IfcsSpeedLimiter),
+            AvailabilityChip("PROX-AST", s.IfcsProximityAssist),
+            AvailabilityChip("PROX-LAND", s.IfcsProximityAssistLanding),
+            AvailabilityChip("STAB", s.IfcsStability),
+            AvailabilityChip("CORE", s.IfcsCore),
+            BoolChip("HUD-SCM", s.AdvancedHudEnabledScm),
+            BoolChip("HUD-NAV", s.AdvancedHudEnabledNav),
+            BoolChip("HUD-LBL", s.AdvancedHudLabels),
+            BoolChip("COURSE", s.CoursePrediction),
+            AvailabilityChip("WIND", s.IfcsWindCompensation),
+            BoolChip("G-SAFE-DIS", s.IfcsGSafeDisabledByBoost),
+            AvailabilityChip("CMD-BEHAV", s.IfcsCommandBehaviour),
+            BoolChip("LT-AMP", s.FlightLightAmplification),
+        });
+    }
+
+    private void UpdateOverlayFromTelemetryActorStatus(TelemetryStreamResponse frame)
+    {
+        var a = frame.Actor?.State;
+        if (a is null) return;
+        var locomotion = a.Locomotion switch
+        {
+            ActorLocomotionState.OnFoot => "À pied",
+            ActorLocomotionState.Eva => "EVA",
+            ActorLocomotionState.Seated => a.CrewRole switch
+            {
+                ActorCrewRole.Pilot => "Pilote",
+                ActorCrewRole.Gunner => "Tourelle",
+                _ => "Assis",
+            },
+            _ => "—",
+        };
+        _overlayWindow?.SetActorStatus($"{locomotion} · {a.UecBalance:N0} aUEC");
+    }
+
+    private void UpdateOverlayFromTelemetryActorVitals(TelemetryStreamResponse frame)
+    {
+        var v = frame.Actor?.Vitals;
+        if (v is null) return;
+        static string Pct(Gauge g) => g.Max > 0 ? $"{g.Current / g.Max * 100:0}%" : "—";
+        _overlayWindow?.SetActorVitals($"❤ {Pct(v.Health)} · O2 {Pct(v.Oxygen)} · Faim {Pct(v.Hunger)} · Soif {Pct(v.Thirst)} · {v.HeartRate:0}bpm");
+    }
+
+    private void UpdateOverlayFromTelemetryEnvironment(TelemetryStreamResponse frame)
+    {
+        var e = frame.Actor?.Environment;
+        if (e is null) return;
+        var breathable = e.BreathableAtmosphere ? "Respirable" : "Non respirable";
+        _overlayWindow?.SetEnvironment($"{e.ExternalTemperature:0}°C · Rad {e.AmbientRadiationRate:0.00} · {breathable}");
+    }
+
+    private void UpdateOverlayFromTelemetryWeapons(TelemetryStreamResponse frame)
+    {
+        var w = frame.Weapons;
+        if (w is null) return;
+        var ready = w.Weapons.Count(x => x.ReadyToFire);
+        var text = $"Preset {w.PresetIndex} · {ready}/{w.Weapons.Count} prêtes";
+        foreach (var cm in w.Countermeasures)
+        {
+            var label = cm.Type == Countermeasures.Types.CountermeasureType.Decoy ? "Leurres" : "Brouillage";
+            text += $" · {label} {cm.Amount}";
+        }
+        _overlayWindow?.SetWeapons(text);
+    }
+
+    /// <summary>Visibilité contextuelle du tableau de bord selon le poste (voir OverlayWindow.SetSeatContext/SeatRelevance) — réutilise ClassifyActorSeat, déjà utilisée pour le changement de profil automatique.</summary>
+    private void UpdateOverlayContextualVisibility(TelemetryStreamResponse frame)
+    {
+        _overlayWindow?.SetSeatContext(ClassifyActorSeat(frame.Actor?.State));
+    }
+
+    /// <summary>
+    /// Position simplifiée du joueur (à pied/EVA/poste pilote/tourelle/autre poste), déduite d'ActorState.Locomotion+CrewRole — voir UpdateOrbPilotGate et ApplyProfileSwitchFromActorState. null si la télémétrie n'a pas encore livré cette donnée.
+    /// Public (pas private) : OverlayWindow (namespace NovaVox.App.Overlay) s'en sert pour la visibilité contextuelle du tableau de bord télémétrie — voir OverlayWindow.SetSeatContext, lui-même public comme les autres SetXxx de cette fenêtre (internal entraînerait CS0051, SetSeatContext étant public).
+    /// </summary>
+    public enum ActorSeatCategory { OnFoot, Eva, Pilot, Gunner, Captain, MissileOnly, OtherSeat }
 
     private static ActorSeatCategory? ClassifyActorSeat(ActorState? state) => state?.Locomotion switch
     {

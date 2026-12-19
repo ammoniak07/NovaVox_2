@@ -16,6 +16,17 @@ namespace NovaVox.App.Overlay;
 /// <summary>Un repère de l'aide-mémoire vaisseaux prêt à afficher dans l'overlay — voir SetShipSheet, ShipCheatSheetPointRowVm côté Réglages.</summary>
 public readonly record struct ShipSheetPoint(string Label, string Description, string Color);
 
+/// <summary>Une pastille colorée du tableau de bord télémétrie (annonciateurs, alimentation, IFCS...) — voir OverlayChip.Nominal/Off/etc. et les SetXxx correspondants.</summary>
+public readonly record struct OverlayChip(string Label, string ColorHex)
+{
+    public const string ColorNominal = "#3BD16F";
+    public const string ColorOn = "#3BD16F";
+    public const string ColorOff = "#6B7686";
+    public const string ColorMinor = "#E8C547";
+    public const string ColorMajor = "#E8544A";
+    public const string ColorUnknown = "#4A5568";
+}
+
 /// <summary>
 /// Overlay affiché par-dessus Star Citizen (état du micro, dernière
 /// phrase reconnue, zone) — port de la fenêtre pywebview overlay.html +
@@ -81,7 +92,12 @@ public partial class OverlayWindow : Window
     private const double PlacementReevaluateThresholdPx = 6.0;
     private readonly Dictionary<string, Grid> _rowGridByKey;
     private readonly Dictionary<Grid, string> _rowKeyByGrid;
-    private Panel[] ColumnPanels => new Panel[] { Column0, Column1, Column2, Column3, Column4, Column5, Column6, Column7, Column8, Column9, Column10, Column11 };
+    private Panel[] ColumnPanels => new Panel[]
+    {
+        Column0, Column1, Column2, Column3, Column4, Column5, Column6, Column7, Column8, Column9, Column10, Column11,
+        Column12, Column13, Column14, Column15, Column16, Column17, Column18, Column19,
+        Column20, Column21, Column22, Column23, Column24, Column25, Column26, Column27,
+    };
 
     /// <summary>Une fenêtre connue (principale ou satellite) pour la logique de glisser-déposer, indépendamment de son type concret.</summary>
     private sealed record OverlayWindowEntry(Window Window, Panel ColumnsPanel, Panel[] Columns);
@@ -548,6 +564,26 @@ public partial class OverlayWindow : Window
         yield return new("juridiction", new[] { JuridictionLabel, JuridictionValue }, JuridictionColorSwatch);
         yield return new("lastCmd", new[] { LastCmdValue }, LastCmdColorSwatch);
         yield return new("shipSheet", new[] { ShipSheetTitle }, ShipSheetColorSwatch);
+        // Tableau de bord télémétrie : comme shipSheet, les pastilles des lignes
+        // "chips" (vehicleComponents/annunciators/power/ifcsToggles) gardent leur
+        // propre couleur sémantique (état réel) — seul le libellé de groupe suit
+        // la couleur personnalisable de la ligne.
+        yield return new("vehicleInfo", new[] { VehicleInfoLabel, VehicleInfoValue }, VehicleInfoColorSwatch);
+        yield return new("vehicleComponents", new[] { VehicleComponentsLabel }, VehicleComponentsColorSwatch);
+        yield return new("annunciators", new[] { AnnunciatorsLabel }, AnnunciatorsColorSwatch);
+        yield return new("power", new[] { PowerLabel }, PowerColorSwatch);
+        yield return new("shields", new[] { ShieldsLabel, ShieldsValue }, ShieldsColorSwatch);
+        yield return new("masterMode", new[] { MasterModeLabel, MasterModeValue }, MasterModeColorSwatch);
+        yield return new("gForce", new[] { GForceLabel, GForceValue }, GForceColorSwatch);
+        yield return new("boost", new[] { BoostLabel, BoostValue }, BoostColorSwatch);
+        yield return new("fuel", new[] { FuelLabel, FuelValue }, FuelColorSwatch);
+        yield return new("flightInstruments", new[] { FlightInstrumentsLabel, FlightInstrumentsValue }, FlightInstrumentsColorSwatch);
+        yield return new("forceFeedback", new[] { ForceFeedbackLabel, ForceFeedbackValue }, ForceFeedbackColorSwatch);
+        yield return new("ifcsToggles", new[] { IfcsTogglesLabel }, IfcsTogglesColorSwatch);
+        yield return new("actorStatus", new[] { ActorStatusLabel, ActorStatusValue }, ActorStatusColorSwatch);
+        yield return new("actorVitals", new[] { ActorVitalsLabel, ActorVitalsValue }, ActorVitalsColorSwatch);
+        yield return new("environment", new[] { EnvironmentLabel, EnvironmentValue }, EnvironmentColorSwatch);
+        yield return new("weapons", new[] { WeaponsLabel, WeaponsValue }, WeaponsColorSwatch);
     }
 
     public void ApplyRowVisibility(Dictionary<string, bool> visibleRows)
@@ -564,10 +600,93 @@ public partial class OverlayWindow : Window
         RowJuridiction.Visibility = RowVisibility(visibleRows, "juridiction");
         RowLastCmd.Visibility = RowVisibility(visibleRows, "lastCmd");
         RowShipSheet.Visibility = RowVisibility(visibleRows, "shipSheet");
+        RowVehicleInfo.Visibility = RowVisibility(visibleRows, "vehicleInfo");
+        RowVehicleComponents.Visibility = RowVisibility(visibleRows, "vehicleComponents");
+        RowAnnunciators.Visibility = RowVisibility(visibleRows, "annunciators");
+        RowPower.Visibility = RowVisibility(visibleRows, "power");
+        RowShields.Visibility = RowVisibility(visibleRows, "shields");
+        RowMasterMode.Visibility = RowVisibility(visibleRows, "masterMode");
+        RowGForce.Visibility = RowVisibility(visibleRows, "gForce");
+        RowBoost.Visibility = RowVisibility(visibleRows, "boost");
+        RowFuel.Visibility = RowVisibility(visibleRows, "fuel");
+        RowFlightInstruments.Visibility = RowVisibility(visibleRows, "flightInstruments");
+        RowForceFeedback.Visibility = RowVisibility(visibleRows, "forceFeedback");
+        RowIfcsToggles.Visibility = RowVisibility(visibleRows, "ifcsToggles");
+        RowActorStatus.Visibility = RowVisibility(visibleRows, "actorStatus");
+        RowActorVitals.Visibility = RowVisibility(visibleRows, "actorVitals");
+        RowEnvironment.Visibility = RowVisibility(visibleRows, "environment");
+        RowWeapons.Visibility = RowVisibility(visibleRows, "weapons");
+        ApplySeatContextVisibility();
     }
 
     private static Visibility RowVisibility(Dictionary<string, bool> rows, string key) =>
         !rows.TryGetValue(key, out var visible) || visible ? Visibility.Visible : Visibility.Collapsed;
+
+    private MainWindow.ActorSeatCategory? _seatCategory;
+
+    /// <summary>
+    /// Pertinence des 16 lignes du tableau de bord télémétrie par poste —
+    /// voir le tableau de la demande utilisateur (pilote/tourelle/capitaine/
+    /// missiles/autre poste/à pied). Une ligne absente de l'ensemble pour le
+    /// poste courant est masquée (si elle est par ailleurs cochée "Afficher"),
+    /// mais seulement une fois le poste connu (voir ApplySeatContextVisibility).
+    /// </summary>
+    private static readonly Dictionary<string, MainWindow.ActorSeatCategory[]> SeatRelevance = new()
+    {
+        ["vehicleInfo"] = new[] { MainWindow.ActorSeatCategory.Pilot, MainWindow.ActorSeatCategory.Gunner, MainWindow.ActorSeatCategory.Captain, MainWindow.ActorSeatCategory.MissileOnly, MainWindow.ActorSeatCategory.OtherSeat },
+        ["vehicleComponents"] = new[] { MainWindow.ActorSeatCategory.Pilot, MainWindow.ActorSeatCategory.Captain, MainWindow.ActorSeatCategory.OtherSeat },
+        ["annunciators"] = new[] { MainWindow.ActorSeatCategory.Pilot, MainWindow.ActorSeatCategory.Gunner, MainWindow.ActorSeatCategory.Captain, MainWindow.ActorSeatCategory.MissileOnly, MainWindow.ActorSeatCategory.OtherSeat },
+        ["power"] = new[] { MainWindow.ActorSeatCategory.Pilot, MainWindow.ActorSeatCategory.Captain, MainWindow.ActorSeatCategory.OtherSeat },
+        ["shields"] = new[] { MainWindow.ActorSeatCategory.Pilot, MainWindow.ActorSeatCategory.Gunner, MainWindow.ActorSeatCategory.Captain, MainWindow.ActorSeatCategory.MissileOnly, MainWindow.ActorSeatCategory.OtherSeat },
+        ["masterMode"] = new[] { MainWindow.ActorSeatCategory.Pilot, MainWindow.ActorSeatCategory.Gunner, MainWindow.ActorSeatCategory.Captain, MainWindow.ActorSeatCategory.OtherSeat },
+        ["gForce"] = new[] { MainWindow.ActorSeatCategory.Pilot, MainWindow.ActorSeatCategory.Gunner },
+        ["boost"] = new[] { MainWindow.ActorSeatCategory.Pilot },
+        ["fuel"] = new[] { MainWindow.ActorSeatCategory.Pilot, MainWindow.ActorSeatCategory.Captain, MainWindow.ActorSeatCategory.OtherSeat },
+        ["flightInstruments"] = new[] { MainWindow.ActorSeatCategory.Pilot },
+        ["forceFeedback"] = new[] { MainWindow.ActorSeatCategory.Pilot, MainWindow.ActorSeatCategory.Gunner },
+        ["ifcsToggles"] = new[] { MainWindow.ActorSeatCategory.Pilot },
+        ["actorStatus"] = Enum.GetValues<MainWindow.ActorSeatCategory>(),
+        ["actorVitals"] = Enum.GetValues<MainWindow.ActorSeatCategory>(),
+        ["environment"] = Enum.GetValues<MainWindow.ActorSeatCategory>(),
+        ["weapons"] = new[] { MainWindow.ActorSeatCategory.Pilot, MainWindow.ActorSeatCategory.Gunner, MainWindow.ActorSeatCategory.Captain, MainWindow.ActorSeatCategory.MissileOnly, MainWindow.ActorSeatCategory.OtherSeat },
+    };
+
+    /// <summary>
+    /// Change le poste courant du joueur (voir MainWindow.ClassifyActorSeat,
+    /// appelé depuis UpdateOverlayContextualVisibility à chaque frame de
+    /// télémétrie) et réapplique immédiatement la visibilité contextuelle.
+    /// </summary>
+    public void SetSeatContext(MainWindow.ActorSeatCategory? category)
+    {
+        if (_seatCategory == category) return;
+        _seatCategory = category;
+        // Repart de la visibilité manuelle pour TOUTES les lignes (pas
+        // seulement les 16 du tableau de bord) avant de re-masquer selon le
+        // nouveau poste — sinon une ligne masquée par l'ancien poste resterait
+        // masquée à tort même si elle redevient pertinente pour le nouveau.
+        ApplyRowVisibility(_visibleRows);
+    }
+
+    /// <summary>
+    /// Masque, PAR-DESSUS la case "Afficher" manuelle déjà appliquée (voir
+    /// ApplyRowVisibility), les lignes du tableau de bord télémétrie non
+    /// pertinentes pour le poste courant. Une case manuelle décochée reste
+    /// toujours prioritaire (jamais réaffichée ici). Tant que le poste n'est
+    /// pas encore connu (aucune télémétrie reçue), rien n'est masqué par ce
+    /// mécanisme — seule la case manuelle décide.
+    /// </summary>
+    private void ApplySeatContextVisibility()
+    {
+        if (_seatCategory is not { } category) return;
+        foreach (var (key, categories) in SeatRelevance)
+        {
+            if (Array.IndexOf(categories, category) >= 0) continue;
+            if (_rowGridByKey.TryGetValue(key, out var row) && row.Visibility == Visibility.Visible)
+            {
+                row.Visibility = Visibility.Collapsed;
+            }
+        }
+    }
 
     /// <summary>
     /// Bascule l'affichage d'UNE ligne (ex. "shipSheet") sans passer par le
@@ -605,6 +724,22 @@ public partial class OverlayWindow : Window
         yield return (RowJuridiction, JuridictionRowCheckbox, JuridictionDragHandle, JuridictionColorSwatch, "juridiction");
         yield return (RowLastCmd, LastCmdRowCheckbox, LastCmdDragHandle, LastCmdColorSwatch, "lastCmd");
         yield return (RowShipSheet, ShipSheetRowCheckbox, ShipSheetDragHandle, ShipSheetColorSwatch, "shipSheet");
+        yield return (RowVehicleInfo, VehicleInfoRowCheckbox, VehicleInfoDragHandle, VehicleInfoColorSwatch, "vehicleInfo");
+        yield return (RowVehicleComponents, VehicleComponentsRowCheckbox, VehicleComponentsDragHandle, VehicleComponentsColorSwatch, "vehicleComponents");
+        yield return (RowAnnunciators, AnnunciatorsRowCheckbox, AnnunciatorsDragHandle, AnnunciatorsColorSwatch, "annunciators");
+        yield return (RowPower, PowerRowCheckbox, PowerDragHandle, PowerColorSwatch, "power");
+        yield return (RowShields, ShieldsRowCheckbox, ShieldsDragHandle, ShieldsColorSwatch, "shields");
+        yield return (RowMasterMode, MasterModeRowCheckbox, MasterModeDragHandle, MasterModeColorSwatch, "masterMode");
+        yield return (RowGForce, GForceRowCheckbox, GForceDragHandle, GForceColorSwatch, "gForce");
+        yield return (RowBoost, BoostRowCheckbox, BoostDragHandle, BoostColorSwatch, "boost");
+        yield return (RowFuel, FuelRowCheckbox, FuelDragHandle, FuelColorSwatch, "fuel");
+        yield return (RowFlightInstruments, FlightInstrumentsRowCheckbox, FlightInstrumentsDragHandle, FlightInstrumentsColorSwatch, "flightInstruments");
+        yield return (RowForceFeedback, ForceFeedbackRowCheckbox, ForceFeedbackDragHandle, ForceFeedbackColorSwatch, "forceFeedback");
+        yield return (RowIfcsToggles, IfcsTogglesRowCheckbox, IfcsTogglesDragHandle, IfcsTogglesColorSwatch, "ifcsToggles");
+        yield return (RowActorStatus, ActorStatusRowCheckbox, ActorStatusDragHandle, ActorStatusColorSwatch, "actorStatus");
+        yield return (RowActorVitals, ActorVitalsRowCheckbox, ActorVitalsDragHandle, ActorVitalsColorSwatch, "actorVitals");
+        yield return (RowEnvironment, EnvironmentRowCheckbox, EnvironmentDragHandle, EnvironmentColorSwatch, "environment");
+        yield return (RowWeapons, WeaponsRowCheckbox, WeaponsDragHandle, WeaponsColorSwatch, "weapons");
     }
 
     /// <summary>
@@ -705,6 +840,22 @@ public partial class OverlayWindow : Window
         ArmisticeValue.Text = UiLocalization.T(_lang, _armisticeActive ? "ingameoverlay.yes" : "ingameoverlay.no");
         if (string.IsNullOrEmpty(_lastShipSheetName)) ShipSheetTitle.Text = UiLocalization.T(_lang, "ingameoverlay.noShipSelected");
         RowColorPickerResetButton.Content = UiLocalization.T(_lang, "ingameoverlay.resetColorButton");
+        VehicleInfoLabel.Text = UiLocalization.T(_lang, "ingameoverlay.vehicleInfoLabel");
+        VehicleComponentsLabel.Text = UiLocalization.T(_lang, "ingameoverlay.vehicleComponentsLabel");
+        AnnunciatorsLabel.Text = UiLocalization.T(_lang, "ingameoverlay.annunciatorsLabel");
+        PowerLabel.Text = UiLocalization.T(_lang, "ingameoverlay.powerLabel");
+        ShieldsLabel.Text = UiLocalization.T(_lang, "ingameoverlay.shieldsLabel");
+        MasterModeLabel.Text = UiLocalization.T(_lang, "ingameoverlay.masterModeLabel");
+        GForceLabel.Text = UiLocalization.T(_lang, "ingameoverlay.gForceLabel");
+        BoostLabel.Text = UiLocalization.T(_lang, "ingameoverlay.boostLabel");
+        FuelLabel.Text = UiLocalization.T(_lang, "ingameoverlay.fuelLabel");
+        FlightInstrumentsLabel.Text = UiLocalization.T(_lang, "ingameoverlay.flightInstrumentsLabel");
+        ForceFeedbackLabel.Text = UiLocalization.T(_lang, "ingameoverlay.forceFeedbackLabel");
+        IfcsTogglesLabel.Text = UiLocalization.T(_lang, "ingameoverlay.ifcsTogglesLabel");
+        ActorStatusLabel.Text = UiLocalization.T(_lang, "ingameoverlay.actorStatusLabel");
+        ActorVitalsLabel.Text = UiLocalization.T(_lang, "ingameoverlay.actorVitalsLabel");
+        EnvironmentLabel.Text = UiLocalization.T(_lang, "ingameoverlay.environmentLabel");
+        WeaponsLabel.Text = UiLocalization.T(_lang, "ingameoverlay.weaponsLabel");
     }
 
     /// <summary>Nom du profil de commandes actif — mis à jour à chaque changement (manuel ou automatique selon la position du joueur, voir MainWindow.SelectActiveProfileInCombo).</summary>
@@ -784,6 +935,29 @@ public partial class OverlayWindow : Window
         ShipSheetTitle.Text = string.IsNullOrEmpty(shipName) ? UiLocalization.T(_lang, "ingameoverlay.noShipSelected") : shipName;
         ShipSheetPointsList.ItemsSource = points;
     }
+
+    // Tableau de bord télémétrie complet (voir MainWindow.UpdateOverlayFromTelemetryXxx,
+    // qui lit les sous-frames protobuf et compose le texte/les pastilles — cette fenêtre
+    // reste volontairement sans dépendance au schéma protobuf, comme pour SetZone/
+    // SetJuridiction/SetPhrase : un texte déjà prêt ("—" si absent) ou une liste de
+    // pastilles déjà construite). Ignorées silencieusement (dernière valeur gardée) si
+    // la sous-frame correspondante est absente — l'appelant ne les appelle alors pas.
+    public void SetVehicleInfo(string? text) => VehicleInfoValue.Text = string.IsNullOrEmpty(text) ? "—" : text;
+    public void SetVehicleComponents(IReadOnlyList<OverlayChip> chips) => VehicleComponentsChips.ItemsSource = chips;
+    public void SetAnnunciators(IReadOnlyList<OverlayChip> chips) => AnnunciatorsChips.ItemsSource = chips;
+    public void SetPower(IReadOnlyList<OverlayChip> chips) => PowerChips.ItemsSource = chips;
+    public void SetShields(string? text) => ShieldsValue.Text = string.IsNullOrEmpty(text) ? "—" : text;
+    public void SetMasterMode(string? text) => MasterModeValue.Text = string.IsNullOrEmpty(text) ? "—" : text;
+    public void SetGForce(string? text) => GForceValue.Text = string.IsNullOrEmpty(text) ? "—" : text;
+    public void SetBoost(string? text) => BoostValue.Text = string.IsNullOrEmpty(text) ? "—" : text;
+    public void SetFuel(string? text) => FuelValue.Text = string.IsNullOrEmpty(text) ? "—" : text;
+    public void SetFlightInstruments(string? text) => FlightInstrumentsValue.Text = string.IsNullOrEmpty(text) ? "—" : text;
+    public void SetForceFeedback(string? text) => ForceFeedbackValue.Text = string.IsNullOrEmpty(text) ? "—" : text;
+    public void SetIfcsToggles(IReadOnlyList<OverlayChip> chips) => IfcsTogglesChips.ItemsSource = chips;
+    public void SetActorStatus(string? text) => ActorStatusValue.Text = string.IsNullOrEmpty(text) ? "—" : text;
+    public void SetActorVitals(string? text) => ActorVitalsValue.Text = string.IsNullOrEmpty(text) ? "—" : text;
+    public void SetEnvironment(string? text) => EnvironmentValue.Text = string.IsNullOrEmpty(text) ? "—" : text;
+    public void SetWeapons(string? text) => WeaponsValue.Text = string.IsNullOrEmpty(text) ? "—" : text;
 
     public void UpdateClock() => TimeValue.Text = DateTime.Now.ToString("HH:mm:ss");
 

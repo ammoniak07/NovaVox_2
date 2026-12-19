@@ -15,7 +15,16 @@ public sealed class OverlayConfig
     /// RowKeys pour "visible_rows").
     /// </summary>
     public static readonly string[] RowKeys =
-        { "time", "profile", "fps", "quantum", "listening", "mic", "phrase", "zone", "armistice", "juridiction", "lastCmd", "shipSheet" };
+        {
+            "time", "profile", "fps", "quantum", "listening", "mic", "phrase", "zone", "armistice", "juridiction", "lastCmd", "shipSheet",
+            // Tableau de bord télémétrie complet (voir MainWindow.UpdateOverlayFromTelemetryXxx
+            // et OverlayWindow.SetSeatContext) — groupées par panneau plutôt qu'une ligne par
+            // valeur individuelle (~80 lignes sinon), chaque groupe restant une ligne complète
+            // du système existant (glisser/masquer/couleur).
+            "vehicleInfo", "vehicleComponents", "annunciators", "power", "shields", "masterMode",
+            "gForce", "boost", "fuel", "flightInstruments", "forceFeedback", "ifcsToggles",
+            "actorStatus", "actorVitals", "environment", "weapons",
+        };
 
     public const string DefaultBgColor = "#0a0e14";
     public const int DefaultBgOpacity = 72;
