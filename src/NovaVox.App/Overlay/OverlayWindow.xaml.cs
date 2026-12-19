@@ -706,6 +706,21 @@ public partial class OverlayWindow : Window
         RowActorVitals.Visibility = RowVisibility(visibleRows, "actorVitals");
         RowEnvironment.Visibility = RowVisibility(visibleRows, "environment");
         RowWeapons.Visibility = RowVisibility(visibleRows, "weapons");
+        if (_editMode)
+        {
+            // Mode édition (déverrouillé) : TOUTES les lignes restent
+            // affichées, quels que soient le poste ou le profil actifs —
+            // RefreshRowVisualsForEditMode gère déjà l'opacité/les cases à
+            // cocher pour chaque ligne selon la visibilité manuelle ; ne pas
+            // masquer ici par poste/profil, sinon un changement de profil ou
+            // un changement de poste PENDANT l'édition (ex. via
+            // RowProfileCheckbox_Changed/SetSeatContext/SetProfileContext)
+            // ferait disparaître des lignes qu'on est justement en train de
+            // configurer ou de glisser.
+            foreach (var (row, _, _, _, _) in RowEntries())
+                row.Visibility = Visibility.Visible;
+            return;
+        }
         ApplySeatContextVisibility();
         ApplyProfileContextVisibility();
     }
