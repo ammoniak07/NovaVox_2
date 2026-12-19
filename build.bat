@@ -1,8 +1,8 @@
 @echo off
 REM ============================================================
 REM  Compile NovaVox (edition .NET/WPF) en executable Windows
-REM  autonome, genere l'installateur (Inno Setup, 2 variantes),
-REM  puis publie/notifie (site officiel, GitHub Releases, Discord).
+REM  autonome, genere l'installateur (Inno Setup), puis publie/
+REM  notifie (GitHub Releases, Discord).
 REM
 REM  A executer SUR WINDOWS, avec le SDK .NET 8 installe et dans
 REM  le PATH, depuis la racine du depot (a cote de NovaVox.sln).
@@ -70,14 +70,6 @@ for /f "tokens=1 delims= " %%v in ('findstr /r /i "^v[0-9]" patch_maj.txt') do (
 set APPVER=%APPVER:v=%
 echo   -^> Version detectee : %APPVER%
 
-echo Mise a jour automatique de novavoxnet_version.json...
-REM Nom DISTINCT de version.json (celui de la version Python, sur le
-REM meme site) : cette edition .NET a sa propre numerotation (repartie
-REM a 0.0.1) et son propre installeur -- reutiliser le meme fichier
-REM signalerait une "mise a jour" en permanence (voir UpdateChecker.cs).
-echo { "version": "%APPVER%", "url": "https://novanox.1ercorpscolonial.fr/NovaVoxNET_Setup.exe" }> novavoxnet_version.json
-echo   -^> novavoxnet_version.json mis a jour avec la version %APPVER%.
-
 REM Notes de version : extrait uniquement le bloc de la version courante
 REM depuis patch_maj.txt, plutot que tout l'historique complet. Partage
 REM entre la publication GitHub et la notification Discord ci-dessous.
@@ -92,86 +84,31 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "extract_release_notes.ps1" 
 if not exist "%NOTES_FILE%" echo Voir patch_maj.txt pour le detail.> "%NOTES_FILE%"
 
 echo.
-echo [4/4] Compilation de l'installateur (Inno Setup) -- variante site officiel...
+echo [4/4] Compilation de l'installateur (Inno Setup)...
 set ISCC="C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
-if not exist %ISCC% goto :iscc1_missing
+if not exist %ISCC% goto :iscc_missing
 
-echo https://novanox.1ercorpscolonial.fr/novavoxnet_version.json> "dist\NovaVox\update_source.txt"
-%ISCC% /DMyAppVersion=%APPVER% installer.iss
-if not exist "Output\NovaVoxNET_Setup.exe" goto :iscc1_failed
-echo   -^> Installateur genere (site officiel) : Output\NovaVoxNET_Setup.exe
-goto :iscc1_done
-
-:iscc1_missing
-echo   -^> Inno Setup introuvable, installateur non genere.
-echo      Installe-le depuis https://jrsoftware.org/isdl.php
-goto :iscc1_done
-
-:iscc1_failed
-echo   -^> ERREUR : la compilation de l'installateur a echoue.
-
-:iscc1_done
-
-REM Details de connexion SSH (IP, utilisateur, nom de la cle) lus depuis
-REM un fichier local non versionne (voir .gitignore) plutot qu'ecrits en
-REM clair ici, puisque ce depot est public sur GitHub.
-set SSH_HOST=
-set SSH_USER=
-set SSH_KEYNAME=
-if not exist "deploy_config.txt" goto :deploy_skip
-
-for /f "usebackq delims=" %%A in ("deploy_config.txt") do (
-    if not defined SSH_HOST (
-        set "SSH_HOST=%%A"
-    ) else if not defined SSH_USER (
-        set "SSH_USER=%%A"
-    ) else if not defined SSH_KEYNAME (
-        set "SSH_KEYNAME=%%A"
-    )
-)
-if not defined SSH_HOST goto :deploy_skip
-
-echo.
-echo Envoi vers le site officiel (novanox.1ercorpscolonial.fr)...
-scp -i "%USERPROFILE%\.ssh\%SSH_KEYNAME%" "Output\NovaVoxNET_Setup.exe" %SSH_USER%@%SSH_HOST%:
-scp -i "%USERPROFILE%\.ssh\%SSH_KEYNAME%" "novavoxnet_version.json" %SSH_USER%@%SSH_HOST%:
-goto :deploy_done
-
-:deploy_skip
-echo   -^> deploy_config.txt introuvable ou incomplet, envoi vers le site officiel ignore.
-echo      Cree ce fichier (3 lignes : IP, utilisateur SSH, nom de la cle) pour l'activer
-echo      -- le meme fichier que celui utilise pour la version Python fonctionne tel quel.
-
-:deploy_done
-
-echo.
-echo Compilation de l'installateur (Inno Setup) -- variante GitHub...
 if exist "Output\NovaVoxNET_Setup_GitHub.exe" del /q "Output\NovaVoxNET_Setup_GitHub.exe"
-if not exist %ISCC% goto :iscc2_missing
-
 echo https://api.github.com/repos/ammoniak07/NovaVox_2/releases/latest> "dist\NovaVox\update_source.txt"
 %ISCC% /DMyAppVersion=%APPVER% installer.iss
-if not exist "Output\NovaVoxNET_Setup.exe" goto :iscc2_failed
+if not exist "Output\NovaVoxNET_Setup.exe" goto :iscc_failed
 ren "Output\NovaVoxNET_Setup.exe" "NovaVoxNET_Setup_GitHub.exe"
-echo   -^> Installateur genere (GitHub) : Output\NovaVoxNET_Setup_GitHub.exe
-goto :iscc2_done
+echo   -^> Installateur genere : Output\NovaVoxNET_Setup_GitHub.exe
+goto :iscc_done
 
-:iscc2_missing
-echo   -^> Inno Setup introuvable, installateur (variante GitHub) non genere.
-goto :iscc2_done
+:iscc_missing
+echo   -^> Inno Setup introuvable, installateur non genere.
+echo      Installe-le depuis https://jrsoftware.org/isdl.php
+goto :iscc_done
 
-:iscc2_failed
-echo   -^> ERREUR : la compilation de l'installateur (variante GitHub) a echoue.
+:iscc_failed
+echo   -^> ERREUR : la compilation de l'installateur a echoue.
 
-:iscc2_done
+:iscc_done
 
 echo.
 REM ============================================================
-REM  Publication automatique sur GitHub Releases, en plus du site
-REM  officiel ci-dessus. La variante "site officiel" de l'installeur
-REM  ne verifie les mises a jour que sur ce site ; la variante
-REM  "GitHub" (voir plus haut) verifie via l'API GitHub Releases --
-REM  chacune reste independante de l'autre.
+REM  Publication automatique sur GitHub Releases.
 REM
 REM  Necessite GitHub CLI (gh), installe une seule fois
 REM  manuellement (https://cli.github.com/) puis connecte via
@@ -229,10 +166,10 @@ echo   -^> Output\NovaVoxNET_Setup_GitHub.exe introuvable, publication GitHub ig
 
 :gh_done
 
-REM Notification Discord APRES la publication GitHub Releases (et non
-REM avant, comme precedemment) : la release doit deja etre en ligne
-REM (exe joint) au moment ou le message Discord annonce la nouvelle
-REM version, plutot que d'annoncer une sortie encore en cours de publication.
+REM Notification Discord APRES la publication GitHub Releases : la
+REM release doit deja etre en ligne (exe joint) au moment ou le message
+REM Discord annonce la nouvelle version, plutot que d'annoncer une
+REM sortie encore en cours de publication.
 echo.
 echo Notification Discord...
 powershell -NoProfile -ExecutionPolicy Bypass -File "notify_discord.ps1" -Version "%APPVER%" -NotesFile "%NOTES_FILE%"
@@ -245,10 +182,8 @@ echo  (le modele Vosk et le moteur Piper ne sont PAS inclus -- l'appli
 echo   propose de les telecharger automatiquement depuis Reglages
 echo   au premier lancement)
 echo.
-echo  Pour activer le deploiement vers le site officiel : cree
-echo  deploy_config.txt (3 lignes : IP, utilisateur SSH, nom de la cle).
 echo  Pour activer la notification Discord : cree discord_webhook.txt
-echo  (URL du webhook, une seule ligne). Aucun des deux n'est requis
-echo  pour generer les installateurs eux-memes.
+echo  (URL du webhook, une seule ligne). Ce n'est pas requis pour
+echo  generer l'installateur lui-meme.
 echo ============================================================
 pause
