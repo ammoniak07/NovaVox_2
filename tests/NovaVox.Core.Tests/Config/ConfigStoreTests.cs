@@ -752,7 +752,14 @@ public class ConfigStoreTests : IDisposable
         Assert.True(config.TelemetryAnnounceMission);
         Assert.True(config.TelemetryAnnounceCrimeStat);
         Assert.True(config.TelemetryAnnounceQuantumEta);
+        Assert.True(config.TelemetryAnnounceQuantumHalfway);
         Assert.True(config.TelemetryAnnounceShieldCritical);
+        Assert.False(config.TelemetryAutoSwitchProfile);
+        Assert.Equal("", config.TelemetryProfileOnFoot);
+        Assert.Equal("", config.TelemetryProfileEva);
+        Assert.Equal("", config.TelemetryProfilePilot);
+        Assert.Equal("", config.TelemetryProfileGunner);
+        Assert.Equal("", config.TelemetryProfileOtherSeat);
     }
 
     [Fact]
@@ -779,6 +786,12 @@ public class ConfigStoreTests : IDisposable
             TelemetryAnnounceCrimeStat = false,
             TelemetryAnnounceQuantumEta = false,
             TelemetryAnnounceShieldCritical = false,
+            TelemetryAutoSwitchProfile = true,
+            TelemetryProfileOnFoot = "profile-on-foot",
+            TelemetryProfileEva = "profile-eva",
+            TelemetryProfilePilot = "profile-pilot",
+            TelemetryProfileGunner = "profile-gunner",
+            TelemetryProfileOtherSeat = "profile-other-seat",
         });
 
         var config = new AiConfigStore(_dir).Load();
@@ -789,6 +802,12 @@ public class ConfigStoreTests : IDisposable
         Assert.False(config.TelemetryAnnounceCrimeStat);
         Assert.False(config.TelemetryAnnounceQuantumEta);
         Assert.False(config.TelemetryAnnounceShieldCritical);
+        Assert.True(config.TelemetryAutoSwitchProfile);
+        Assert.Equal("profile-on-foot", config.TelemetryProfileOnFoot);
+        Assert.Equal("profile-eva", config.TelemetryProfileEva);
+        Assert.Equal("profile-pilot", config.TelemetryProfilePilot);
+        Assert.Equal("profile-gunner", config.TelemetryProfileGunner);
+        Assert.Equal("profile-other-seat", config.TelemetryProfileOtherSeat);
     }
 
     [Theory]

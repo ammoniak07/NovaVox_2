@@ -6,6 +6,8 @@ v0.2.8
 - Télémétrie : nouvelle annonce vocale à mi-parcours d'un saut quantique (Réglages > 📡 Télémétrie, activée par défaut) — jamais pour un trajet de moins de 30 secondes.
 - Télémétrie : nouvelle ligne « Saut quantique » dans l'overlay, affichant un chronomètre (compte à rebours) pendant un saut quantique en cours.
 - Game.log : l'annonce vocale « Destination sélectionnée (carte stellaire) » (lecture de la destination choisie dans la starmap) a maintenant sa propre case à cocher, séparée de l'annonce « Départ en saut quantique (engagé) » — réglables indépendamment dans Réglages > Game.log > Catégories d'annonces.
+- Bulle : nouvelle option « Masquer hors du siège pilote » (Réglages > Bulle animée) — la bulle de Nova disparaît tant que tu n'es pas assis au poste pilote (à pied, en EVA, en tourelle ou autre poste). Nécessite la télémétrie officielle du jeu.
+- Télémétrie : nouveau « Changement de profil automatique » (Réglages > 📡 Télémétrie) — change de profil de commandes selon la position du joueur (à pied, en EVA, poste pilote, tourelle, autre poste), chaque position pouvant pointer vers un profil différent ou rester inchangée.
 
 v0.2.7
 ------

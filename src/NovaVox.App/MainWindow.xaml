@@ -743,6 +743,55 @@
                                     <CheckBox x:Name="TelemetryAnnounceShieldCriticalCheckbox" Content="Bouclier critique" Margin="0,6,0,0"
                                               Checked="TelemetryAnnounceShieldCriticalCheckbox_Changed" Unchecked="TelemetryAnnounceShieldCriticalCheckbox_Changed" />
 
+                                    <TextBlock x:Name="TelemetryProfileSwitchLabelText" Text="Changement de profil automatique" FontWeight="Bold" Margin="0,18,0,6" />
+                                    <CheckBox x:Name="TelemetryAutoSwitchProfileCheckbox" Content="Changer automatiquement de profil de commandes selon la position du joueur"
+                                              Checked="TelemetryAutoSwitchProfileCheckbox_Changed" Unchecked="TelemetryAutoSwitchProfileCheckbox_Changed" />
+                                    <StackPanel x:Name="TelemetryProfileSwitchPanel" Margin="20,6,0,0"
+                                                Visibility="{Binding IsChecked, ElementName=TelemetryAutoSwitchProfileCheckbox, Converter={StaticResource BoolToVis}}">
+                                        <TextBlock x:Name="TelemetryProfileSwitchHintText" Text="Laisse un poste vide pour ne jamais en changer le profil."
+                                                   Foreground="{DynamicResource MutedBrush}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,8" />
+                                        <Grid Margin="0,0,0,4">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="130" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock x:Name="TelemetryProfileOnFootLabelText" Text="À pied :" VerticalAlignment="Center" />
+                                            <ComboBox x:Name="TelemetryProfileOnFootCombo" Grid.Column="1" SelectionChanged="TelemetryProfileOnFootCombo_SelectionChanged" />
+                                        </Grid>
+                                        <Grid Margin="0,6,0,4">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="130" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock x:Name="TelemetryProfileEvaLabelText" Text="En EVA :" VerticalAlignment="Center" />
+                                            <ComboBox x:Name="TelemetryProfileEvaCombo" Grid.Column="1" SelectionChanged="TelemetryProfileEvaCombo_SelectionChanged" />
+                                        </Grid>
+                                        <Grid Margin="0,6,0,4">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="130" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock x:Name="TelemetryProfilePilotLabelText" Text="Poste pilote :" VerticalAlignment="Center" />
+                                            <ComboBox x:Name="TelemetryProfilePilotCombo" Grid.Column="1" SelectionChanged="TelemetryProfilePilotCombo_SelectionChanged" />
+                                        </Grid>
+                                        <Grid Margin="0,6,0,4">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="130" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock x:Name="TelemetryProfileGunnerLabelText" Text="Tourelle :" VerticalAlignment="Center" />
+                                            <ComboBox x:Name="TelemetryProfileGunnerCombo" Grid.Column="1" SelectionChanged="TelemetryProfileGunnerCombo_SelectionChanged" />
+                                        </Grid>
+                                        <Grid Margin="0,6,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="130" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock x:Name="TelemetryProfileOtherSeatLabelText" Text="Autre poste :" VerticalAlignment="Center" />
+                                            <ComboBox x:Name="TelemetryProfileOtherSeatCombo" Grid.Column="1" SelectionChanged="TelemetryProfileOtherSeatCombo_SelectionChanged" />
+                                        </Grid>
+                                    </StackPanel>
+
                                     <TextBlock x:Name="TelemetryDebugLabelText" Text="Mode debug" FontWeight="Bold" Margin="0,18,0,6" />
                                     <CheckBox x:Name="TelemetryDebugModeCheckbox" Content="Afficher toutes les données brutes reçues"
                                               Checked="TelemetryDebugModeCheckbox_Changed" Unchecked="TelemetryDebugModeCheckbox_Changed" />
@@ -949,6 +998,9 @@
                                     <CheckBox x:Name="OrbHideAtRestCheckbox" Content="Disparaît au repos" Margin="0,6,0,0"
                                               ToolTip="La bulle s'efface après quelques secondes sans activité et réapparaît dès qu'elle t'entend, parle ou réfléchit (ailleurs sur l'écran si elle se balade)"
                                               Checked="OrbHideAtRestCheckbox_Changed" Unchecked="OrbHideAtRestCheckbox_Changed" />
+                                    <CheckBox x:Name="OrbHideWithoutPilotSeatCheckbox" Content="Masquer hors du siège pilote" Margin="0,6,0,0"
+                                              ToolTip="La bulle disparaît tant que tu n'es pas assis au poste pilote (à pied, en EVA, en tourelle ou autre poste) — nécessite la télémétrie officielle du jeu (Réglages > 📡 Télémétrie)"
+                                              Checked="OrbHideWithoutPilotSeatCheckbox_Changed" Unchecked="OrbHideWithoutPilotSeatCheckbox_Changed" />
                                     <!-- Section secrète : affichée en cliquant 5 fois de suite sur le titre « Bulle animée ». -->
                                     <StackPanel x:Name="OrbHumourPanel" Visibility="Collapsed">
                                         <TextBlock x:Name="OrbHumourSectionLabelText" Text="Humour :" Margin="0,10,0,0" FontWeight="SemiBold" />

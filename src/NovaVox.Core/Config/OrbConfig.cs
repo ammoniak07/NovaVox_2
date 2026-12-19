@@ -91,6 +91,8 @@ public sealed class OrbConfig
     public int RoamSpeedMax { get; set; } = DefaultRoamSpeedMax;
     /// <summary>La bulle disparaît au repos et réapparaît dès qu'elle t'entend, parle ou réfléchit.</summary>
     public bool HideAtRest { get; set; }
+    /// <summary>La bulle se masque tant que le joueur n'est pas assis au poste pilote (à pied, en EVA, en tourelle ou autre poste) — nécessite la télémétrie officielle du jeu (Réglages > 📡 Télémétrie) pour savoir où est le joueur.</summary>
+    public bool HideWithoutPilotSeat { get; set; }
     /// <summary>Cadres de l'écran où la bulle ne va jamais (fractions de l'écran).</summary>
     public List<OrbZone> ForbiddenZones { get; set; } = new();
     /// <summary>Effet de profondeur : loin (petite) au repos, s'approche (grandit) quand elle parle ou t'entend.</summary>
@@ -156,6 +158,7 @@ public sealed class OrbConfigStore
             config.RoamSpeedMin = Math.Clamp((int)Math.Round(speedMin), OrbConfig.MinRoamSpeed, OrbConfig.MaxRoamSpeed);
             config.RoamSpeedMax = Math.Clamp((int)Math.Round(speedMax), config.RoamSpeedMin, OrbConfig.MaxRoamSpeed);
             config.HideAtRest = GetBool(data["hide_at_rest"]);
+            config.HideWithoutPilotSeat = GetBool(data["hide_without_pilot_seat"]);
             config.DepthEffect = GetBool(data["depth_effect"], true);
             config.Gags = GetBool(data["gags"], true);
             config.SpatialSound = GetBool(data["spatial_sound"], true);
@@ -211,6 +214,7 @@ public sealed class OrbConfigStore
             ["roam_speed_min"] = config.RoamSpeedMin,
             ["roam_speed_max"] = config.RoamSpeedMax,
             ["hide_at_rest"] = config.HideAtRest,
+            ["hide_without_pilot_seat"] = config.HideWithoutPilotSeat,
             ["depth_effect"] = config.DepthEffect,
             ["gags"] = config.Gags,
             ["spatial_sound"] = config.SpatialSound,

@@ -103,6 +103,10 @@ public partial class MainWindow : Window
     private float? _telemetryQuantumTravelTotalEtaSeconds;
     /// <summary>Annonce "mi-parcours" déjà faite pour le voyage quantique en cours — pour ne la dire qu'une seule fois par trajet (voir AnnounceTelemetryQuantumHalfway).</summary>
     private bool _telemetryQuantumHalfwayAnnounced;
+    /// <summary>Le joueur est-il actuellement assis au poste pilote (voir UpdateOrbPilotGate) ? null tant que c'est inconnu (télémétrie désactivée ou aucune frame Actor reçue) — jamais interprété comme "pas pilote" (voir ApplyOrbPilotVisibility), pour ne pas masquer la bulle à tort faute de données.</summary>
+    private bool? _telemetryActorPiloting;
+    /// <summary>Dernière position connue du joueur (voir ApplyProfileSwitchFromActorState) — ne redéclenche un changement de profil qu'à une vraie bascule de position, jamais à chaque frame.</summary>
+    private ActorSeatCategory? _lastActorSeatCategory;
     /// <summary>Visage (face) de bouclier déjà annoncé comme critique récemment, pour ne pas spammer la même alerte à chaque frame tant qu'il reste sous le seuil — voir OnTelemetryFrame.</summary>
     private readonly HashSet<int> _telemetryShieldCriticalFacesAnnounced = new();
     /// <summary>Pont télémétrie -> Game.log (voir GameLogAnnouncer.TelemetryDestinationHint) : dernier nom de destination de saut quantique vu par la télémétrie, passé à OnGameLogEvent pour compléter un ID brut non reconnu du Game.log pour la même sélection.</summary>
@@ -1533,6 +1537,8 @@ public partial class MainWindow : Window
             TelemetryAnnounceQuantumEtaCheckbox.IsChecked = ai.TelemetryAnnounceQuantumEta;
             TelemetryAnnounceQuantumHalfwayCheckbox.IsChecked = ai.TelemetryAnnounceQuantumHalfway;
             TelemetryAnnounceShieldCriticalCheckbox.IsChecked = ai.TelemetryAnnounceShieldCritical;
+            TelemetryAutoSwitchProfileCheckbox.IsChecked = ai.TelemetryAutoSwitchProfile;
+            LoadTelemetryProfileSwitchCombos();
             TelemetryDebugModeCheckbox.IsChecked = ai.TelemetryDebugMode;
         }
         finally
@@ -2238,6 +2244,14 @@ public partial class MainWindow : Window
         TelemetryAnnounceQuantumEtaCheckbox.Content = T("settings.telemetry.announceQuantumEta");
         TelemetryAnnounceQuantumHalfwayCheckbox.Content = T("settings.telemetry.announceQuantumHalfway");
         TelemetryAnnounceShieldCriticalCheckbox.Content = T("settings.telemetry.announceShieldCritical");
+        TelemetryProfileSwitchLabelText.Text = T("settings.telemetry.profileSwitchLabel");
+        TelemetryAutoSwitchProfileCheckbox.Content = T("settings.telemetry.autoSwitchProfile");
+        TelemetryProfileSwitchHintText.Text = T("settings.telemetry.profileSwitchHint");
+        TelemetryProfileOnFootLabelText.Text = T("settings.telemetry.profileOnFoot");
+        TelemetryProfileEvaLabelText.Text = T("settings.telemetry.profileEva");
+        TelemetryProfilePilotLabelText.Text = T("settings.telemetry.profilePilot");
+        TelemetryProfileGunnerLabelText.Text = T("settings.telemetry.profileGunner");
+        TelemetryProfileOtherSeatLabelText.Text = T("settings.telemetry.profileOtherSeat");
         TelemetryDebugLabelText.Text = T("settings.telemetry.debugLabel");
         TelemetryDebugModeCheckbox.Content = T("settings.telemetry.debugMode");
         TelemetryDebugHintText.Text = T("settings.telemetry.debugHint");
@@ -2340,6 +2354,8 @@ public partial class MainWindow : Window
         OrbZonesButton.ToolTip = T("settings.orb.zonesButton.tooltip");
         OrbHideAtRestCheckbox.Content = T("settings.orb.hideAtRest");
         OrbHideAtRestCheckbox.ToolTip = T("settings.orb.hideAtRest.tooltip");
+        OrbHideWithoutPilotSeatCheckbox.Content = T("settings.orb.hideWithoutPilotSeat");
+        OrbHideWithoutPilotSeatCheckbox.ToolTip = T("settings.orb.hideWithoutPilotSeat.tooltip");
         OrbHumourSectionLabelText.Text = T("settings.orb.humourSection");
         OrbGagsCheckbox.Content = T("settings.orb.gags");
         OrbGagsCheckbox.ToolTip = T("settings.orb.gags.tooltip");
@@ -2757,6 +2773,70 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
+    /// Remplit les 5 sélecteurs de profil (un par position du joueur) avec
+    /// les profils du mode de jeu courant (_state.Profiles, comme
+    /// ProfileCombo) et resélectionne le profil déjà enregistré pour
+    /// chacun — aucune sélection si vide/profil supprimé depuis (= "ne
+    /// jamais changer pour cette position").
+    /// </summary>
+    private void LoadTelemetryProfileSwitchCombos()
+    {
+        var ai = _state.Ai;
+        TelemetryProfileOnFootCombo.ItemsSource = _state.Profiles;
+        TelemetryProfileEvaCombo.ItemsSource = _state.Profiles;
+        TelemetryProfilePilotCombo.ItemsSource = _state.Profiles;
+        TelemetryProfileGunnerCombo.ItemsSource = _state.Profiles;
+        TelemetryProfileOtherSeatCombo.ItemsSource = _state.Profiles;
+        TelemetryProfileOnFootCombo.SelectedItem = _state.Profiles.FirstOrDefault(p => p.Id == ai.TelemetryProfileOnFoot);
+        TelemetryProfileEvaCombo.SelectedItem = _state.Profiles.FirstOrDefault(p => p.Id == ai.TelemetryProfileEva);
+        TelemetryProfilePilotCombo.SelectedItem = _state.Profiles.FirstOrDefault(p => p.Id == ai.TelemetryProfilePilot);
+        TelemetryProfileGunnerCombo.SelectedItem = _state.Profiles.FirstOrDefault(p => p.Id == ai.TelemetryProfileGunner);
+        TelemetryProfileOtherSeatCombo.SelectedItem = _state.Profiles.FirstOrDefault(p => p.Id == ai.TelemetryProfileOtherSeat);
+    }
+
+    private void TelemetryAutoSwitchProfileCheckbox_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_loadingSettings) return;
+        _state.Ai.TelemetryAutoSwitchProfile = TelemetryAutoSwitchProfileCheckbox.IsChecked ?? false;
+        SaveAiAndLog();
+    }
+
+    private void TelemetryProfileOnFootCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loadingSettings) return;
+        _state.Ai.TelemetryProfileOnFoot = (TelemetryProfileOnFootCombo.SelectedItem as ProfileInfo)?.Id ?? "";
+        SaveAiAndLog();
+    }
+
+    private void TelemetryProfileEvaCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loadingSettings) return;
+        _state.Ai.TelemetryProfileEva = (TelemetryProfileEvaCombo.SelectedItem as ProfileInfo)?.Id ?? "";
+        SaveAiAndLog();
+    }
+
+    private void TelemetryProfilePilotCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loadingSettings) return;
+        _state.Ai.TelemetryProfilePilot = (TelemetryProfilePilotCombo.SelectedItem as ProfileInfo)?.Id ?? "";
+        SaveAiAndLog();
+    }
+
+    private void TelemetryProfileGunnerCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loadingSettings) return;
+        _state.Ai.TelemetryProfileGunner = (TelemetryProfileGunnerCombo.SelectedItem as ProfileInfo)?.Id ?? "";
+        SaveAiAndLog();
+    }
+
+    private void TelemetryProfileOtherSeatCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loadingSettings) return;
+        _state.Ai.TelemetryProfileOtherSeat = (TelemetryProfileOtherSeatCombo.SelectedItem as ProfileInfo)?.Id ?? "";
+        SaveAiAndLog();
+    }
+
+    /// <summary>
     /// Appelé (sur le thread UI, voir InitializeTelemetry) à chaque frame
     /// reçue du jeu, ~20 fois par seconde tant que le flux est ouvert — voir
     /// GameTelemetryClient.FrameReceived. Chaque fonctionnalité ci-dessous
@@ -2768,6 +2848,8 @@ public partial class MainWindow : Window
         UpdateOverlayFromTelemetryLocation(frame);
         UpdateOverlayFromTelemetryFps(frame);
         UpdateOverlayFromTelemetryQuantum(frame);
+        UpdateOrbPilotGate(frame);
+        ApplyProfileSwitchFromActorState(frame);
         AnnounceTelemetryCrimeStatChange(frame);
         AnnounceTelemetryQuantumTravelStart(frame);
         AnnounceTelemetryQuantumHalfway(frame);
@@ -2891,6 +2973,90 @@ public partial class MainWindow : Window
         var travel = frame.Vehicle?.State?.QuantumTravel;
         var eta = travel is { State: QuantumTravelState.Traveling, HasEtaSeconds: true } ? (float?)travel.EtaSeconds : null;
         _overlayWindow?.SetQuantum(eta);
+    }
+
+    /// <summary>Position simplifiée du joueur (à pied/EVA/poste pilote/tourelle/autre poste), déduite d'ActorState.Locomotion+CrewRole — voir UpdateOrbPilotGate et ApplyProfileSwitchFromActorState. null si la télémétrie n'a pas encore livré cette donnée.</summary>
+    private enum ActorSeatCategory { OnFoot, Eva, Pilot, Gunner, OtherSeat }
+
+    private static ActorSeatCategory? ClassifyActorSeat(ActorState? state) => state?.Locomotion switch
+    {
+        ActorLocomotionState.OnFoot => ActorSeatCategory.OnFoot,
+        ActorLocomotionState.Eva => ActorSeatCategory.Eva,
+        ActorLocomotionState.Seated => state.CrewRole switch
+        {
+            ActorCrewRole.Pilot => ActorSeatCategory.Pilot,
+            ActorCrewRole.Gunner => ActorSeatCategory.Gunner,
+            _ => ActorSeatCategory.OtherSeat,
+        },
+        _ => null,
+    };
+
+    /// <summary>
+    /// Masque/réaffiche la bulle de Nova selon Réglages > Bulle > "Masquer
+    /// hors du siège pilote" (OrbConfig.HideWithoutPilotSeat) — voir
+    /// ApplyOrbPilotVisibility. Ne retient que le passage pilote/pas-pilote,
+    /// pour ne réévaluer l'affichage qu'à une vraie bascule (pas à chaque
+    /// frame, ~20/s).
+    /// </summary>
+    private void UpdateOrbPilotGate(TelemetryStreamResponse frame)
+    {
+        var category = ClassifyActorSeat(frame.Actor?.State);
+        if (category is null) return;
+        var piloting = category == ActorSeatCategory.Pilot;
+        if (_telemetryActorPiloting == piloting) return;
+        _telemetryActorPiloting = piloting;
+        ApplyOrbPilotVisibility();
+    }
+
+    /// <summary>
+    /// S'ajoute (jamais à la place) aux conditions d'affichage déjà en place
+    /// pour la bulle (OrbConfig.Enabled, mode déplacement _orbMoveMode) — ne
+    /// fait rien tant que l'état du joueur est inconnu
+    /// (_telemetryActorPiloting == null, ex. télémétrie désactivée ou
+    /// aucune frame Actor reçue), pour ne jamais masquer la bulle à tort
+    /// faute de données.
+    /// </summary>
+    private void ApplyOrbPilotVisibility()
+    {
+        if (_orbWindow is null || !_state.Orb.Enabled || _orbMoveMode) return;
+        var shouldHide = _state.Orb.HideWithoutPilotSeat && _telemetryActorPiloting == false;
+        if (shouldHide) { if (_orbWindow.IsVisible) _orbWindow.Hide(); }
+        else { if (!_orbWindow.IsVisible) _orbWindow.Show(); }
+    }
+
+    /// <summary>
+    /// Change automatiquement de profil de commandes selon la position du
+    /// joueur (Réglages > 📡 Télémétrie > Changement de profil automatique)
+    /// — ne réagit qu'à une vraie bascule de position (jamais à chaque
+    /// frame, ~20/s), et seulement si un profil est réellement configuré
+    /// pour cette position et existe toujours parmi les profils du mode de
+    /// jeu courant (il a pu être supprimé depuis).
+    /// </summary>
+    private void ApplyProfileSwitchFromActorState(TelemetryStreamResponse frame)
+    {
+        if (!_state.Ai.TelemetryAutoSwitchProfile) return;
+        var category = ClassifyActorSeat(frame.Actor?.State);
+        if (category is null || category == _lastActorSeatCategory) return;
+        _lastActorSeatCategory = category;
+
+        var profileId = category switch
+        {
+            ActorSeatCategory.OnFoot => _state.Ai.TelemetryProfileOnFoot,
+            ActorSeatCategory.Eva => _state.Ai.TelemetryProfileEva,
+            ActorSeatCategory.Pilot => _state.Ai.TelemetryProfilePilot,
+            ActorSeatCategory.Gunner => _state.Ai.TelemetryProfileGunner,
+            ActorSeatCategory.OtherSeat => _state.Ai.TelemetryProfileOtherSeat,
+            _ => "",
+        };
+        if (string.IsNullOrEmpty(profileId) || profileId == _state.CommandStore.ActiveProfileId) return;
+        var profile = _state.Profiles.FirstOrDefault(p => p.Id == profileId);
+        if (profile is null) return;
+
+        _state.SwitchProfile(profileId);
+        CommandsList.ItemsSource = null;
+        InitializeCommandsList();
+        SelectActiveProfileInCombo();
+        AppendLog(string.Format(UiLocalization.T(_state.Ai.UiLanguage, "log.profile.active"), profile.Name), "info");
     }
 
     /// <summary>Annonce vocale un vrai changement de CrimeStat (jamais à la première frame reçue : _lastTelemetryCrimeStat vaut alors null, donc "inconnu -> valeur actuelle" n'est pas un changement à annoncer, juste l'état de départ).</summary>
@@ -4862,6 +5028,7 @@ public partial class MainWindow : Window
             _state.SaveOrb();
         };
         if (_state.Orb.Enabled) _orbWindow.Show();
+        ApplyOrbPilotVisibility();
     }
 
     private void LoadOrbSettings()
@@ -4884,6 +5051,7 @@ public partial class MainWindow : Window
         OrbRoamSpeedMinValueText.Text = $"{orb.RoamSpeedMin} %";
         OrbRoamSpeedMaxValueText.Text = $"{orb.RoamSpeedMax} %";
         OrbHideAtRestCheckbox.IsChecked = orb.HideAtRest;
+        OrbHideWithoutPilotSeatCheckbox.IsChecked = orb.HideWithoutPilotSeat;
         UpdateOrbZonesText();
         OrbRestSizeValueText.Text = $"{orb.RestSize} %";
         OrbOpacitySlider.Value = orb.Opacity;
@@ -4972,6 +5140,7 @@ public partial class MainWindow : Window
             if (_orbMoveMode) ToggleOrbMoveButton_Click(this, new RoutedEventArgs());
             _orbWindow.Hide();
         }
+        ApplyOrbPilotVisibility();
     }
 
     private void ToggleOrbMoveButton_Click(object sender, RoutedEventArgs e)
@@ -4982,6 +5151,7 @@ public partial class MainWindow : Window
         else if (!_orbMoveMode && !_state.Orb.Enabled) _orbWindow.Hide();
         _orbWindow.SetMoveMode(_orbMoveMode);
         ToggleOrbMoveButton.Content = UiLocalization.T(_state.Ai.UiLanguage, _orbMoveMode ? "settings.orb.lockOrb" : "settings.orb.moveOrb");
+        ApplyOrbPilotVisibility();
     }
 
     private void OrbSizeSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
@@ -5199,6 +5369,14 @@ public partial class MainWindow : Window
         if (_loadingSettings) return;
         _state.Orb.HideAtRest = OrbHideAtRestCheckbox.IsChecked ?? false;
         SaveAndApplyOrb();
+    }
+
+    private void OrbHideWithoutPilotSeatCheckbox_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_loadingSettings) return;
+        _state.Orb.HideWithoutPilotSeat = OrbHideWithoutPilotSeatCheckbox.IsChecked ?? false;
+        SaveAndApplyOrb();
+        ApplyOrbPilotVisibility();
     }
 
     private void UpdateOrbZonesText()
@@ -5661,6 +5839,7 @@ public partial class MainWindow : Window
                 _orbWindow.ApplyConfig(_state.Orb);
                 if (_state.Orb.Enabled && !_orbWindow.IsVisible) _orbWindow.Show();
                 else if (!_state.Orb.Enabled && _orbWindow.IsVisible && !_orbMoveMode) _orbWindow.Hide();
+                ApplyOrbPilotVisibility();
             }
             var wasLoading = _loadingSettings;
             _loadingSettings = true;

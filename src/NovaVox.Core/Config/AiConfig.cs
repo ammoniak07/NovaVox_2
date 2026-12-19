@@ -122,6 +122,18 @@ public sealed class AiConfig
     public bool TelemetryAnnounceQuantumHalfway { get; set; } = true;
     /// <summary>Avertissement vocal quand un bouclier passe sous le seuil critique.</summary>
     public bool TelemetryAnnounceShieldCritical { get; set; } = true;
+    /// <summary>Change automatiquement de profil de commandes selon la position du joueur (à pied/EVA/poste pilote/tourelle/autre poste) — voir MainWindow.ApplyProfileSwitchFromActorState. Nécessite la télémétrie officielle du jeu.</summary>
+    public bool TelemetryAutoSwitchProfile { get; set; }
+    /// <summary>Profil à activer quand le joueur est à pied ("" = ne jamais en changer pour cette position).</summary>
+    public string TelemetryProfileOnFoot { get; set; } = "";
+    /// <summary>Profil à activer quand le joueur est en EVA ("" = ne jamais en changer pour cette position).</summary>
+    public string TelemetryProfileEva { get; set; } = "";
+    /// <summary>Profil à activer quand le joueur est assis au poste pilote ("" = ne jamais en changer pour cette position).</summary>
+    public string TelemetryProfilePilot { get; set; } = "";
+    /// <summary>Profil à activer quand le joueur est en tourelle ("" = ne jamais en changer pour cette position).</summary>
+    public string TelemetryProfileGunner { get; set; } = "";
+    /// <summary>Profil à activer quand le joueur occupe un autre poste (copilote, ingénieur...) ("" = ne jamais en changer pour cette position).</summary>
+    public string TelemetryProfileOtherSeat { get; set; } = "";
     /// <summary>Mode debug/dev : affiche le contenu brut de chaque frame de télémétrie reçue (voir Réglages > Télémétrie > Avancé) — à activer seulement pour diagnostiquer un souci, jamais utile en jeu normal.</summary>
     public bool TelemetryDebugMode { get; set; }
 }
@@ -322,6 +334,12 @@ public sealed class AiConfigStore
             config.TelemetryAnnounceQuantumEta = GetBool(data["telemetry_announce_quantum_eta"], true);
             config.TelemetryAnnounceQuantumHalfway = GetBool(data["telemetry_announce_quantum_halfway"], true);
             config.TelemetryAnnounceShieldCritical = GetBool(data["telemetry_announce_shield_critical"], true);
+            config.TelemetryAutoSwitchProfile = GetBool(data["telemetry_auto_switch_profile"]);
+            config.TelemetryProfileOnFoot = GetString(data["telemetry_profile_on_foot"]);
+            config.TelemetryProfileEva = GetString(data["telemetry_profile_eva"]);
+            config.TelemetryProfilePilot = GetString(data["telemetry_profile_pilot"]);
+            config.TelemetryProfileGunner = GetString(data["telemetry_profile_gunner"]);
+            config.TelemetryProfileOtherSeat = GetString(data["telemetry_profile_other_seat"]);
         }
         catch
         {
@@ -388,6 +406,12 @@ public sealed class AiConfigStore
             ["telemetry_announce_quantum_eta"] = config.TelemetryAnnounceQuantumEta,
             ["telemetry_announce_quantum_halfway"] = config.TelemetryAnnounceQuantumHalfway,
             ["telemetry_announce_shield_critical"] = config.TelemetryAnnounceShieldCritical,
+            ["telemetry_auto_switch_profile"] = config.TelemetryAutoSwitchProfile,
+            ["telemetry_profile_on_foot"] = config.TelemetryProfileOnFoot,
+            ["telemetry_profile_eva"] = config.TelemetryProfileEva,
+            ["telemetry_profile_pilot"] = config.TelemetryProfilePilot,
+            ["telemetry_profile_gunner"] = config.TelemetryProfileGunner,
+            ["telemetry_profile_other_seat"] = config.TelemetryProfileOtherSeat,
         };
         File.WriteAllText(_path, data.ToJsonString(WriteOptions));
         File.WriteAllText(_secretsPath, new JsonObject
