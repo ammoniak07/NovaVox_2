@@ -155,6 +155,8 @@ public partial class OverlayWindow : Window
     private string? _activeProfileId;
     /// <summary>Profils proposés dans le popup d'assignation (voir RebuildRowProfileChecklist) — toujours ceux du mode de jeu courant (déjà filtrés côté MainWindow, voir AppState.Profiles).</summary>
     private List<(string Id, string Name)> _availableProfiles = new();
+    /// <summary>Position/échelle de la fenêtre principale et de chaque satellite, PAR PROFIL — voir OverlayConfig.ProfileLayouts/SnapshotCurrentLayoutForProfile/ApplyProfileLayout.</summary>
+    private Dictionary<string, OverlayProfileLayout> _profileLayouts = new();
 
     public OverlayWindow(OverlayConfigStore store)
     {
@@ -267,6 +269,13 @@ public partial class OverlayWindow : Window
         }
         _rowTextColors = new Dictionary<string, string>(config.RowTextColors);
         _rowProfiles = config.RowProfiles.ToDictionary(kv => kv.Key, kv => new List<string>(kv.Value));
+        _profileLayouts = config.ProfileLayouts.ToDictionary(kv => kv.Key, kv => new OverlayProfileLayout
+        {
+            X = kv.Value.X,
+            Y = kv.Value.Y,
+            Scale = kv.Value.Scale,
+            SatelliteWindows = new Dictionary<int, (int X, int Y, double Scale)>(kv.Value.SatelliteWindows),
+        });
         ApplyAppearance(config.BgColor, config.BgOpacity, config.TextColor, config.TextOpacity);
         ApplyScale(config.Scale);
         ApplyBaseWidth(config.BaseWidth);
@@ -873,14 +882,104 @@ public partial class OverlayWindow : Window
     /// visibilité (voir ApplyProfileContextVisibility) et, si le popup
     /// d'assignation d'une ligne est actuellement ouvert, rafraîchit sa
     /// liste de cases à cocher (la liste de profils a pu changer).
+    ///
+    /// Un changement RÉEL de profil actif (comparaison avec l'ancienne
+    /// valeur — ignore un appel qui ne fait que rafraîchir
+    /// _availableProfiles, ex. renommage/suppression d'un profil qui n'est
+    /// pas l'actif) déclenche aussi la position/taille PAR PROFIL : la
+    /// disposition courante (fenêtre principale + satellites) est
+    /// d'abord mémorisée sous l'ANCIEN profil (voir
+    /// SnapshotCurrentLayoutForProfile), puis celle enregistrée sous le
+    /// NOUVEAU profil est réappliquée si elle existe (voir
+    /// ApplyProfileLayout) — sinon la disposition actuelle reste telle
+    /// quelle, elle ne divergera pour ce profil qu'à son tour, au
+    /// prochain changement de profil ou à la fermeture de l'overlay.
     /// </summary>
     public void SetProfileContext(string? activeProfileId, IReadOnlyList<(string Id, string Name)> availableProfiles)
     {
-        _activeProfileId = activeProfileId;
+        if (_activeProfileId != activeProfileId)
+        {
+            if (_activeProfileId is { } previousId)
+            {
+                SnapshotCurrentLayoutForProfile(previousId);
+                try
+                {
+                    _store.Save(enabled: true, profileLayouts: _profileLayouts);
+                }
+                catch (Exception ex)
+                {
+                    AppLog.Append(NovaVoxPaths.BaseDirectory, $"[Overlay] Sauvegarde de la disposition du profil '{previousId}' échouée ({ex.Message}).", "diagnostic");
+                }
+            }
+
+            _activeProfileId = activeProfileId;
+
+            if (activeProfileId is { } newId && _profileLayouts.TryGetValue(newId, out var savedLayout))
+                ApplyProfileLayout(savedLayout);
+        }
+
         _availableProfiles = availableProfiles.ToList();
         ApplyRowVisibility(_visibleRows);
         if (_rowColorPickerTargetKey is { } key && RowColorPickerPopup.IsOpen)
             RebuildRowProfileChecklist(key);
+    }
+
+    /// <summary>
+    /// Enregistre (en mémoire seulement, voir les appelants pour la
+    /// persistance sur disque) la position/échelle ACTUELLES de la fenêtre
+    /// principale et de chaque satellite sous l'entrée <paramref
+    /// name="profileId"/> de _profileLayouts — appelé juste avant de
+    /// quitter ce profil (SetProfileContext) et à la fermeture de l'overlay
+    /// pendant qu'il est actif (OnClosing), pour que la disposition de
+    /// CHAQUE profil visité survive même sans fermeture propre entre deux.
+    /// Une position hors écran (IsValidScreenPosition) est omise plutôt que
+    /// mémorisée, comme pour la disposition partagée (voir OnClosing).
+    /// </summary>
+    private void SnapshotCurrentLayoutForProfile(string profileId)
+    {
+        var satelliteWindows = _satellites
+            .Where(kv => IsValidScreenPosition(kv.Value.Left, kv.Value.Top))
+            .ToDictionary(kv => kv.Key, kv => ((int)kv.Value.Left, (int)kv.Value.Top, kv.Value.CurrentScale));
+        _profileLayouts[profileId] = new OverlayProfileLayout
+        {
+            X = IsValidScreenPosition(Left, Top) ? (int)Left : null,
+            Y = IsValidScreenPosition(Left, Top) ? (int)Top : null,
+            Scale = _lastScale,
+            SatelliteWindows = satelliteWindows,
+        };
+    }
+
+    /// <summary>
+    /// Réapplique une disposition PAR PROFIL précédemment enregistrée (voir
+    /// SnapshotCurrentLayoutForProfile) : position + échelle de la fenêtre
+    /// principale, puis de chaque satellite CONNU référencé dedans (un
+    /// identifiant de satellite qui n'existe plus — fermé entre-temps car
+    /// vidé de sa dernière ligne — est ignoré en silence, comme ailleurs
+    /// dans cette classe). Repousse aussi ScaleChangedByBorderDrag pour que
+    /// le curseur "Taille" des Réglages reste synchronisé avec la nouvelle
+    /// échelle de la fenêtre principale, exactement comme pour un
+    /// redimensionnement à la souris.
+    /// </summary>
+    private void ApplyProfileLayout(OverlayProfileLayout layout)
+    {
+        if (layout.X is { } x && layout.Y is { } y && IsValidScreenPosition(x, y))
+        {
+            Left = x;
+            Top = y;
+        }
+        ApplyScale(layout.Scale);
+        ScaleChangedByBorderDrag?.Invoke(this, _lastScale);
+
+        foreach (var (id, pos) in layout.SatelliteWindows)
+        {
+            if (!_satellites.TryGetValue(id, out var satellite)) continue;
+            if (IsValidScreenPosition(pos.X, pos.Y))
+            {
+                satellite.Left = pos.X;
+                satellite.Top = pos.Y;
+            }
+            satellite.ApplyScale(pos.Scale);
+        }
     }
 
     /// <summary>
@@ -1428,8 +1527,13 @@ public partial class OverlayWindow : Window
         if (ReferenceEquals(window, this))
         {
             // Persisté immédiatement, comme le curseur "Taille" des réglages
-            // (voir OverlayScale_Changed côté MainWindow).
-            _store.Save(enabled: true, scale: _lastScale);
+            // (voir OverlayScale_Changed côté MainWindow) — et dans la
+            // disposition du profil actif si connu (voir
+            // SnapshotCurrentLayoutForProfile), pour qu'un redimensionnement
+            // survive même à un arrêt brutal (crash/coupure) avant la
+            // fermeture propre de l'overlay (OnClosing).
+            if (_activeProfileId is { } activeId) SnapshotCurrentLayoutForProfile(activeId);
+            _store.Save(enabled: true, scale: _lastScale, profileLayouts: _profileLayouts);
             ScaleChangedByBorderDrag?.Invoke(this, _lastScale);
         }
         // Sinon (satellite) : rien à persister ici — comme sa position,
@@ -1925,10 +2029,16 @@ public partial class OverlayWindow : Window
             var satelliteWindows = _satellites
                 .Where(kv => IsValidScreenPosition(kv.Value.Left, kv.Value.Top))
                 .ToDictionary(kv => kv.Key, kv => ((int)kv.Value.Left, (int)kv.Value.Top, kv.Value.CurrentScale));
+            // Mémorise aussi la disposition PAR PROFIL (voir
+            // SnapshotCurrentLayoutForProfile) pour le profil actif : aucun
+            // changement de profil n'a lieu à la fermeture, donc sans ceci
+            // sa disposition ne serait jamais mise à jour après le dernier
+            // vrai changement de profil de la session.
+            if (_activeProfileId is { } activeId) SnapshotCurrentLayoutForProfile(activeId);
             if (IsValidScreenPosition(Left, Top))
-                _store.Save(enabled: true, x: (int)Left, y: (int)Top, rowWindow: _rowWindow, satelliteWindows: satelliteWindows);
+                _store.Save(enabled: true, x: (int)Left, y: (int)Top, rowWindow: _rowWindow, satelliteWindows: satelliteWindows, profileLayouts: _profileLayouts);
             else
-                _store.Save(enabled: true, rowWindow: _rowWindow, satelliteWindows: satelliteWindows); // position aberrante : ne pas la persister, la fenêtre se replacera par défaut au prochain lancement
+                _store.Save(enabled: true, rowWindow: _rowWindow, satelliteWindows: satelliteWindows, profileLayouts: _profileLayouts); // position aberrante : ne pas la persister, la fenêtre se replacera par défaut au prochain lancement
         }
         catch (Exception ex)
         {

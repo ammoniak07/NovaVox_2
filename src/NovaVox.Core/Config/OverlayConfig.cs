@@ -4,6 +4,24 @@ using static NovaVox.Core.Json.JsonHelpers;
 
 namespace NovaVox.Core.Config;
 
+/// <summary>
+/// Position/échelle de la fenêtre principale + de chaque fenêtre détachée
+/// pour UN profil de commandes donné — voir OverlayConfig.ProfileLayouts et
+/// OverlayWindow.SnapshotCurrentLayoutForProfile/ApplyProfileLayout. X/Y
+/// absents (null) signifie qu'aucune position valide n'a encore été
+/// enregistrée pour ce profil (fenêtre jamais déplacée hors d'un écran
+/// valide pendant que ce profil était actif) ; Scale/SatelliteWindows ont
+/// toujours une valeur (repli sur OverlayConfig.DefaultScale / dictionnaire
+/// vide), jamais null.
+/// </summary>
+public sealed class OverlayProfileLayout
+{
+    public int? X { get; set; }
+    public int? Y { get; set; }
+    public double Scale { get; set; } = OverlayConfig.DefaultScale;
+    public Dictionary<int, (int X, int Y, double Scale)> SatelliteWindows { get; set; } = new();
+}
+
 public sealed class OverlayConfig
 {
     /// <summary>
@@ -114,6 +132,21 @@ public sealed class OverlayConfig
     /// ligne se ferme automatiquement et disparaît d'ici.
     /// </summary>
     public Dictionary<int, (int X, int Y, double Scale)> SatelliteWindows { get; set; } = new();
+
+    /// <summary>
+    /// Position/échelle de la fenêtre principale ET de chaque fenêtre
+    /// détachée, mémorisées SÉPARÉMENT PAR PROFIL de commandes (clé =
+    /// identifiant de profil, voir CommandStore/ProfileInfo.Id — non validé
+    /// ici, Core n'a aucune visibilité sur CommandStore, comme pour
+    /// RowProfiles) — voir OverlayWindow.SetProfileContext/
+    /// SnapshotCurrentLayoutForProfile/ApplyProfileLayout. Un profil ABSENT
+    /// d'ici (jamais encore actif pendant un déplacement/redimensionnement,
+    /// ou identifiant périmé) laisse X/Y/Scale/SatelliteWindows ci-dessus
+    /// faire office de disposition "partagée" par défaut, qui ne diverge
+    /// pour ce profil qu'à la prochaine fois qu'on change de profil ou
+    /// ferme l'overlay pendant qu'il est actif.
+    /// </summary>
+    public Dictionary<string, OverlayProfileLayout> ProfileLayouts { get; set; } = new();
 
     /// <summary>
     /// Nombre maximum de colonnes affichables côte à côte — une par ligne
@@ -326,6 +359,7 @@ public sealed partial class OverlayConfigStore
                     : null);
 
             config.SatelliteWindows = ParseSatelliteWindows(data?["satellite_windows"] as JsonObject);
+            config.ProfileLayouts = ParseProfileLayouts(data?["profile_layouts"] as JsonObject);
         }
         catch
         {
@@ -360,6 +394,30 @@ public sealed partial class OverlayConfigStore
     }
 
     /// <summary>
+    /// Même principe que ParseSatelliteWindows, un niveau d'imbrication plus
+    /// haut : une entrée dont la clé (identifiant de profil) est vide, ou
+    /// dont la valeur n'est pas un objet, est simplement omise — jamais de
+    /// plantage pour un fichier corrompu ou édité à la main.
+    /// </summary>
+    public static Dictionary<string, OverlayProfileLayout> ParseProfileLayouts(JsonObject? saved)
+    {
+        var result = new Dictionary<string, OverlayProfileLayout>();
+        if (saved is null) return result;
+        foreach (var (profileId, node) in saved)
+        {
+            if (string.IsNullOrWhiteSpace(profileId) || node is not JsonObject obj) continue;
+            result[profileId] = new OverlayProfileLayout
+            {
+                X = GetInt(obj["x"]),
+                Y = GetInt(obj["y"]),
+                Scale = ValidateScale(obj["scale"], OverlayConfig.DefaultScale),
+                SatelliteWindows = ParseSatelliteWindows(obj["satellite_windows"] as JsonObject),
+            };
+        }
+        return result;
+    }
+
+    /// <summary>
     /// N'importe quel paramètre laissé à null conserve la valeur déjà
     /// enregistrée sur disque plutôt que d'être remis à sa valeur par
     /// défaut — indispensable puisque plusieurs appelants ne mettent à
@@ -374,7 +432,8 @@ public sealed partial class OverlayConfigStore
         double? scale = null, List<string>? rowOrder = null, Dictionary<string, int>? rowColumns = null,
         Dictionary<string, int>? rowWindow = null, Dictionary<int, (int X, int Y, double Scale)>? satelliteWindows = null,
         double? baseWidth = null, Dictionary<string, string>? rowTextColors = null,
-        Dictionary<string, List<string>>? rowProfiles = null)
+        Dictionary<string, List<string>>? rowProfiles = null,
+        Dictionary<string, OverlayProfileLayout>? profileLayouts = null)
     {
         var existing = File.Exists(_path) ? TryParseFile(_path) : null;
 
@@ -488,6 +547,41 @@ public sealed partial class OverlayConfigStore
             };
         }
         data["satellite_windows"] = satellitesObject;
+
+        // Même principe que row_text_colors/row_profiles ci-dessus :
+        // ParseProfileLayouts sert de filtre/normalisation commun, que la
+        // valeur vienne de l'appelant (snapshot complet tenu par
+        // OverlayWindow._profileLayouts, jamais une mise à jour partielle)
+        // ou du fichier déjà enregistré.
+        var normalizedProfileLayouts = profileLayouts ?? ParseProfileLayouts(existing?["profile_layouts"] as JsonObject);
+        var profileLayoutsObject = new JsonObject();
+        foreach (var (profileId, layout) in normalizedProfileLayouts)
+        {
+            if (string.IsNullOrWhiteSpace(profileId)) continue;
+            var layoutObject = new JsonObject
+            {
+                ["scale"] = JsonValue.Create(Math.Clamp(layout.Scale, OverlayConfig.MinScale, OverlayConfig.MaxScale)),
+            };
+            if (layout.X is not null && layout.Y is not null)
+            {
+                layoutObject["x"] = layout.X;
+                layoutObject["y"] = layout.Y;
+            }
+            var layoutSatellitesObject = new JsonObject();
+            foreach (var (id, pos) in layout.SatelliteWindows)
+            {
+                if (id <= 0) continue;
+                layoutSatellitesObject[id.ToString()] = new JsonObject
+                {
+                    ["x"] = JsonValue.Create(pos.X),
+                    ["y"] = JsonValue.Create(pos.Y),
+                    ["scale"] = JsonValue.Create(Math.Clamp(pos.Scale, OverlayConfig.MinScale, OverlayConfig.MaxScale)),
+                };
+            }
+            layoutObject["satellite_windows"] = layoutSatellitesObject;
+            profileLayoutsObject[profileId] = layoutObject;
+        }
+        data["profile_layouts"] = profileLayoutsObject;
 
         try
         {

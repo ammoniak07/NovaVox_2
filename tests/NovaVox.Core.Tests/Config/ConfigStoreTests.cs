@@ -424,6 +424,79 @@ public class ConfigStoreTests : IDisposable
         Assert.Equal((50, 60, 1.3), loaded.SatelliteWindows[1]);
     }
 
+    // Disposition (position/échelle fenêtre principale + satellites) PAR PROFIL
+    // (voir OverlayWindow.SnapshotCurrentLayoutForProfile/ApplyProfileLayout) —
+    // même structure imbriquée que SatelliteWindows, un niveau plus haut (clé =
+    // identifiant de profil, non validé côté Core, comme RowProfiles).
+    [Fact]
+    public void OverlayConfig_RoundTripsProfileLayouts()
+    {
+        var store = new OverlayConfigStore(_dir);
+        store.Save(enabled: true, profileLayouts: new Dictionary<string, OverlayProfileLayout>
+        {
+            ["profile-1"] = new OverlayProfileLayout
+            {
+                X = 100,
+                Y = 200,
+                Scale = 1.2,
+                SatelliteWindows = new Dictionary<int, (int X, int Y, double Scale)> { [1] = (300, 400, 0.8) },
+            },
+            ["profile-2"] = new OverlayProfileLayout { X = 50, Y = 60, Scale = 0.9 },
+        });
+
+        var loaded = store.Load().ProfileLayouts;
+
+        Assert.Equal(100, loaded["profile-1"].X);
+        Assert.Equal(200, loaded["profile-1"].Y);
+        Assert.Equal(1.2, loaded["profile-1"].Scale);
+        Assert.Equal((300, 400, 0.8), loaded["profile-1"].SatelliteWindows[1]);
+        Assert.Equal(50, loaded["profile-2"].X);
+        Assert.Empty(loaded["profile-2"].SatelliteWindows);
+        Assert.Equal(2, loaded.Count);
+    }
+
+    [Fact]
+    public void OverlayConfig_ProfileLayouts_DropsBlankProfileIdsAndMalformedEntries()
+    {
+        File.WriteAllText(Path.Combine(_dir, "overlay_config.json"),
+            """{"profile_layouts": {"profile-1": {"x": 10, "y": 20, "scale": 1.1}, "": {"x": 1, "y": 1}, "profile-2": "not-an-object"}}""");
+        var loaded = new OverlayConfigStore(_dir).Load().ProfileLayouts;
+
+        Assert.Equal(10, loaded["profile-1"].X);
+        Assert.False(loaded.ContainsKey(""));
+        Assert.False(loaded.ContainsKey("profile-2"));
+        Assert.Single(loaded);
+    }
+
+    [Fact]
+    public void OverlayConfig_ProfileLayouts_MissingXYFallsBackToNull_MissingScaleFallsBackToDefault()
+    {
+        File.WriteAllText(Path.Combine(_dir, "overlay_config.json"),
+            """{"profile_layouts": {"profile-1": {}}}""");
+        var loaded = new OverlayConfigStore(_dir).Load().ProfileLayouts;
+
+        Assert.Null(loaded["profile-1"].X);
+        Assert.Null(loaded["profile-1"].Y);
+        Assert.Equal(OverlayConfig.DefaultScale, loaded["profile-1"].Scale);
+    }
+
+    [Fact]
+    public void OverlayConfig_SaveWithoutProfileLayouts_PreservesPreviouslySavedLayouts()
+    {
+        var store = new OverlayConfigStore(_dir);
+        store.Save(enabled: true, profileLayouts: new Dictionary<string, OverlayProfileLayout>
+        {
+            ["profile-1"] = new OverlayProfileLayout { X = 10, Y = 20, Scale = 1.1 },
+        });
+
+        store.Save(enabled: true, scale: 1.4); // ne touche pas profileLayouts (celui-ci est la disposition PARTAGÉE, voir Scale)
+
+        var loaded = store.Load();
+        Assert.Equal(1.4, loaded.Scale);
+        Assert.Equal(10, loaded.ProfileLayouts["profile-1"].X);
+        Assert.Equal(1.1, loaded.ProfileLayouts["profile-1"].Scale);
+    }
+
     /// <summary>
     /// Régression : OverlayWindow.OnClosing ne sauvegarde que la position
     /// (enabled + x/y), sans repasser bgColor/bgOpacity/textColor/
