@@ -3072,14 +3072,21 @@ public partial class MainWindow : Window
     /// — ne réagit qu'à une vraie bascule de position (jamais à chaque
     /// frame, ~20/s), et seulement si un profil est réellement configuré
     /// pour cette position et existe toujours parmi les profils du mode de
-    /// jeu courant (il a pu être supprimé depuis).
+    /// jeu courant (il a pu être supprimé depuis). _lastActorSeatCategory
+    /// est mis à jour MÊME si l'option est désactivée (contrairement à
+    /// avant) : sinon, l'activer en cours de partie ne déclencherait un
+    /// changement qu'à la PROCHAINE bascule de position, jamais pour la
+    /// position déjà occupée au moment de l'activation. Chaque cas où
+    /// aucun changement n'a lieu est journalisé avec sa raison, pour
+    /// diagnostiquer sans deviner (position sans profil assigné, profil
+    /// assigné introuvable, ou déjà actif).
     /// </summary>
     private void ApplyProfileSwitchFromActorState(TelemetryStreamResponse frame)
     {
-        if (!_state.Ai.TelemetryAutoSwitchProfile) return;
         var category = ClassifyActorSeat(frame.Actor?.State);
         if (category is null || category == _lastActorSeatCategory) return;
         _lastActorSeatCategory = category;
+        if (!_state.Ai.TelemetryAutoSwitchProfile) return;
 
         var profileId = category switch
         {
@@ -3090,9 +3097,18 @@ public partial class MainWindow : Window
             ActorSeatCategory.OtherSeat => _state.Ai.TelemetryProfileOtherSeat,
             _ => "",
         };
-        if (string.IsNullOrEmpty(profileId) || profileId == _state.CommandStore.ActiveProfileId) return;
+        if (string.IsNullOrEmpty(profileId))
+        {
+            AppendLog($"[Télémétrie] Aucun profil assigné à la position \"{category}\" (Réglages > 📡 Télémétrie > Changement de profil automatique) — profil inchangé.", "info");
+            return;
+        }
+        if (profileId == _state.CommandStore.ActiveProfileId) return;
         var profile = _state.Profiles.FirstOrDefault(p => p.Id == profileId);
-        if (profile is null) return;
+        if (profile is null)
+        {
+            AppendLog($"[Télémétrie] Le profil assigné à la position \"{category}\" est introuvable parmi les profils actuels (supprimé, ou mode de jeu différent) — profil inchangé.", "warning");
+            return;
+        }
 
         _state.SwitchProfile(profileId);
         CommandsList.ItemsSource = null;

@@ -11,6 +11,7 @@ v0.2.8
 - Commandes : nouveau bouton « Dupliquer » à côté du sélecteur de profil, pour créer une copie d'un profil existant sous un nouveau nom.
 - Overlay : nouvelle ligne « Profil » affichant le nom du profil de commandes actuellement actif, mise à jour automatiquement à chaque changement de profil.
 - Télémétrie : nouvelle ligne de journal (toujours visible, sans besoin du Mode debug) à chaque changement de position détecté (à pied/EVA/poste pilote/tourelle/autre poste), montrant les valeurs brutes reçues du jeu — utile pour diagnostiquer un changement de profil automatique ou un masquage de bulle qui ne réagit pas.
+- Télémétrie : le « Changement de profil automatique » journalise maintenant la raison quand il ne change rien (aucun profil assigné à cette position, ou profil assigné introuvable).
 
 v0.2.7
 ------
