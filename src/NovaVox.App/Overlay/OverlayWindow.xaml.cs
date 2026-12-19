@@ -7,6 +7,7 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using NovaVox.App.Controls;
 using NovaVox.Core;
 using NovaVox.Core.Config;
 using NovaVox.Core.Localization;
@@ -1334,12 +1335,33 @@ public partial class OverlayWindow : Window
     public void SetActorStatus(string? text) => ActorStatusValue.Text = string.IsNullOrEmpty(text) ? "—" : text;
 
     /// <summary>Jauges circulaires santé/oxygène/faim/soif (0-100%, voir ArcGaugeControl) + rythme cardiaque en texte — chaque jauge affiche "—" si sa valeur est absente (gauge max = 0 côté protobuf).</summary>
+    /// <summary>
+    /// Couleur "normale" (valeur ≥ 60) d'une jauge de vital, propre à chaque
+    /// vital (vert santé, turquoise oxygène, violet faim, bleu soif — voir
+    /// SetActorVitals) ; en dessous, orange (35 à 60) puis rouge clignotant
+    /// (moins de 35) quel que soit le vital — seuils donnés par
+    /// l'utilisateur, pas une valeur officielle du jeu.
+    /// </summary>
+    private static string VitalColor(double? value, string normalColorHex) => value switch
+    {
+        < 35 => OverlayChip.ColorMajor,
+        < 60 => OverlayChip.ColorMinor,
+        _ => normalColorHex,
+    };
+
+    private static void ApplyVitalGauge(ArcGaugeControl gauge, double? value, string normalColorHex)
+    {
+        gauge.AccentColorHex = VitalColor(value, normalColorHex);
+        gauge.SetCritical(value is < 35);
+        gauge.SetValue(value);
+    }
+
     public void SetActorVitals(double? health, double? oxygen, double? hunger, double? thirst, double heartRate)
     {
-        VitalsHealthGauge.SetValue(health);
-        VitalsOxygenGauge.SetValue(oxygen);
-        VitalsHungerGauge.SetValue(hunger);
-        VitalsThirstGauge.SetValue(thirst);
+        ApplyVitalGauge(VitalsHealthGauge, health, "#3ED2A0");
+        ApplyVitalGauge(VitalsOxygenGauge, oxygen, "#2DD4FF");
+        ApplyVitalGauge(VitalsHungerGauge, hunger, "#A855F7");
+        ApplyVitalGauge(VitalsThirstGauge, thirst, "#5BA7E0");
         VitalsHeartRateText.Text = $"♥ {heartRate:0} bpm";
     }
 

@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 
 namespace NovaVox.App.Controls;
 
@@ -19,6 +20,18 @@ public partial class ArcGaugeControl : UserControl
 {
     private const double Cx = 32, Cy = 32, Radius = 24;
     private const double StartDeg = 135, SweepDeg = 270;
+
+    /// <summary>Clignotement (voir SetCritical) : partagée/figée (Freeze) entre toutes les jauges, WPF clone l'animation en interne à chaque BeginAnimation, donc le partage est sans danger.</summary>
+    private static readonly DoubleAnimation BlinkAnimation = CreateBlinkAnimation();
+
+    private static DoubleAnimation CreateBlinkAnimation()
+    {
+        var animation = new DoubleAnimation(1.0, 0.25, TimeSpan.FromSeconds(0.5)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever };
+        animation.Freeze();
+        return animation;
+    }
+
+    private bool _critical;
 
     public double MinValue { get; set; }
     public double MaxValue { get; set; } = 100;
@@ -74,6 +87,22 @@ public partial class ArcGaugeControl : UserControl
         else
         {
             PeakTick.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    /// <summary>Fait clignoter (opacité, voir BlinkAnimation) toute la jauge quand <paramref name="critical"/> est vrai — voir OverlayWindow.SetActorVitals (seuil "rouge" d'un vital). Idempotent : ne relance pas l'animation à chaque frame si l'état ne change pas.</summary>
+    public void SetCritical(bool critical)
+    {
+        if (critical == _critical) return;
+        _critical = critical;
+        if (critical)
+        {
+            BeginAnimation(OpacityProperty, BlinkAnimation);
+        }
+        else
+        {
+            BeginAnimation(OpacityProperty, null);
+            Opacity = 1.0;
         }
     }
 

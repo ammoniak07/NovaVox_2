@@ -31,6 +31,7 @@ v0.2.8
 - Diagnostic : nouvelle ligne de journal (toujours visible, sans besoin du Mode debug) à chaque changement d'état détecté pour les portes du vaisseau — le JSON brut du Mode debug se rafraîchissant environ 20 fois par seconde, il était quasiment impossible d'y faire défiler ou copier quoi que ce soit ; ce journal n'ajoute une ligne qu'à un vrai changement, pour diagnostiquer si le jeu transmet bien une valeur de verrouillage à jour.
 - Overlay : retrait de la pastille VERROUILLÉ/DÉVERROUILLÉ de la ligne « vehicleComponents » — confirmé en jeu que le jeu n'envoie qu'un état initial pour cette information, jamais mis à jour en verrouillant/déverrouillant réellement les portes, ce qui l'aurait affichée comme figée à tort. La pastille OUVERTE/FERMÉE (confirmée fonctionnelle en jeu) reste affichée normalement.
 - Overlay : la ligne « Environnement » affiche maintenant la température, la radiation et le caractère respirable sous forme de pastilles colorées (vert/orange/rouge) au lieu d'un simple texte neutre — respirable = vert, non respirable = rouge ; température sûre (-40°C à +50°C) = vert, vigilance jusqu'à -60°C/+70°C = orange, au-delà = rouge ; radiation sous 50 = vert, de 50 à 175 = orange, au-delà = rouge.
+- Overlay : les 4 jauges de signes vitaux (Santé/Oxygène/Faim/Soif) changent maintenant de couleur selon leur valeur — sous 35 % : rouge ET clignotante (alerte), de 35 à 60 % : orange, au-dessus de 60 % : couleur normale propre à chaque vital (santé = vert, oxygène = turquoise, faim = violet, soif = bleu).
 
 v0.2.7
 ------

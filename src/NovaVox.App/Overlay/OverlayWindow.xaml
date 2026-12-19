@@ -832,7 +832,7 @@
                             <WrapPanel Orientation="Horizontal" MaxWidth="200">
                                 <controls:ArcGaugeControl x:Name="VitalsHealthGauge" Caption="SANTÉ" MinValue="0" MaxValue="100" Unit="%" AccentColorHex="#3ED2A0" />
                                 <controls:ArcGaugeControl x:Name="VitalsOxygenGauge" Caption="OXYGÈNE" MinValue="0" MaxValue="100" Unit="%" AccentColorHex="#2DD4FF" />
-                                <controls:ArcGaugeControl x:Name="VitalsHungerGauge" Caption="FAIM" MinValue="0" MaxValue="100" Unit="%" AccentColorHex="#D9A94E" />
+                                <controls:ArcGaugeControl x:Name="VitalsHungerGauge" Caption="FAIM" MinValue="0" MaxValue="100" Unit="%" AccentColorHex="#A855F7" />
                                 <controls:ArcGaugeControl x:Name="VitalsThirstGauge" Caption="SOIF" MinValue="0" MaxValue="100" Unit="%" AccentColorHex="#5BA7E0" />
                             </WrapPanel>
                             <TextBlock x:Name="VitalsHeartRateText" Text="—" Margin="0,4,0,0" Style="{StaticResource TelemetryValueMonoStyle}" />
