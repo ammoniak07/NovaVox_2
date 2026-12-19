@@ -2802,7 +2802,7 @@ public partial class MainWindow : Window
             _pendingUnresolvedGameLogDestination = null;
             return;
         }
-        if (_state.Ai.GameLogDestinationAliases.TryGetValue(pending.Key, out var existing) && !string.IsNullOrEmpty(existing))
+        if (_state.Ai.GameLogDestinationAliases.TryGetValue(pending.Key, out var existing) && !GameLogDestinations.IsUneditedAlias(pending.Key, existing))
         {
             _pendingUnresolvedGameLogDestination = null;
             return;

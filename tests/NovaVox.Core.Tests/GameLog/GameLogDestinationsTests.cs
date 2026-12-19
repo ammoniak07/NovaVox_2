@@ -263,6 +263,21 @@ public class GameLogDestinationsTests
     }
 
     [Fact]
+    public void IsUneditedAlias_RawNumericIdCopiedAsItsOwnValue_IsConsideredUnedited()
+    {
+        // Reproduit l'entrée auto-générée par MaybeRegisterDestinationAlias pour un
+        // identifiant brut purement numérique (ex. "990388916465") : HumanizeDestination
+        // renvoie l'identifiant lui-même (non vide), donc la valeur stockée == la clé.
+        Assert.True(GameLogDestinations.IsUneditedAlias("990388916465", "990388916465"));
+    }
+
+    [Fact]
+    public void IsUneditedAlias_UserRenamedValue_IsNotConsideredUnedited()
+    {
+        Assert.False(GameLogDestinations.IsUneditedAlias("990388916465", "Nyx I"));
+    }
+
+    [Fact]
     public void PruneAliasesCoveredByCatalog_ReturnsFalseWhenNothingToRemove()
     {
         var userAliases = new Dictionary<string, string> { ["ma station perso"] = "Ma station perso" };

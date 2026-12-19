@@ -362,7 +362,7 @@ public static partial class GameLogDestinations
     }
 
     /// <summary>Valeur vide, simple recopie de l'identifiant détecté, ou début du nom que le catalogue donne déjà (ex. "Mine Shubin" pour "Mine Shubin SMCA6").</summary>
-    private static bool IsUneditedAlias(string key, string value) =>
+    public static bool IsUneditedAlias(string key, string value) =>
         value.Trim().Length == 0 || NormalizeForAliasLookup(value) == key ||
         // Nom proposé par défaut pour une balise : identifiant sans "MISSION_QT_".
         "mission qt " + NormalizeForAliasLookup(value) == key ||
