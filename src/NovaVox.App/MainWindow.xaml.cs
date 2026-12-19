@@ -3129,10 +3129,14 @@ public partial class MainWindow : Window
         if (flightState is { HasTransformation: true }) chips.Add(new("TRANSFO", DeploymentColor(flightState.Transformation)));
         if (state.Doors is { } doors)
         {
+            // Pas de pastille pour lock_state (verrouillé/déverrouillé) :
+            // confirmé en jeu (voir LogDoorStateTransition) que le jeu
+            // n'envoie qu'une valeur initiale pour ce champ, jamais mise à
+            // jour quand on verrouille/déverrouille réellement — l'afficher
+            // induirait en erreur (info figée qui a l'air à jour). open_state
+            // (ouvert/fermé), lui, suit bien l'état réel.
             var open = doors.OpenState == VehicleDoorState.Types.DoorOpenState.Opened;
-            var locked = doors.LockState == VehicleDoorState.Types.DoorLockState.Locked;
             chips.Add(new(open ? "PORTE OUVERTE" : "PORTE FERMÉE", open ? OverlayChip.ColorMinor : OverlayChip.ColorOff));
-            chips.Add(new(locked ? "VERROUILLÉ" : "DÉVERROUILLÉ", locked ? OverlayChip.ColorOff : OverlayChip.ColorMinor));
         }
         chips.Add(BoolChip("FEUX", state.LightsEnabled));
         _overlayWindow?.SetVehicleComponents(chips);
