@@ -3,6 +3,7 @@ NOVAVOX — Notes de mise à jour
 v0.2.7
 ------
 - Nouveau : prise en charge de la télémétrie officielle du jeu (service gRPC local ajouté par CIG, Réglages > 📡 Télémétrie). Une fois activée dans le jeu (Options > Comms, FOIP, VR & Head Tracking > Game Telemetry) et la phrase de passe collée dans NovaVox, Nova peut répondre à voix haute à « [ton nom pour Nova], c'est quoi ma mission » (titre, objectif en cours, objectifs complétés) et « ..., comment est ma connexion » (ping, perte de paquets, images/seconde serveur si « Game Telemetry Debug Info » est aussi activé dans le jeu). Zone, juridiction et zone d'armistice de l'overlay sont désormais mises à jour en direct par cette télémétrie plutôt que seulement déduites du Game.log. Annonces vocales automatiques, chacune activable séparément : changement de CrimeStat, destination et durée au début d'un saut quantique, bouclier passé en dessous de 15 % sur une face. Fonctionne entièrement hors ligne (connexion locale au jeu uniquement) ; disponible dès maintenant en PTU, la fonctionnalité doit encore être confirmée par CIG pour la sortie de la 5.0 LIVE.
+- Télémétrie : nouveau « Mode debug » (Réglages > 📡 Télémétrie), désactivé par défaut. Une fois coché, affiche en direct le contenu brut complet de chaque trame reçue du jeu (toutes les ~50 ms) dans une zone de texte dédiée — utile pour diagnostiquer un souci de connexion ou de champ manquant, sans utilité en jeu normal.
 
 v0.2.6
 ------

@@ -1511,6 +1511,7 @@ public partial class MainWindow : Window
             TelemetryAnnounceCrimeStatCheckbox.IsChecked = ai.TelemetryAnnounceCrimeStat;
             TelemetryAnnounceQuantumEtaCheckbox.IsChecked = ai.TelemetryAnnounceQuantumEta;
             TelemetryAnnounceShieldCriticalCheckbox.IsChecked = ai.TelemetryAnnounceShieldCritical;
+            TelemetryDebugModeCheckbox.IsChecked = ai.TelemetryDebugMode;
         }
         finally
         {
@@ -2214,6 +2215,9 @@ public partial class MainWindow : Window
         TelemetryAnnounceCrimeStatCheckbox.Content = T("settings.telemetry.announceCrimeStat");
         TelemetryAnnounceQuantumEtaCheckbox.Content = T("settings.telemetry.announceQuantumEta");
         TelemetryAnnounceShieldCriticalCheckbox.Content = T("settings.telemetry.announceShieldCritical");
+        TelemetryDebugLabelText.Text = T("settings.telemetry.debugLabel");
+        TelemetryDebugModeCheckbox.Content = T("settings.telemetry.debugMode");
+        TelemetryDebugHintText.Text = T("settings.telemetry.debugHint");
         UpdateTelemetryStatusDisplay(_telemetryClient?.State ?? TelemetryConnectionState.Disconnected);
 
         // Onglet ⬡ NovaVox (général).
@@ -2714,6 +2718,14 @@ public partial class MainWindow : Window
         SaveAiAndLog();
     }
 
+    private void TelemetryDebugModeCheckbox_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_loadingSettings) return;
+        _state.Ai.TelemetryDebugMode = TelemetryDebugModeCheckbox.IsChecked ?? false;
+        SaveAiAndLog();
+        if (!_state.Ai.TelemetryDebugMode) TelemetryDebugTextBox.Text = "";
+    }
+
     /// <summary>
     /// Appelé (sur le thread UI, voir InitializeTelemetry) à chaque frame
     /// reçue du jeu, ~20 fois par seconde tant que le flux est ouvert — voir
@@ -2727,6 +2739,21 @@ public partial class MainWindow : Window
         AnnounceTelemetryCrimeStatChange(frame);
         AnnounceTelemetryQuantumTravelStart(frame);
         AnnounceTelemetryShieldCritical(frame);
+        UpdateTelemetryDebugDump(frame);
+    }
+
+    /// <summary>
+    /// Mode debug (Réglages > Télémétrie > Mode debug) : remplace le contenu
+    /// de TelemetryDebugTextBox par le JSON complet de la dernière frame
+    /// reçue, ~20 fois par seconde — frame.ToString() vient de
+    /// Google.Protobuf (JsonFormatter.ToDiagnosticString), donc tous les
+    /// champs présents s'affichent sans code de sérialisation à maintenir
+    /// ici. Ignoré (pas de ToString() inutile) quand le mode est désactivé.
+    /// </summary>
+    private void UpdateTelemetryDebugDump(TelemetryStreamResponse frame)
+    {
+        if (!_state.Ai.TelemetryDebugMode) return;
+        TelemetryDebugTextBox.Text = $"[{DateTime.Now:HH:mm:ss.fff}]{Environment.NewLine}{frame}";
     }
 
     /// <summary>

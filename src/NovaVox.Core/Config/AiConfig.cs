@@ -120,6 +120,8 @@ public sealed class AiConfig
     public bool TelemetryAnnounceQuantumEta { get; set; } = true;
     /// <summary>Avertissement vocal quand un bouclier passe sous le seuil critique.</summary>
     public bool TelemetryAnnounceShieldCritical { get; set; } = true;
+    /// <summary>Mode debug/dev : affiche le contenu brut de chaque frame de télémétrie reçue (voir Réglages > Télémétrie > Avancé) — à activer seulement pour diagnostiquer un souci, jamais utile en jeu normal.</summary>
+    public bool TelemetryDebugMode { get; set; }
 }
 
 /// <summary>

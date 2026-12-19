@@ -26,6 +26,9 @@ internal static class UiLocalizationTelemetry
                 ["settings.telemetry.announceCrimeStat"] = "Changement de CrimeStat",
                 ["settings.telemetry.announceQuantumEta"] = "Destination et durée au début d'un saut quantique",
                 ["settings.telemetry.announceShieldCritical"] = "Bouclier critique",
+                ["settings.telemetry.debugLabel"] = "Mode debug",
+                ["settings.telemetry.debugMode"] = "Afficher toutes les données brutes reçues",
+                ["settings.telemetry.debugHint"] = "Pour diagnostiquer un souci : montre le contenu complet de chaque frame reçue du jeu, en direct. À laisser désactivé sinon (ça ne sert à rien en jeu normal).",
 
                 ["log.telemetry.crimeStatChanged"] = "⚠ CrimeStat : {0}",
                 ["log.telemetry.quantumTravelStarted"] = "Saut quantique amorcé.",
@@ -67,6 +70,9 @@ internal static class UiLocalizationTelemetry
                 ["settings.telemetry.announceCrimeStat"] = "CrimeStat change",
                 ["settings.telemetry.announceQuantumEta"] = "Destination and duration at the start of a quantum jump",
                 ["settings.telemetry.announceShieldCritical"] = "Critical shields",
+                ["settings.telemetry.debugLabel"] = "Debug mode",
+                ["settings.telemetry.debugMode"] = "Show all raw data received",
+                ["settings.telemetry.debugHint"] = "For troubleshooting: shows the full content of each frame received from the game, live. Leave it off otherwise (useless in normal play).",
 
                 ["log.telemetry.crimeStatChanged"] = "⚠ CrimeStat: {0}",
                 ["log.telemetry.quantumTravelStarted"] = "Quantum jump initiated.",
@@ -108,6 +114,9 @@ internal static class UiLocalizationTelemetry
                 ["settings.telemetry.announceCrimeStat"] = "CrimeStat-wijziging",
                 ["settings.telemetry.announceQuantumEta"] = "Bestemming en duur bij het begin van een quantumsprong",
                 ["settings.telemetry.announceShieldCritical"] = "Kritiek schild",
+                ["settings.telemetry.debugLabel"] = "Debugmodus",
+                ["settings.telemetry.debugMode"] = "Alle ontvangen ruwe gegevens tonen",
+                ["settings.telemetry.debugHint"] = "Om een probleem te diagnosticeren: toont de volledige inhoud van elke ontvangen frame van het spel, live. Laat dit anders uit (nutteloos tijdens normaal spelen).",
 
                 ["log.telemetry.crimeStatChanged"] = "⚠ CrimeStat: {0}",
                 ["log.telemetry.quantumTravelStarted"] = "Quantumsprong gestart.",
@@ -149,6 +158,9 @@ internal static class UiLocalizationTelemetry
                 ["settings.telemetry.announceCrimeStat"] = "Cambio de CrimeStat",
                 ["settings.telemetry.announceQuantumEta"] = "Destino y duración al iniciar un salto cuántico",
                 ["settings.telemetry.announceShieldCritical"] = "Escudo crítico",
+                ["settings.telemetry.debugLabel"] = "Modo depuración",
+                ["settings.telemetry.debugMode"] = "Mostrar todos los datos en bruto recibidos",
+                ["settings.telemetry.debugHint"] = "Para diagnosticar un problema: muestra el contenido completo de cada fotograma recibido del juego, en directo. Déjalo desactivado en caso contrario (inútil en juego normal).",
 
                 ["log.telemetry.crimeStatChanged"] = "⚠ CrimeStat: {0}",
                 ["log.telemetry.quantumTravelStarted"] = "Salto cuántico iniciado.",
@@ -190,6 +202,9 @@ internal static class UiLocalizationTelemetry
                 ["settings.telemetry.announceCrimeStat"] = "Cambio di CrimeStat",
                 ["settings.telemetry.announceQuantumEta"] = "Destinazione e durata all'inizio di un salto quantico",
                 ["settings.telemetry.announceShieldCritical"] = "Scudo critico",
+                ["settings.telemetry.debugLabel"] = "Modalità debug",
+                ["settings.telemetry.debugMode"] = "Mostra tutti i dati grezzi ricevuti",
+                ["settings.telemetry.debugHint"] = "Per diagnosticare un problema: mostra il contenuto completo di ogni frame ricevuto dal gioco, in diretta. Lascialo disattivato altrimenti (inutile durante il gioco normale).",
 
                 ["log.telemetry.crimeStatChanged"] = "⚠ CrimeStat: {0}",
                 ["log.telemetry.quantumTravelStarted"] = "Salto quantico avviato.",
@@ -231,6 +246,9 @@ internal static class UiLocalizationTelemetry
                 ["settings.telemetry.announceCrimeStat"] = "CrimeStat-Änderung",
                 ["settings.telemetry.announceQuantumEta"] = "Ziel und Dauer zu Beginn eines Quantensprungs",
                 ["settings.telemetry.announceShieldCritical"] = "Kritisches Schild",
+                ["settings.telemetry.debugLabel"] = "Debug-Modus",
+                ["settings.telemetry.debugMode"] = "Alle empfangenen Rohdaten anzeigen",
+                ["settings.telemetry.debugHint"] = "Zur Fehlerdiagnose: zeigt den vollständigen Inhalt jedes vom Spiel empfangenen Frames, live. Ansonsten deaktiviert lassen (im normalen Spiel nutzlos).",
 
                 ["log.telemetry.crimeStatChanged"] = "⚠ CrimeStat: {0}",
                 ["log.telemetry.quantumTravelStarted"] = "Quantensprung eingeleitet.",

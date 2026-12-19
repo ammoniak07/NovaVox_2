@@ -740,6 +740,17 @@
                                               Checked="TelemetryAnnounceQuantumEtaCheckbox_Changed" Unchecked="TelemetryAnnounceQuantumEtaCheckbox_Changed" />
                                     <CheckBox x:Name="TelemetryAnnounceShieldCriticalCheckbox" Content="Bouclier critique" Margin="0,6,0,0"
                                               Checked="TelemetryAnnounceShieldCriticalCheckbox_Changed" Unchecked="TelemetryAnnounceShieldCriticalCheckbox_Changed" />
+
+                                    <TextBlock x:Name="TelemetryDebugLabelText" Text="Mode debug" FontWeight="Bold" Margin="0,18,0,6" />
+                                    <CheckBox x:Name="TelemetryDebugModeCheckbox" Content="Afficher toutes les données brutes reçues"
+                                              Checked="TelemetryDebugModeCheckbox_Changed" Unchecked="TelemetryDebugModeCheckbox_Changed" />
+                                    <TextBlock x:Name="TelemetryDebugHintText" Text="Pour diagnostiquer un souci : montre le contenu complet de chaque frame reçue du jeu, en direct. À laisser désactivé sinon (ça ne sert à rien en jeu normal)."
+                                               Foreground="{DynamicResource MutedBrush}" FontSize="11" TextWrapping="Wrap" Margin="0,2,0,6"
+                                               Visibility="{Binding IsChecked, ElementName=TelemetryDebugModeCheckbox, Converter={StaticResource BoolToVis}}" />
+                                    <TextBox x:Name="TelemetryDebugTextBox" IsReadOnly="True" FontFamily="Consolas" FontSize="11"
+                                             TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto"
+                                             Height="220" Margin="0,0,0,0"
+                                             Visibility="{Binding IsChecked, ElementName=TelemetryDebugModeCheckbox, Converter={StaticResource BoolToVis}}" />
                                 </StackPanel>
                             </StackPanel>
                             </ScrollViewer>
