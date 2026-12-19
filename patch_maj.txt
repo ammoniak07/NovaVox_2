@@ -1,5 +1,8 @@
 NOVAVOX — Notes de mise à jour
 ==============================
+v0.2.9
+------
+
 v0.2.8
 ------
 - Télémétrie : l'annonce vocale de la durée d'un saut quantique dit maintenant « minute(s) »/« seconde(s) » en toutes lettres (au lieu de « min »/« s »), avec l'accord au pluriel correct.
