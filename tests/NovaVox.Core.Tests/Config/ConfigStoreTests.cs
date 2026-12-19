@@ -739,4 +739,69 @@ public class ConfigStoreTests : IDisposable
         Assert.DoesNotContain("816663687671", onDisk);
         Assert.Contains("mission qt bounty beacon", onDisk);
     }
+
+    [Fact]
+    public void AiConfig_TelemetryDefaults_WhenNoFile()
+    {
+        var config = new AiConfigStore(_dir).Load();
+
+        Assert.False(config.TelemetryEnabled);
+        Assert.Equal("", config.TelemetryPassphrase);
+        Assert.Equal(AiConfig.DefaultTelemetryHost, config.TelemetryHost);
+        Assert.Equal(AiConfig.DefaultTelemetryPort, config.TelemetryPort);
+        Assert.True(config.TelemetryAnnounceMission);
+        Assert.True(config.TelemetryAnnounceCrimeStat);
+        Assert.True(config.TelemetryAnnounceQuantumEta);
+        Assert.True(config.TelemetryAnnounceShieldCritical);
+    }
+
+    [Fact]
+    public void AiConfig_TelemetryPassphrase_SavedInSecretsFileOnly()
+    {
+        var store = new AiConfigStore(_dir);
+        store.Save(new AiConfig { TelemetryPassphrase = "ember-coral-ferret" });
+
+        Assert.DoesNotContain("ember-coral-ferret", File.ReadAllText(Path.Combine(_dir, "ai_config.json")));
+        Assert.Contains("ember-coral-ferret", File.ReadAllText(Path.Combine(_dir, AiConfigStore.SecretsFileName)));
+        Assert.Equal("ember-coral-ferret", new AiConfigStore(_dir).Load().TelemetryPassphrase);
+    }
+
+    [Fact]
+    public void AiConfig_Telemetry_RoundTrips()
+    {
+        var store = new AiConfigStore(_dir);
+        store.Save(new AiConfig
+        {
+            TelemetryEnabled = true,
+            TelemetryHost = "192.168.1.42",
+            TelemetryPort = 5000,
+            TelemetryAnnounceMission = false,
+            TelemetryAnnounceCrimeStat = false,
+            TelemetryAnnounceQuantumEta = false,
+            TelemetryAnnounceShieldCritical = false,
+        });
+
+        var config = new AiConfigStore(_dir).Load();
+        Assert.True(config.TelemetryEnabled);
+        Assert.Equal("192.168.1.42", config.TelemetryHost);
+        Assert.Equal(5000, config.TelemetryPort);
+        Assert.False(config.TelemetryAnnounceMission);
+        Assert.False(config.TelemetryAnnounceCrimeStat);
+        Assert.False(config.TelemetryAnnounceQuantumEta);
+        Assert.False(config.TelemetryAnnounceShieldCritical);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1023)]
+    [InlineData(65536)]
+    [InlineData(-1)]
+    public void AiConfig_TelemetryPort_OutOfRangeFallsBackToDefault(int invalidPort)
+    {
+        File.WriteAllText(Path.Combine(_dir, "ai_config.json"), $$"""{ "telemetry_port": {{invalidPort}} }""");
+
+        var config = new AiConfigStore(_dir).Load();
+
+        Assert.Equal(AiConfig.DefaultTelemetryPort, config.TelemetryPort);
+    }
 }

@@ -17,6 +17,9 @@ public sealed class AiConfig
     public const string DefaultGeminiName = "Gemini";
     public const string DefaultResponseLength = "normal";
     public const string DefaultUiTheme = "dark";
+    /// <summary>Voir GameTelemetryClient.DefaultHost/DefaultPort (NovaVox.Core.Telemetry) — dupliqués ici en constantes simples pour ne pas faire dépendre AiConfig du client lui-même.</summary>
+    public const string DefaultTelemetryHost = "127.0.0.1";
+    public const int DefaultTelemetryPort = 2942;
     /// <summary>Palettes disponibles pour le sélecteur de thème (en-tête) — une ResourceDictionary par id dans NovaVox.App/Resources (Theme.<Id>.xaml, voir ThemeManager).</summary>
     public static readonly string[] ValidThemes = { "dark", "light", "military", "cyberpunk", "amber", "ocean" };
 
@@ -98,6 +101,25 @@ public sealed class AiConfig
     /// une fois s'il n'y figurait pas déjà — jamais réannoncé en double).
     /// </summary>
     public HashSet<string> ConnectedGroupMembers { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Télémétrie officielle du jeu (service gRPC local que Star Citizen
+    /// peut héberger, Options > Comms, FOIP, VR &amp; Head Tracking > Game
+    /// Telemetry) — voir NovaVox.Core.Telemetry.GameTelemetryClient.
+    /// </summary>
+    public bool TelemetryEnabled { get; set; }
+    /// <summary>Phrase de passe du service ("Game Telemetry Passphrase" en jeu) — stockée dans secrets.json, jamais dans ai_config.json ni un export (comme GeminiApiKey).</summary>
+    public string TelemetryPassphrase { get; set; } = "";
+    public string TelemetryHost { get; set; } = DefaultTelemetryHost;
+    public int TelemetryPort { get; set; } = DefaultTelemetryPort;
+    /// <summary>Annonce vocale "c'est quoi ma mission" (voir Réglages > Télémétrie) et la commande qui lit le contrat suivi.</summary>
+    public bool TelemetryAnnounceMission { get; set; } = true;
+    /// <summary>Annonce vocale quand le CrimeStat change.</summary>
+    public bool TelemetryAnnounceCrimeStat { get; set; } = true;
+    /// <summary>Annonce vocale de la destination/ETA au début d'un saut quantique.</summary>
+    public bool TelemetryAnnounceQuantumEta { get; set; } = true;
+    /// <summary>Avertissement vocal quand un bouclier passe sous le seuil critique.</summary>
+    public bool TelemetryAnnounceShieldCritical { get; set; } = true;
 }
 
 /// <summary>
@@ -138,6 +160,19 @@ public sealed class AiConfigStore
         }
     }
 
+    private string? LoadSecretTelemetryPassphrase()
+    {
+        try
+        {
+            if (!File.Exists(_secretsPath)) return null;
+            return ParseFile(_secretsPath) is JsonObject secrets ? GetString(secrets["telemetry_passphrase"]).Trim() : null;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
     public AiConfig Load(
         IReadOnlyCollection<string>? knownGeminiModels = null,
         IReadOnlyCollection<string>? knownPiperVoices = null,
@@ -146,6 +181,8 @@ public sealed class AiConfigStore
         var config = new AiConfig();
         var secretApiKey = LoadSecretApiKey();
         config.GeminiApiKey = secretApiKey ?? "";
+        var secretTelemetryPassphrase = LoadSecretTelemetryPassphrase();
+        config.TelemetryPassphrase = secretTelemetryPassphrase ?? "";
         if (!File.Exists(_path)) return config;
         var apiKeyMigrated = false;
         var hudOverridesMigrated = false;
@@ -271,10 +308,19 @@ public sealed class AiConfigStore
             config.StatsLiveIntervals = ToIntervals(data["stats_live_intervals"] as JsonArray);
             config.ConnectedGroupMembers = new HashSet<string>(
                 ToStringList(data["connected_group_members"] as JsonArray), StringComparer.OrdinalIgnoreCase);
+
+            config.TelemetryEnabled = GetBool(data["telemetry_enabled"]);
+            config.TelemetryHost = GetString(data["telemetry_host"]).Trim() is { Length: > 0 } host ? host : AiConfig.DefaultTelemetryHost;
+            var port = GetInt(data["telemetry_port"]) ?? AiConfig.DefaultTelemetryPort;
+            config.TelemetryPort = port is >= 1024 and <= 65535 ? port : AiConfig.DefaultTelemetryPort;
+            config.TelemetryAnnounceMission = GetBool(data["telemetry_announce_mission"], true);
+            config.TelemetryAnnounceCrimeStat = GetBool(data["telemetry_announce_crime_stat"], true);
+            config.TelemetryAnnounceQuantumEta = GetBool(data["telemetry_announce_quantum_eta"], true);
+            config.TelemetryAnnounceShieldCritical = GetBool(data["telemetry_announce_shield_critical"], true);
         }
         catch
         {
-            return new AiConfig { GeminiApiKey = secretApiKey ?? "" };
+            return new AiConfig { GeminiApiKey = secretApiKey ?? "", TelemetryPassphrase = secretTelemetryPassphrase ?? "" };
         }
         if (hudOverridesMigrated || destinationAliasesMigrated || schemasMigrated || apiKeyMigrated) Save(config);
         return config;
@@ -329,9 +375,20 @@ public sealed class AiConfigStore
             ["stats_scanned_backup_files"] = FromStringList(config.StatsScannedBackupFiles.ToList()),
             ["stats_live_intervals"] = FromIntervals(config.StatsLiveIntervals),
             ["connected_group_members"] = FromStringList(config.ConnectedGroupMembers.ToList()),
+            ["telemetry_enabled"] = config.TelemetryEnabled,
+            ["telemetry_host"] = config.TelemetryHost,
+            ["telemetry_port"] = config.TelemetryPort,
+            ["telemetry_announce_mission"] = config.TelemetryAnnounceMission,
+            ["telemetry_announce_crime_stat"] = config.TelemetryAnnounceCrimeStat,
+            ["telemetry_announce_quantum_eta"] = config.TelemetryAnnounceQuantumEta,
+            ["telemetry_announce_shield_critical"] = config.TelemetryAnnounceShieldCritical,
         };
         File.WriteAllText(_path, data.ToJsonString(WriteOptions));
-        File.WriteAllText(_secretsPath, new JsonObject { ["gemini_api_key"] = config.GeminiApiKey }.ToJsonString(WriteOptions));
+        File.WriteAllText(_secretsPath, new JsonObject
+        {
+            ["gemini_api_key"] = config.GeminiApiKey,
+            ["telemetry_passphrase"] = config.TelemetryPassphrase,
+        }.ToJsonString(WriteOptions));
     }
 
     private static Dictionary<string, string> ToStringDict(JsonObject? obj)
