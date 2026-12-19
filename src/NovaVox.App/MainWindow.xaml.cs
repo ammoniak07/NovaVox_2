@@ -1322,6 +1322,17 @@ public partial class MainWindow : Window
         ProfileCombo.SelectedItem = active;
         ProfileCombo.SelectionChanged += ProfileCombo_SelectionChanged;
         _overlayWindow?.SetProfile(active?.Name);
+
+        // Tout changement de profil passe par _state.SwitchProfile, qui
+        // appelle ReloadProfiles (Profiles.Clear() puis Add()) — ce Clear()
+        // réinitialise au passage la sélection affichée des 5 sélecteurs de
+        // Réglages > 📡 Télémétrie > Changement de profil automatique (ils
+        // partagent la même ObservableCollection comme ItemsSource), même si
+        // leurs handlers ignorent maintenant ce null transitoire pour ne
+        // plus écraser la config (voir TelemetryProfilePilotCombo_SelectionChanged
+        // et consorts) : sans ce réaffichage, ils resteraient visuellement
+        // vides après coup alors que la config, elle, reste correcte.
+        LoadTelemetryProfileSwitchCombos();
     }
 
     private void ProfileCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -2822,38 +2833,56 @@ public partial class MainWindow : Window
         SaveAiAndLog();
     }
 
+    /// <summary>
+    /// Les 5 handlers ci-dessous ignorent une sélection NULL : ces combos
+    /// n'offrent aucun élément "(aucun)" (voir LoadTelemetryProfileSwitchCombos)
+    /// — une sélection null ne vient donc jamais d'un vrai choix utilisateur,
+    /// mais UNIQUEMENT du rafraîchissement transitoire de leur ItemsSource
+    /// partagé (_state.Profiles) par ReloadProfiles (Profiles.Clear() avant
+    /// Add()), qui réinitialise brièvement la sélection de CHAQUE ComboBox
+    /// qui y est lié — y compris ces 5-ci, qui n'ont pas la protection
+    /// détacher/rattacher de SelectActiveProfileInCombo. Sans ce garde, un
+    /// Clear() (déclenché par n'importe quel changement de profil, y
+    /// compris le changement AUTOMATIQUE lui-même via SwitchProfile) effaçait
+    /// silencieusement la position concernée vers "" à chaque bascule.
+    /// </summary>
     private void TelemetryProfileOnFootCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_loadingSettings) return;
-        _state.Ai.TelemetryProfileOnFoot = (TelemetryProfileOnFootCombo.SelectedItem as ProfileInfo)?.Id ?? "";
+        if (TelemetryProfileOnFootCombo.SelectedItem is not ProfileInfo profile) return;
+        _state.Ai.TelemetryProfileOnFoot = profile.Id;
         SaveAiAndLog();
     }
 
     private void TelemetryProfileEvaCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_loadingSettings) return;
-        _state.Ai.TelemetryProfileEva = (TelemetryProfileEvaCombo.SelectedItem as ProfileInfo)?.Id ?? "";
+        if (TelemetryProfileEvaCombo.SelectedItem is not ProfileInfo profile) return;
+        _state.Ai.TelemetryProfileEva = profile.Id;
         SaveAiAndLog();
     }
 
     private void TelemetryProfilePilotCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_loadingSettings) return;
-        _state.Ai.TelemetryProfilePilot = (TelemetryProfilePilotCombo.SelectedItem as ProfileInfo)?.Id ?? "";
+        if (TelemetryProfilePilotCombo.SelectedItem is not ProfileInfo profile) return;
+        _state.Ai.TelemetryProfilePilot = profile.Id;
         SaveAiAndLog();
     }
 
     private void TelemetryProfileGunnerCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_loadingSettings) return;
-        _state.Ai.TelemetryProfileGunner = (TelemetryProfileGunnerCombo.SelectedItem as ProfileInfo)?.Id ?? "";
+        if (TelemetryProfileGunnerCombo.SelectedItem is not ProfileInfo profile) return;
+        _state.Ai.TelemetryProfileGunner = profile.Id;
         SaveAiAndLog();
     }
 
     private void TelemetryProfileOtherSeatCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_loadingSettings) return;
-        _state.Ai.TelemetryProfileOtherSeat = (TelemetryProfileOtherSeatCombo.SelectedItem as ProfileInfo)?.Id ?? "";
+        if (TelemetryProfileOtherSeatCombo.SelectedItem is not ProfileInfo profile) return;
+        _state.Ai.TelemetryProfileOtherSeat = profile.Id;
         SaveAiAndLog();
     }
 
