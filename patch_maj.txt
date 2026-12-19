@@ -26,6 +26,7 @@ v0.2.8
 - Overlay déverrouillé : chaque ligne peut maintenant être assignée à un ou plusieurs profils de commandes — clique sur sa pastille de couleur pour cocher les profils dans lesquels elle doit s'afficher (aucune case cochée = toujours affichée, quel que soit le profil actif). Pratique pour n'afficher certaines lignes de télémétrie qu'avec le profil d'un vaisseau donné.
 - Correctif : reverrouiller l'overlay après l'avoir déplacé (ex. profil "à pied" avec moins de lignes de télémétrie) pouvait réafficher et garder affichées toutes les lignes normalement masquées pour le poste ou le profil actif — il fallait rentrer dans un siège puis en ressortir pour que l'affichage redevienne correct. Le verrouillage réapplique maintenant immédiatement le masquage par poste et par profil.
 - Correctif : en mode déverrouillé (édition), cocher/décocher un profil sur la pastille de couleur d'une ligne masquait immédiatement toutes les lignes non assignées au profil actif, rendant impossible leur configuration. En mode déverrouillé, toutes les lignes restent maintenant affichées quoi qu'il arrive ; seul le verrouillage applique le masquage par poste/profil.
+- Correctif : une fenêtre d'overlay (principale ou détachée) dont toutes les lignes étaient masquées par le poste ou le profil actif laissait un cadre vide flotter par-dessus le jeu au lieu de disparaître complètement. Une fenêtre sans aucune ligne visible se masque maintenant entièrement, et réapparaît dès qu'au moins une de ses lignes redevient pertinente.
 
 v0.2.7
 ------

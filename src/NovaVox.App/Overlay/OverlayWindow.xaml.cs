@@ -43,6 +43,14 @@ public partial class OverlayWindow : Window
     private readonly OverlayConfigStore _store;
     private readonly DispatcherTimer _clockTimer;
     private bool _editMode;
+    // Vrai entre new Show() et new Hide() (case "Activer l'overlay" des
+    // Réglages) — distinct de IsVisible/this.IsVisible : une fenêtre
+    // individuelle (principale ou satellite) peut être temporairement
+    // masquée par RefreshWindowVisibility (plus aucune ligne visible dedans,
+    // ex. poste/profil actif) alors que l'overlay reste globalement activé.
+    // Sert de garde à RefreshWindowVisibility/ReassertTopmost/
+    // CreateSatelliteWindow pour ne pas confondre les deux.
+    private bool _overlayEnabled;
     private IntPtr _hwnd;
     // Crochet "fenêtre active changée" (Alt+Tab) : remet l'overlay au-dessus
     // du jeu. Le délégué est gardé en champ pour ne pas être libéré par le
@@ -199,12 +207,19 @@ public partial class OverlayWindow : Window
     /// </summary>
     public new void Show()
     {
+        _overlayEnabled = true;
         base.Show();
         foreach (var satellite in _satellites.Values) satellite.Show();
+        // Une fenêtre vide (plus aucune ligne visible pour le poste/profil
+        // actif) ne doit pas réapparaître bêtement affichée juste parce que
+        // l'overlay entier vient d'être (ré)activé — voir
+        // RefreshWindowVisibility.
+        RefreshWindowVisibility();
     }
 
     public new void Hide()
     {
+        _overlayEnabled = false;
         base.Hide();
         foreach (var satellite in _satellites.Values) satellite.Hide();
     }
@@ -212,11 +227,14 @@ public partial class OverlayWindow : Window
     /// <summary>
     /// Remet l'overlay et ses satellites au-dessus du jeu, sans prendre le
     /// focus. Ignoré pendant le mode édition (glisser-déposer en cours) et
-    /// quand l'overlay est masqué.
+    /// quand l'overlay est globalement masqué (_overlayEnabled, PAS
+    /// IsVisible : la fenêtre principale peut être masquée individuellement
+    /// par RefreshWindowVisibility alors que des satellites restent visibles
+    /// et ont, eux, besoin d'être remis au premier plan).
     /// </summary>
     private void ReassertTopmost()
     {
-        if (!IsVisible || _editMode) return;
+        if (!_overlayEnabled || _editMode) return;
         TopmostKeeper.Reassert(_hwnd);
         foreach (var satellite in _satellites.Values) satellite.ReassertTopmost();
     }
@@ -719,10 +737,37 @@ public partial class OverlayWindow : Window
             // configurer ou de glisser.
             foreach (var (row, _, _, _, _) in RowEntries())
                 row.Visibility = Visibility.Visible;
+            RefreshWindowVisibility();
             return;
         }
         ApplySeatContextVisibility();
         ApplyProfileContextVisibility();
+        RefreshWindowVisibility();
+    }
+
+    /// <summary>
+    /// Masque (sans la refermer, voir new Hide() ci-dessus pour la vraie
+    /// fermeture) toute fenêtre — principale ou détachée — dont AUCUNE ligne
+    /// assignée n'est actuellement visible (toutes masquées par le poste ou
+    /// le profil actif) : sans ça, une fenêtre vide ne disparaît pas
+    /// complètement, elle laisse un cadre/bordure vide (PanelBorder) flotter
+    /// par-dessus le jeu. Montre/cache directement via le Window de
+    /// l'OverlayWindowEntry (type statique Window, jamais OverlayWindow) :
+    /// pour l'entrée 0 (cette fenêtre), ça appelle le Show()/Hide() DE BASE,
+    /// pas les surcharges `new` ci-dessus qui cascaderaient à tort vers tous
+    /// les satellites. Ne touche rien tant que l'overlay est globalement
+    /// désactivé (_overlayEnabled) — new Show() rappelle cette méthode juste
+    /// après avoir tout réaffiché, donc rien n'est perdu.
+    /// </summary>
+    private void RefreshWindowVisibility()
+    {
+        if (!_overlayEnabled) return;
+        foreach (var entry in _windows.Values)
+        {
+            var anyRowVisible = entry.Columns.Any(c => c.Children.OfType<Grid>().Any(g => g.Visibility == Visibility.Visible));
+            if (anyRowVisible && !entry.Window.IsVisible) entry.Window.Show();
+            else if (!anyRowVisible && entry.Window.IsVisible) entry.Window.Hide();
+        }
     }
 
     private static Visibility RowVisibility(Dictionary<string, bool> rows, string key) =>
@@ -944,6 +989,7 @@ public partial class OverlayWindow : Window
             ApplySeatContextVisibility();
             ApplyProfileContextVisibility();
         }
+        RefreshWindowVisibility();
         RefreshColumnEditingStrips();
     }
 
@@ -1815,11 +1861,14 @@ public partial class OverlayWindow : Window
     /// moment où une ligne en est détachée (DetachRowToNewWindow, simple
     /// point de départ — la fenêtre garde ensuite sa propre échelle,
     /// indépendante, voir OverlaySatelliteWindow.ApplyScale). N'affiche
-    /// (Show) la nouvelle fenêtre que si l'overlay principal l'est déjà
-    /// lui-même (IsVisible) : sinon elle resterait visible alors que la
-    /// case "Activer l'overlay" est décochée, jusqu'au prochain
-    /// OverlayWindow.Show() qui la reprendra alors normalement (voir le
-    /// `new void Show()` ci-dessus).
+    /// (Show) la nouvelle fenêtre que si l'overlay est globalement activé
+    /// (_overlayEnabled, PAS IsVisible — la fenêtre PRINCIPALE peut être
+    /// masquée individuellement par RefreshWindowVisibility, par exemple si
+    /// elle n'a plus aucune ligne visible pour le poste/profil actif, sans
+    /// que l'overlay dans son ensemble soit désactivé) : sinon elle
+    /// resterait visible alors que la case "Activer l'overlay" est
+    /// décochée, jusqu'au prochain OverlayWindow.Show() qui la reprendra
+    /// alors normalement (voir le `new void Show()` ci-dessus).
     /// </summary>
     private OverlaySatelliteWindow CreateSatelliteWindow(int id, double left, double top, double scale)
     {
@@ -1841,7 +1890,7 @@ public partial class OverlayWindow : Window
         _windows[id] = new OverlayWindowEntry(satellite, satellite.ColumnsPanel, satellite.ColumnPanels);
         _satellites[id] = satellite;
 
-        if (IsVisible) satellite.Show();
+        if (_overlayEnabled) satellite.Show();
         return satellite;
     }
 
