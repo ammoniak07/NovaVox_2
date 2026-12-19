@@ -1,5 +1,10 @@
 NOVAVOX — Notes de mise à jour
 ==============================
+v0.2.8
+------
+- Pénétration : données mises à jour pour la 5.0 (version 5.0.0, build 13468618). Rééquilibrage important des dégâts des armes : environ +145 % de DPS pour les armes laser, +116 % pour les armes balistiques, hausses comparables pour les canons neutron et tachyon (armes à distorsion et lance-roquettes inchangés). Blindage des vaisseaux revu en profondeur et de façon très inégale selon la taille : à peu près inchangé sur les petits chasseurs, multiplié par 2 à 4 sur les vaisseaux moyens, et jusqu'à ×30 sur les plus gros capitaux (Idris-M, Javelin) — cohérent avec le nouveau relevé de blindage apparu sur le MFD Ingénierie du jeu. Vaisseau « MPUV Tractor » renommé « MPUV » (mêmes caractéristiques, légèrement amélioré).
+- Schémas : vérifiés avec les données 5.0 — aucun changement notable (1 fiche de test retirée, 2 fiches de test modifiées uniquement sur le temps de fabrication et les ingrédients) ; les recettes restent identiques à celles de la 4.10.3.
+
 v0.2.7
 ------
 - Nouveau : prise en charge de la télémétrie officielle du jeu (service gRPC local ajouté par CIG, Réglages > 📡 Télémétrie). Une fois activée dans le jeu (Options > Comms, FOIP, VR & Head Tracking > Game Telemetry) et la phrase de passe collée dans NovaVox, Nova peut répondre à voix haute à « [ton nom pour Nova], c'est quoi ma mission » (titre, objectif en cours, objectifs complétés) et « ..., comment est ma connexion » (ping, perte de paquets, images/seconde serveur si « Game Telemetry Debug Info » est aussi activé dans le jeu). Zone, juridiction et zone d'armistice de l'overlay sont désormais mises à jour en direct par cette télémétrie plutôt que seulement déduites du Game.log. Annonces vocales automatiques, chacune activable séparément : changement de CrimeStat, destination et durée au début d'un saut quantique, bouclier passé en dessous de 15 % sur une face. Fonctionne entièrement hors ligne (connexion locale au jeu uniquement) ; disponible dès maintenant en PTU, la fonctionnalité doit encore être confirmée par CIG pour la sortie de la 5.0 LIVE.
