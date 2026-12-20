@@ -2292,6 +2292,7 @@ public partial class MainWindow : Window
         TelemetryDebugLabelText.Text = T("settings.telemetry.debugLabel");
         TelemetryDebugModeCheckbox.Content = T("settings.telemetry.debugMode");
         TelemetryDebugHintText.Text = T("settings.telemetry.debugHint");
+        OpenTelemetryVariablesWindowButton.Content = T("settings.telemetry.openVariablesWindow");
         UpdateTelemetryStatusDisplay(_telemetryClient?.State ?? TelemetryConnectionState.Disconnected);
 
         // Onglet ⬡ NovaVox (général).
@@ -2810,6 +2811,22 @@ public partial class MainWindow : Window
         if (!_state.Ai.TelemetryDebugMode) TelemetryDebugTextBox.Text = "";
     }
 
+    /// <summary>Fenêtre « Mode debug » améliorée (une ligne par variable, recherche, copie) : une seule instance, ramenée au premier plan si déjà ouverte — voir NovaVox.App.Debug.TelemetryVariablesWindow.</summary>
+    private NovaVox.App.Debug.TelemetryVariablesWindow? _telemetryVariablesWindow;
+
+    private void OpenTelemetryVariablesWindowButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_telemetryVariablesWindow is not null)
+        {
+            if (_telemetryVariablesWindow.WindowState == WindowState.Minimized) _telemetryVariablesWindow.WindowState = WindowState.Normal;
+            _telemetryVariablesWindow.Activate();
+            return;
+        }
+        _telemetryVariablesWindow = new NovaVox.App.Debug.TelemetryVariablesWindow(_state.Ai.UiLanguage);
+        _telemetryVariablesWindow.Closed += (_, _) => _telemetryVariablesWindow = null;
+        _telemetryVariablesWindow.Show();
+    }
+
     /// <summary>
     /// Remplit les 7 sélecteurs de profil (un par position du joueur) avec
     /// les profils du mode de jeu courant (_state.Profiles, comme
@@ -2951,6 +2968,7 @@ public partial class MainWindow : Window
         AnnounceTelemetryShieldCritical(frame);
         UpdateTelemetryQuantumDestinationHint(frame);
         UpdateTelemetryDebugDump(frame);
+        _telemetryVariablesWindow?.UpdateFrame(frame);
     }
 
     /// <summary>

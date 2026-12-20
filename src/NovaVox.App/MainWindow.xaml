@@ -819,6 +819,8 @@
                                              TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto"
                                              Height="220" Margin="0,0,0,0"
                                              Visibility="{Binding IsChecked, ElementName=TelemetryDebugModeCheckbox, Converter={StaticResource BoolToVis}}" />
+                                    <Button x:Name="OpenTelemetryVariablesWindowButton" Content="Ouvrir la fenêtre de variables"
+                                            HorizontalAlignment="Left" Margin="0,8,0,0" Click="OpenTelemetryVariablesWindowButton_Click" />
                                 </StackPanel>
                             </StackPanel>
                             </ScrollViewer>
