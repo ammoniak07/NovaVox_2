@@ -1581,6 +1581,8 @@ public partial class MainWindow : Window
             TelemetryHitPhraseBox.Text = EffectiveTelemetryHitPhrase;
             TelemetryMissileIncomingSoundCheckbox.IsChecked = ai.TelemetryMissileIncomingSoundEnabled;
             TelemetryHitSoundCheckbox.IsChecked = ai.TelemetryHitSoundEnabled;
+            TelemetryMissileIncomingSoundVolumeSlider.Value = ai.TelemetryMissileIncomingSoundVolume;
+            TelemetryHitSoundVolumeSlider.Value = ai.TelemetryHitSoundVolume;
             LoadTelemetryAlertSoundsCombos();
             TelemetryAutoSwitchProfileCheckbox.IsChecked = ai.TelemetryAutoSwitchProfile;
             LoadTelemetryProfileSwitchCombos();
@@ -2301,6 +2303,8 @@ public partial class MainWindow : Window
         TelemetryHitSoundCheckbox.Content = T("settings.telemetry.hitSoundCheckbox");
         TelemetryMissileIncomingSoundListenButton.ToolTip = T("settings.telemetry.listenSoundTooltip");
         TelemetryHitSoundListenButton.ToolTip = T("settings.telemetry.listenSoundTooltip");
+        TelemetryMissileIncomingSoundVolumeLabelText.Text = T("settings.telemetry.alertSoundVolume");
+        TelemetryHitSoundVolumeLabelText.Text = T("settings.telemetry.alertSoundVolume");
         TelemetryAlertSoundsRefreshButton.Content = T("settings.telemetry.alertSoundsRefresh");
         TelemetryAlertSoundsFolderButton.Content = T("settings.telemetry.alertSoundsOpenFolder");
         LoadTelemetryAlertSoundsCombos();
@@ -2908,13 +2912,13 @@ public partial class MainWindow : Window
         _testTts!.Speak(text);
     }
 
-    /// <summary>Joue le fichier actuellement sélectionné dans la liste, pour l'écouter avant de valider son choix (indépendant de la case "activer le son").</summary>
+    /// <summary>Joue le fichier actuellement sélectionné dans la liste au volume actuellement réglé sur le curseur (même pas encore enregistré), pour l'écouter avant de valider son choix (indépendant de la case "activer le son").</summary>
     private void TelemetryMissileIncomingSoundListenButton_Click(object sender, RoutedEventArgs e)
     {
         if (TelemetryMissileIncomingSoundCombo.SelectedItem is not string file || file == TelemetryAlertSoundsNoneLabel) return;
         var path = Path.Combine(TelemetryAlertSoundsFolder, file);
         if (!File.Exists(path)) return;
-        _ = SoundEffectPlayer.PlayFile(path, _state.Audio.TtsVolume, _state.Audio.OutputDevice);
+        _ = SoundEffectPlayer.PlayFile(path, TelemetryMissileIncomingSoundVolumeSlider.Value, _state.Audio.OutputDevice);
     }
 
     private void TelemetryHitSoundListenButton_Click(object sender, RoutedEventArgs e)
@@ -2922,7 +2926,21 @@ public partial class MainWindow : Window
         if (TelemetryHitSoundCombo.SelectedItem is not string file || file == TelemetryAlertSoundsNoneLabel) return;
         var path = Path.Combine(TelemetryAlertSoundsFolder, file);
         if (!File.Exists(path)) return;
-        _ = SoundEffectPlayer.PlayFile(path, _state.Audio.TtsVolume, _state.Audio.OutputDevice);
+        _ = SoundEffectPlayer.PlayFile(path, TelemetryHitSoundVolumeSlider.Value, _state.Audio.OutputDevice);
+    }
+
+    private void TelemetryMissileIncomingSoundVolumeSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (_loadingSettings) return;
+        _state.Ai.TelemetryMissileIncomingSoundVolume = e.NewValue;
+        SaveAiAndLog();
+    }
+
+    private void TelemetryHitSoundVolumeSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (_loadingSettings) return;
+        _state.Ai.TelemetryHitSoundVolume = e.NewValue;
+        SaveAiAndLog();
     }
 
     private void TelemetryAlertSoundsRefreshButton_Click(object sender, RoutedEventArgs e) => LoadTelemetryAlertSoundsCombos();
@@ -3908,13 +3926,13 @@ public partial class MainWindow : Window
         VehicleAnnunciator.Types.AnnunciatorState.MajorFlashing or
         VehicleAnnunciator.Types.AnnunciatorState.MajorOn;
 
-    /// <summary>Joue le son choisi pour une alerte (dossier sons_alertes, voir TelemetryAlertSounds) si la case est cochée et qu'un fichier a bien été sélectionné.</summary>
-    private void PlayTelemetryAlertSound(bool enabled, string fileName)
+    /// <summary>Joue le son choisi pour une alerte (dossier sons_alertes, voir TelemetryAlertSounds) si la case est cochée et qu'un fichier a bien été sélectionné, à son propre volume (indépendant du volume général de la voix).</summary>
+    private void PlayTelemetryAlertSound(bool enabled, string fileName, double volume)
     {
         if (!enabled || fileName.Length == 0) return;
         var path = Path.Combine(TelemetryAlertSoundsFolder, fileName);
         if (!File.Exists(path)) return;
-        _ = SoundEffectPlayer.PlayFile(path, _state.Audio.TtsVolume, _state.Audio.OutputDevice);
+        _ = SoundEffectPlayer.PlayFile(path, volume, _state.Audio.OutputDevice);
     }
 
     /// <summary>Texte effectivement annoncé/testé pour l'alerte missile — la phrase personnalisée si l'utilisateur en a renseigné une (Réglages > 📡 Télémétrie > Alertes), sinon le texte par défaut localisé.</summary>
@@ -3946,7 +3964,7 @@ public partial class MainWindow : Window
             EnsureTestTts();
             _testTts!.Speak(text);
         }
-        PlayTelemetryAlertSound(_state.Ai.TelemetryMissileIncomingSoundEnabled, _state.Ai.TelemetryMissileIncomingSoundFile);
+        PlayTelemetryAlertSound(_state.Ai.TelemetryMissileIncomingSoundEnabled, _state.Ai.TelemetryMissileIncomingSoundFile, _state.Ai.TelemetryMissileIncomingSoundVolume);
     }
 
     /// <summary>Annonce vocale/son "On s'fait tirer dessus" à la bascule du HIT vers un état actif — même logique que AnnounceTelemetryMissileIncoming.</summary>
@@ -3970,7 +3988,7 @@ public partial class MainWindow : Window
             EnsureTestTts();
             _testTts!.Speak(text);
         }
-        PlayTelemetryAlertSound(_state.Ai.TelemetryHitSoundEnabled, _state.Ai.TelemetryHitSoundFile);
+        PlayTelemetryAlertSound(_state.Ai.TelemetryHitSoundEnabled, _state.Ai.TelemetryHitSoundFile, _state.Ai.TelemetryHitSoundVolume);
     }
 
     /// <summary>

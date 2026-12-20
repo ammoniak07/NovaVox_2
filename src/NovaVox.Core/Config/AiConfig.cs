@@ -130,6 +130,8 @@ public sealed class AiConfig
     public bool TelemetryMissileIncomingSoundEnabled { get; set; }
     /// <summary>Fichier choisi (nom simple, dans le dossier sons_alertes) pour l'alerte missile — vide = aucun son choisi.</summary>
     public string TelemetryMissileIncomingSoundFile { get; set; } = "";
+    /// <summary>Volume du son d'alerte missile (0.1 à 1.5, même échelle que AudioConfig.TtsVolume), réglable indépendamment du volume général de la voix.</summary>
+    public double TelemetryMissileIncomingSoundVolume { get; set; } = 1.0;
     /// <summary>Annonce vocale "On s'fait tirer dessus" quand l'annonciateur HIT passe à l'état actif (voir VehicleAnnunciator.hit).</summary>
     public bool TelemetryAnnounceHit { get; set; } = true;
     /// <summary>Phrase personnalisée pour l'alerte tir reçu — vide = texte par défaut localisé (log.telemetry.hitIncoming).</summary>
@@ -138,6 +140,8 @@ public sealed class AiConfig
     public bool TelemetryHitSoundEnabled { get; set; }
     /// <summary>Fichier choisi (nom simple, dans le dossier sons_alertes) pour l'alerte tir reçu — vide = aucun son choisi.</summary>
     public string TelemetryHitSoundFile { get; set; } = "";
+    /// <summary>Volume du son d'alerte tir reçu (0.1 à 1.5, même échelle que AudioConfig.TtsVolume), réglable indépendamment du volume général de la voix.</summary>
+    public double TelemetryHitSoundVolume { get; set; } = 1.0;
     /// <summary>Change automatiquement de profil de commandes selon la position du joueur (à pied/EVA/poste pilote/tourelle/autre poste) — voir MainWindow.ApplyProfileSwitchFromActorState. Nécessite la télémétrie officielle du jeu.</summary>
     public bool TelemetryAutoSwitchProfile { get; set; }
     /// <summary>Profil à activer quand le joueur est à pied ("" = ne jamais en changer pour cette position).</summary>
@@ -358,10 +362,12 @@ public sealed class AiConfigStore
             config.TelemetryMissileIncomingPhrase = GetString(data["telemetry_missile_incoming_phrase"]);
             config.TelemetryMissileIncomingSoundEnabled = GetBool(data["telemetry_missile_incoming_sound_enabled"]);
             config.TelemetryMissileIncomingSoundFile = GetString(data["telemetry_missile_incoming_sound_file"]);
+            config.TelemetryMissileIncomingSoundVolume = Math.Clamp(GetDouble(data["telemetry_missile_incoming_sound_volume"]) ?? 1.0, 0.1, 1.5);
             config.TelemetryAnnounceHit = GetBool(data["telemetry_announce_hit"], true);
             config.TelemetryHitPhrase = GetString(data["telemetry_hit_phrase"]);
             config.TelemetryHitSoundEnabled = GetBool(data["telemetry_hit_sound_enabled"]);
             config.TelemetryHitSoundFile = GetString(data["telemetry_hit_sound_file"]);
+            config.TelemetryHitSoundVolume = Math.Clamp(GetDouble(data["telemetry_hit_sound_volume"]) ?? 1.0, 0.1, 1.5);
             config.TelemetryAutoSwitchProfile = GetBool(data["telemetry_auto_switch_profile"]);
             config.TelemetryProfileOnFoot = GetString(data["telemetry_profile_on_foot"]);
             config.TelemetryProfileEva = GetString(data["telemetry_profile_eva"]);
@@ -440,10 +446,12 @@ public sealed class AiConfigStore
             ["telemetry_missile_incoming_phrase"] = config.TelemetryMissileIncomingPhrase,
             ["telemetry_missile_incoming_sound_enabled"] = config.TelemetryMissileIncomingSoundEnabled,
             ["telemetry_missile_incoming_sound_file"] = config.TelemetryMissileIncomingSoundFile,
+            ["telemetry_missile_incoming_sound_volume"] = config.TelemetryMissileIncomingSoundVolume,
             ["telemetry_announce_hit"] = config.TelemetryAnnounceHit,
             ["telemetry_hit_phrase"] = config.TelemetryHitPhrase,
             ["telemetry_hit_sound_enabled"] = config.TelemetryHitSoundEnabled,
             ["telemetry_hit_sound_file"] = config.TelemetryHitSoundFile,
+            ["telemetry_hit_sound_volume"] = config.TelemetryHitSoundVolume,
             ["telemetry_auto_switch_profile"] = config.TelemetryAutoSwitchProfile,
             ["telemetry_profile_on_foot"] = config.TelemetryProfileOnFoot,
             ["telemetry_profile_eva"] = config.TelemetryProfileEva,
