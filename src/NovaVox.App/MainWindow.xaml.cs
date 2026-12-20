@@ -114,6 +114,9 @@ public partial class MainWindow : Window
     private (VehicleDoorState.Types.DoorOpenState Open, VehicleDoorState.Types.DoorLockState Lock)? _lastLoggedDoorState;
     /// <summary>Visage (face) de bouclier déjà annoncé comme critique récemment, pour ne pas spammer la même alerte à chaque frame tant qu'il reste sous le seuil — voir OnTelemetryFrame.</summary>
     private readonly HashSet<int> _telemetryShieldCriticalFacesAnnounced = new();
+    /// <summary>Le MISL/HIT de VehicleAnnunciator était-il actif à la frame précédente — voir AnnounceTelemetryMissileIncoming/AnnounceTelemetryHit. null tant qu'aucune frame Annunciators n'a été reçue (jamais interprété comme une bascule à annoncer).</summary>
+    private bool? _lastTelemetryMislActive;
+    private bool? _lastTelemetryHitActive;
     /// <summary>Pont télémétrie -> Game.log (voir GameLogAnnouncer.TelemetryDestinationHint) : dernier nom de destination de saut quantique vu par la télémétrie, passé à OnGameLogEvent pour compléter un ID brut non reconnu du Game.log pour la même sélection.</summary>
     private TelemetryDestinationHint? _lastTelemetryQuantumDestinationHint;
     /// <summary>
@@ -1572,6 +1575,11 @@ public partial class MainWindow : Window
             TelemetryAnnounceQuantumEtaCheckbox.IsChecked = ai.TelemetryAnnounceQuantumEta;
             TelemetryAnnounceQuantumHalfwayCheckbox.IsChecked = ai.TelemetryAnnounceQuantumHalfway;
             TelemetryAnnounceShieldCriticalCheckbox.IsChecked = ai.TelemetryAnnounceShieldCritical;
+            TelemetryAnnounceMissileIncomingCheckbox.IsChecked = ai.TelemetryAnnounceMissileIncoming;
+            TelemetryAnnounceHitCheckbox.IsChecked = ai.TelemetryAnnounceHit;
+            TelemetryMissileIncomingSoundCheckbox.IsChecked = ai.TelemetryMissileIncomingSoundEnabled;
+            TelemetryHitSoundCheckbox.IsChecked = ai.TelemetryHitSoundEnabled;
+            LoadTelemetryAlertSoundsCombos();
             TelemetryAutoSwitchProfileCheckbox.IsChecked = ai.TelemetryAutoSwitchProfile;
             LoadTelemetryProfileSwitchCombos();
             TelemetryDebugModeCheckbox.IsChecked = ai.TelemetryDebugMode;
@@ -2279,6 +2287,15 @@ public partial class MainWindow : Window
         TelemetryAnnounceQuantumEtaCheckbox.Content = T("settings.telemetry.announceQuantumEta");
         TelemetryAnnounceQuantumHalfwayCheckbox.Content = T("settings.telemetry.announceQuantumHalfway");
         TelemetryAnnounceShieldCriticalCheckbox.Content = T("settings.telemetry.announceShieldCritical");
+        TelemetryAnnounceMissileIncomingCheckbox.Content = T("settings.telemetry.announceMissileIncoming");
+        TelemetryAnnounceHitCheckbox.Content = T("settings.telemetry.announceHit");
+        TelemetryAlertSoundsLabelText.Text = T("settings.telemetry.alertSoundsLabel");
+        TelemetryAlertSoundsHintText.Text = T("settings.telemetry.alertSoundsHint");
+        TelemetryMissileIncomingSoundCheckbox.Content = T("settings.telemetry.missileIncomingSoundCheckbox");
+        TelemetryHitSoundCheckbox.Content = T("settings.telemetry.hitSoundCheckbox");
+        TelemetryAlertSoundsRefreshButton.Content = T("settings.telemetry.alertSoundsRefresh");
+        TelemetryAlertSoundsFolderButton.Content = T("settings.telemetry.alertSoundsOpenFolder");
+        LoadTelemetryAlertSoundsCombos();
         TelemetryProfileSwitchLabelText.Text = T("settings.telemetry.profileSwitchLabel");
         TelemetryAutoSwitchProfileCheckbox.Content = T("settings.telemetry.autoSwitchProfile");
         TelemetryProfileSwitchHintText.Text = T("settings.telemetry.profileSwitchHint");
@@ -2803,6 +2820,95 @@ public partial class MainWindow : Window
         SaveAiAndLog();
     }
 
+    private void TelemetryAnnounceMissileIncomingCheckbox_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_loadingSettings) return;
+        _state.Ai.TelemetryAnnounceMissileIncoming = TelemetryAnnounceMissileIncomingCheckbox.IsChecked ?? false;
+        SaveAiAndLog();
+    }
+
+    private void TelemetryAnnounceHitCheckbox_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_loadingSettings) return;
+        _state.Ai.TelemetryAnnounceHit = TelemetryAnnounceHitCheckbox.IsChecked ?? false;
+        SaveAiAndLog();
+    }
+
+    private void TelemetryMissileIncomingSoundCheckbox_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_loadingSettings) return;
+        _state.Ai.TelemetryMissileIncomingSoundEnabled = TelemetryMissileIncomingSoundCheckbox.IsChecked ?? false;
+        SaveAiAndLog();
+    }
+
+    private void TelemetryHitSoundCheckbox_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_loadingSettings) return;
+        _state.Ai.TelemetryHitSoundEnabled = TelemetryHitSoundCheckbox.IsChecked ?? false;
+        SaveAiAndLog();
+    }
+
+    private void TelemetryMissileIncomingSoundCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loadingSettings) return;
+        _state.Ai.TelemetryMissileIncomingSoundFile = TelemetryMissileIncomingSoundCombo.SelectedItem as string == TelemetryAlertSoundsNoneLabel
+            ? "" : TelemetryMissileIncomingSoundCombo.SelectedItem as string ?? "";
+        SaveAiAndLog();
+    }
+
+    private void TelemetryHitSoundCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loadingSettings) return;
+        _state.Ai.TelemetryHitSoundFile = TelemetryHitSoundCombo.SelectedItem as string == TelemetryAlertSoundsNoneLabel
+            ? "" : TelemetryHitSoundCombo.SelectedItem as string ?? "";
+        SaveAiAndLog();
+    }
+
+    private void TelemetryAlertSoundsRefreshButton_Click(object sender, RoutedEventArgs e) => LoadTelemetryAlertSoundsCombos();
+
+    private void TelemetryAlertSoundsFolderButton_Click(object sender, RoutedEventArgs e)
+    {
+        EnsureTelemetryAlertSoundsFolder();
+        try { Process.Start(new ProcessStartInfo("explorer.exe", $"\"{TelemetryAlertSoundsFolder}\"") { UseShellExecute = true }); }
+        catch (Exception ex) { AppendLog(string.Format(UiLocalization.T(_state.Ai.UiLanguage, "log.orb.cannotOpenSoundsFolder"), ex.Message), "warning"); }
+    }
+
+    private static string TelemetryAlertSoundsFolder => Path.Combine(NovaVoxPaths.BaseDirectory, TelemetryAlertSounds.FolderName);
+
+    /// <summary>Texte affiché en première position des deux listes déroulantes pour "aucun son choisi" — jamais confondu avec un vrai nom de fichier (voir LoadTelemetryAlertSoundsCombos).</summary>
+    private string TelemetryAlertSoundsNoneLabel => UiLocalization.T(_state.Ai.UiLanguage, "settings.telemetry.alertSounds.none");
+
+    /// <summary>Crée le dossier sons_alertes (avec son mode d'emploi) s'il n'existe pas encore.</summary>
+    private static void EnsureTelemetryAlertSoundsFolder()
+    {
+        try
+        {
+            Directory.CreateDirectory(TelemetryAlertSoundsFolder);
+            var readme = Path.Combine(TelemetryAlertSoundsFolder, "LISEZMOI.txt");
+            if (!File.Exists(readme)) File.WriteAllText(readme, TelemetryAlertSounds.Readme);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // Dossier impossible à créer (droits) : les alertes restent sans son personnalisé.
+        }
+    }
+
+    /// <summary>Remplit les deux listes déroulantes avec les fichiers du dossier sons_alertes (+ une entrée "aucun"), en resélectionnant le fichier déjà enregistré s'il existe toujours.</summary>
+    private void LoadTelemetryAlertSoundsCombos()
+    {
+        EnsureTelemetryAlertSoundsFolder();
+        var ai = _state.Ai;
+        var files = TelemetryAlertSounds.ListFiles(NovaVoxPaths.BaseDirectory);
+        var items = new List<string> { TelemetryAlertSoundsNoneLabel };
+        items.AddRange(files);
+        TelemetryMissileIncomingSoundCombo.ItemsSource = items;
+        TelemetryHitSoundCombo.ItemsSource = items;
+        TelemetryMissileIncomingSoundCombo.SelectedItem = ai.TelemetryMissileIncomingSoundFile.Length > 0 && files.Contains(ai.TelemetryMissileIncomingSoundFile)
+            ? ai.TelemetryMissileIncomingSoundFile : TelemetryAlertSoundsNoneLabel;
+        TelemetryHitSoundCombo.SelectedItem = ai.TelemetryHitSoundFile.Length > 0 && files.Contains(ai.TelemetryHitSoundFile)
+            ? ai.TelemetryHitSoundFile : TelemetryAlertSoundsNoneLabel;
+    }
+
     private void TelemetryDebugModeCheckbox_Changed(object sender, RoutedEventArgs e)
     {
         if (_loadingSettings) return;
@@ -2966,6 +3072,8 @@ public partial class MainWindow : Window
         AnnounceTelemetryQuantumTravelStart(frame);
         AnnounceTelemetryQuantumHalfway(frame);
         AnnounceTelemetryShieldCritical(frame);
+        AnnounceTelemetryMissileIncoming(frame);
+        AnnounceTelemetryHit(frame);
         UpdateTelemetryQuantumDestinationHint(frame);
         UpdateTelemetryDebugDump(frame);
         _telemetryVariablesWindow?.UpdateFrame(frame);
@@ -3731,6 +3839,70 @@ public partial class MainWindow : Window
             _ => "log.telemetry.shieldFace.right",
         }),
     };
+
+    /// <summary>Un annonciateur MISL/HIT (AnnunciatorState) est-il dans un état d'alerte active, qu'il clignote ou reste fixe ?</summary>
+    private static bool IsAnnunciatorActive(VehicleAnnunciator.Types.AnnunciatorState state) => state is
+        VehicleAnnunciator.Types.AnnunciatorState.MinorFlashing or
+        VehicleAnnunciator.Types.AnnunciatorState.MinorOn or
+        VehicleAnnunciator.Types.AnnunciatorState.MajorFlashing or
+        VehicleAnnunciator.Types.AnnunciatorState.MajorOn;
+
+    /// <summary>Joue le son choisi pour une alerte (dossier sons_alertes, voir TelemetryAlertSounds) si la case est cochée et qu'un fichier a bien été sélectionné.</summary>
+    private void PlayTelemetryAlertSound(bool enabled, string fileName)
+    {
+        if (!enabled || fileName.Length == 0) return;
+        var path = Path.Combine(TelemetryAlertSoundsFolder, fileName);
+        if (!File.Exists(path)) return;
+        _ = SoundEffectPlayer.PlayFile(path, _state.Audio.TtsVolume, _state.Audio.OutputDevice);
+    }
+
+    /// <summary>Annonce vocale/son "Missile en approche" à la bascule du MISL vers un état actif (jamais à la première frame reçue, ni tant qu'il reste actif d'une frame à l'autre — voir _lastTelemetryMislActive).</summary>
+    private void AnnounceTelemetryMissileIncoming(TelemetryStreamResponse frame)
+    {
+        var annunciators = frame.Vehicle?.State?.Annunciators;
+        if (annunciators is null)
+        {
+            _lastTelemetryMislActive = null;
+            return;
+        }
+        var active = IsAnnunciatorActive(annunciators.Misl);
+        var previous = _lastTelemetryMislActive;
+        _lastTelemetryMislActive = active;
+        if (previous is null or true || !active) return;
+
+        if (_state.Ai.TelemetryAnnounceMissileIncoming)
+        {
+            var text = UiLocalization.T(_state.Ai.UiLanguage, "log.telemetry.missileIncoming");
+            AppendLog(text, "warning");
+            EnsureTestTts();
+            _testTts!.Speak(text);
+        }
+        PlayTelemetryAlertSound(_state.Ai.TelemetryMissileIncomingSoundEnabled, _state.Ai.TelemetryMissileIncomingSoundFile);
+    }
+
+    /// <summary>Annonce vocale/son "On s'fait tirer dessus" à la bascule du HIT vers un état actif — même logique que AnnounceTelemetryMissileIncoming.</summary>
+    private void AnnounceTelemetryHit(TelemetryStreamResponse frame)
+    {
+        var annunciators = frame.Vehicle?.State?.Annunciators;
+        if (annunciators is null)
+        {
+            _lastTelemetryHitActive = null;
+            return;
+        }
+        var active = IsAnnunciatorActive(annunciators.Hit);
+        var previous = _lastTelemetryHitActive;
+        _lastTelemetryHitActive = active;
+        if (previous is null or true || !active) return;
+
+        if (_state.Ai.TelemetryAnnounceHit)
+        {
+            var text = UiLocalization.T(_state.Ai.UiLanguage, "log.telemetry.hitIncoming");
+            AppendLog(text, "warning");
+            EnsureTestTts();
+            _testTts!.Speak(text);
+        }
+        PlayTelemetryAlertSound(_state.Ai.TelemetryHitSoundEnabled, _state.Ai.TelemetryHitSoundFile);
+    }
 
     /// <summary>
     /// Réponse aux deux questions intégrées de télémétrie ("c'est quoi ma

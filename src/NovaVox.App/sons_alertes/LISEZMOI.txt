@@ -1,0 +1,11 @@
+Sons des alertes télémétrie
+============================
+
+Dépose ici tes sons (WAV ou MP3), puis choisis-les dans
+Réglages > Télémétrie > Alertes, dans les listes déroulantes
+« Missile entrant » et « Tir reçu ».
+
+Contrairement aux gags de la bulle, ici tu choisis un fichier précis
+pour chaque alerte : pas de tirage au sort.
+
+Sons libres de droits : pixabay.com (effets sonores) ou freesound.org (licence CC0).

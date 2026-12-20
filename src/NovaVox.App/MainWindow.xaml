@@ -743,6 +743,27 @@
                                               Checked="TelemetryAnnounceQuantumHalfwayCheckbox_Changed" Unchecked="TelemetryAnnounceQuantumHalfwayCheckbox_Changed" />
                                     <CheckBox x:Name="TelemetryAnnounceShieldCriticalCheckbox" Content="Bouclier critique" Margin="0,6,0,0"
                                               Checked="TelemetryAnnounceShieldCriticalCheckbox_Changed" Unchecked="TelemetryAnnounceShieldCriticalCheckbox_Changed" />
+                                    <CheckBox x:Name="TelemetryAnnounceMissileIncomingCheckbox" Content="Missile en approche" Margin="0,6,0,0"
+                                              Checked="TelemetryAnnounceMissileIncomingCheckbox_Changed" Unchecked="TelemetryAnnounceMissileIncomingCheckbox_Changed" />
+                                    <CheckBox x:Name="TelemetryAnnounceHitCheckbox" Content="On se fait tirer dessus" Margin="0,6,0,0"
+                                              Checked="TelemetryAnnounceHitCheckbox_Changed" Unchecked="TelemetryAnnounceHitCheckbox_Changed" />
+
+                                    <TextBlock x:Name="TelemetryAlertSoundsLabelText" Text="Sons personnalisés des alertes" FontWeight="Bold" Margin="0,18,0,6" />
+                                    <TextBlock x:Name="TelemetryAlertSoundsHintText"
+                                               Text="Dépose tes fichiers WAV/MP3 dans le dossier sons_alertes (à côté de NOVAVOX.exe), puis choisis-les ci-dessous. Chaque son s'active indépendamment de la phrase correspondante."
+                                               Foreground="{DynamicResource MutedBrush}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,8" />
+                                    <CheckBox x:Name="TelemetryMissileIncomingSoundCheckbox" Content="Son « Missile en approche »"
+                                              Checked="TelemetryMissileIncomingSoundCheckbox_Changed" Unchecked="TelemetryMissileIncomingSoundCheckbox_Changed" />
+                                    <ComboBox x:Name="TelemetryMissileIncomingSoundCombo" Width="240" HorizontalAlignment="Left" Margin="20,4,0,0"
+                                              SelectionChanged="TelemetryMissileIncomingSoundCombo_SelectionChanged" />
+                                    <CheckBox x:Name="TelemetryHitSoundCheckbox" Content="Son « On se fait tirer dessus »" Margin="0,10,0,0"
+                                              Checked="TelemetryHitSoundCheckbox_Changed" Unchecked="TelemetryHitSoundCheckbox_Changed" />
+                                    <ComboBox x:Name="TelemetryHitSoundCombo" Width="240" HorizontalAlignment="Left" Margin="20,4,0,0"
+                                              SelectionChanged="TelemetryHitSoundCombo_SelectionChanged" />
+                                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                        <Button x:Name="TelemetryAlertSoundsRefreshButton" Content="Rafraîchir la liste" Click="TelemetryAlertSoundsRefreshButton_Click" />
+                                        <Button x:Name="TelemetryAlertSoundsFolderButton" Content="Ouvrir le dossier" Margin="8,0,0,0" Click="TelemetryAlertSoundsFolderButton_Click" />
+                                    </StackPanel>
 
                                     <TextBlock x:Name="TelemetryProfileSwitchLabelText" Text="Changement de profil automatique" FontWeight="Bold" Margin="0,18,0,6" />
                                     <CheckBox x:Name="TelemetryAutoSwitchProfileCheckbox" Content="Changer automatiquement de profil de commandes selon la position du joueur"
