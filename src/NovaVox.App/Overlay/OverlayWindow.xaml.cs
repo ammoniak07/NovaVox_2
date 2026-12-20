@@ -1367,6 +1367,8 @@ public partial class OverlayWindow : Window
 
     public void SetEnvironment(IReadOnlyList<OverlayChip> chips) => EnvironmentChips.ItemsSource = chips;
     public void SetWeapons(string? text) => WeaponsValue.Text = string.IsNullOrEmpty(text) ? "—" : text;
+    public void SetWeaponsList(IReadOnlyList<OverlayChip> chips) => WeaponsChips.ItemsSource = chips;
+    public void SetWeaponsSettings(IReadOnlyList<OverlayChip> chips) => WeaponsSettingsChips.ItemsSource = chips;
 
     public void UpdateClock() => TimeValue.Text = DateTime.Now.ToString("HH:mm:ss");
 

@@ -3370,22 +3370,46 @@ public partial class MainWindow : Window
         _overlayWindow?.SetEnvironment(chips);
     }
 
+    /// <summary>
+    /// Couleur d'une pastille d'arme individuelle (WeaponState) : grise si
+    /// exclue du preset actif (choix voulu, pas une panne), rouge si non
+    /// alimentée, orange si alimentée mais pas encore prête à tirer
+    /// (sécurité, calibrage...), verte sinon.
+    /// </summary>
+    private static string WeaponStateColor(WeaponState w) => w switch
+    {
+        { ContainedInPreset: false } => OverlayChip.ColorOff,
+        { IsPowered: false } => OverlayChip.ColorMajor,
+        { ReadyToFire: false } => OverlayChip.ColorMinor,
+        _ => OverlayChip.ColorNominal,
+    };
+
     private void UpdateOverlayFromTelemetryWeapons(TelemetryStreamResponse frame)
     {
         var w = frame.Weapons;
         if (w is null) return;
-        var ready = w.Weapons.Count(x => x.ReadyToFire);
-        var lines = new List<string>
-        {
-            TelemetryLine("PRESET", w.PresetIndex.ToString()),
-            TelemetryLine("PRÊTES", $"{ready}/{w.Weapons.Count}"),
-        };
+        var lines = new List<string> { TelemetryLine("PRESET", w.PresetIndex.ToString()) };
         foreach (var cm in w.Countermeasures)
         {
             var label = cm.Type == Countermeasures.Types.CountermeasureType.Decoy ? "LEURRES" : "BROUILLAGE";
             lines.Add(TelemetryLine(label, cm.Amount.ToString()));
         }
         _overlayWindow?.SetWeapons(string.Join("\n", lines));
+        _overlayWindow?.SetWeaponsList(w.Weapons.Select(x => new OverlayChip(x.Name.ToUpperInvariant(), WeaponStateColor(x))).ToList());
+        if (w.Settings is { } s)
+        {
+            _overlayWindow?.SetWeaponsSettings(new List<OverlayChip>
+            {
+                BoolChip("CONV-FALLBK", s.FallbackConvergenceDistance),
+                BoolChip("MAG-UI", s.MagnifiedUi),
+                BoolChip("PRE-LINES", s.PrecisionLines),
+                BoolChip("STAGGER", s.StaggeredFire),
+                BoolChip("LAG-PIPS", s.UseLagPips),
+                BoolChip("1-PIP", s.UseSinglePips),
+                BoolChip("FADE-PIPS", s.UseFadingPips),
+                BoolChip("GIMBALS", s.GimbalsLocked),
+            });
+        }
     }
 
     /// <summary>Visibilité contextuelle du tableau de bord selon le poste (voir OverlayWindow.SetSeatContext/SeatRelevance) — réutilise ClassifyActorSeat, déjà utilisée pour le changement de profil automatique.</summary>

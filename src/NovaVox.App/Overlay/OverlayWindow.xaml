@@ -890,6 +890,20 @@
                             </StackPanel>
                             <Border Style="{StaticResource TelemetryPanelSeparatorStyle}" />
                             <TextBlock x:Name="WeaponsValue" Text="—" Style="{StaticResource TelemetryValueMonoStyle}" />
+                            <ItemsControl x:Name="WeaponsChips" ItemTemplate="{StaticResource TelemetryChipDotTemplate}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel Orientation="Horizontal" MaxWidth="220" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                            </ItemsControl>
+                            <ItemsControl x:Name="WeaponsSettingsChips" ItemTemplate="{StaticResource TelemetryChipDotTemplate}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel Orientation="Horizontal" MaxWidth="220" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                            </ItemsControl>
                         </StackPanel>
                     </Border>
                     <Button x:Name="WeaponsColorSwatch" Grid.Column="2" Tag="weapons" Style="{StaticResource OverlayRowColorSwatchStyle}" VerticalAlignment="Top" Margin="6,2,0,0" Click="RowColorSwatch_Click" />
