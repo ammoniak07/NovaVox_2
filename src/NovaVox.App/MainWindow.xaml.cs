@@ -1577,6 +1577,8 @@ public partial class MainWindow : Window
             TelemetryAnnounceShieldCriticalCheckbox.IsChecked = ai.TelemetryAnnounceShieldCritical;
             TelemetryAnnounceMissileIncomingCheckbox.IsChecked = ai.TelemetryAnnounceMissileIncoming;
             TelemetryAnnounceHitCheckbox.IsChecked = ai.TelemetryAnnounceHit;
+            TelemetryMissileIncomingPhraseBox.Text = EffectiveTelemetryMissileIncomingPhrase;
+            TelemetryHitPhraseBox.Text = EffectiveTelemetryHitPhrase;
             TelemetryMissileIncomingSoundCheckbox.IsChecked = ai.TelemetryMissileIncomingSoundEnabled;
             TelemetryHitSoundCheckbox.IsChecked = ai.TelemetryHitSoundEnabled;
             LoadTelemetryAlertSoundsCombos();
@@ -2289,10 +2291,16 @@ public partial class MainWindow : Window
         TelemetryAnnounceShieldCriticalCheckbox.Content = T("settings.telemetry.announceShieldCritical");
         TelemetryAnnounceMissileIncomingCheckbox.Content = T("settings.telemetry.announceMissileIncoming");
         TelemetryAnnounceHitCheckbox.Content = T("settings.telemetry.announceHit");
+        TelemetryMissileIncomingPhraseBox.Text = EffectiveTelemetryMissileIncomingPhrase;
+        TelemetryHitPhraseBox.Text = EffectiveTelemetryHitPhrase;
+        TelemetryMissileIncomingPhraseSpeakButton.ToolTip = T("settings.telemetry.speakPhraseTooltip");
+        TelemetryHitPhraseSpeakButton.ToolTip = T("settings.telemetry.speakPhraseTooltip");
         TelemetryAlertSoundsLabelText.Text = T("settings.telemetry.alertSoundsLabel");
         TelemetryAlertSoundsHintText.Text = T("settings.telemetry.alertSoundsHint");
         TelemetryMissileIncomingSoundCheckbox.Content = T("settings.telemetry.missileIncomingSoundCheckbox");
         TelemetryHitSoundCheckbox.Content = T("settings.telemetry.hitSoundCheckbox");
+        TelemetryMissileIncomingSoundListenButton.ToolTip = T("settings.telemetry.listenSoundTooltip");
+        TelemetryHitSoundListenButton.ToolTip = T("settings.telemetry.listenSoundTooltip");
         TelemetryAlertSoundsRefreshButton.Content = T("settings.telemetry.alertSoundsRefresh");
         TelemetryAlertSoundsFolderButton.Content = T("settings.telemetry.alertSoundsOpenFolder");
         LoadTelemetryAlertSoundsCombos();
@@ -2862,6 +2870,59 @@ public partial class MainWindow : Window
         _state.Ai.TelemetryHitSoundFile = TelemetryHitSoundCombo.SelectedItem as string == TelemetryAlertSoundsNoneLabel
             ? "" : TelemetryHitSoundCombo.SelectedItem as string ?? "";
         SaveAiAndLog();
+    }
+
+    /// <summary>Enregistre la phrase personnalisée tapée pour l'alerte missile — vide si elle redevient identique au texte par défaut localisé, pour continuer à suivre la langue si l'utilisateur ne personnalise plus rien.</summary>
+    private void TelemetryMissileIncomingPhraseBox_LostFocus(object sender, RoutedEventArgs e)
+    {
+        if (_loadingSettings) return;
+        var text = TelemetryMissileIncomingPhraseBox.Text.Trim();
+        var defaultText = UiLocalization.T(_state.Ai.UiLanguage, "log.telemetry.missileIncoming");
+        _state.Ai.TelemetryMissileIncomingPhrase = text == defaultText ? "" : text;
+        SaveAiAndLog();
+    }
+
+    private void TelemetryHitPhraseBox_LostFocus(object sender, RoutedEventArgs e)
+    {
+        if (_loadingSettings) return;
+        var text = TelemetryHitPhraseBox.Text.Trim();
+        var defaultText = UiLocalization.T(_state.Ai.UiLanguage, "log.telemetry.hitIncoming");
+        _state.Ai.TelemetryHitPhrase = text == defaultText ? "" : text;
+        SaveAiAndLog();
+    }
+
+    /// <summary>Fait dire le texte actuellement tapé dans la case (même pas encore enregistré, pour pouvoir l'essayer avant de valider).</summary>
+    private void TelemetryMissileIncomingPhraseSpeakButton_Click(object sender, RoutedEventArgs e)
+    {
+        var text = TelemetryMissileIncomingPhraseBox.Text.Trim();
+        if (text.Length == 0) return;
+        EnsureTestTts();
+        _testTts!.Speak(text);
+    }
+
+    private void TelemetryHitPhraseSpeakButton_Click(object sender, RoutedEventArgs e)
+    {
+        var text = TelemetryHitPhraseBox.Text.Trim();
+        if (text.Length == 0) return;
+        EnsureTestTts();
+        _testTts!.Speak(text);
+    }
+
+    /// <summary>Joue le fichier actuellement sélectionné dans la liste, pour l'écouter avant de valider son choix (indépendant de la case "activer le son").</summary>
+    private void TelemetryMissileIncomingSoundListenButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (TelemetryMissileIncomingSoundCombo.SelectedItem is not string file || file == TelemetryAlertSoundsNoneLabel) return;
+        var path = Path.Combine(TelemetryAlertSoundsFolder, file);
+        if (!File.Exists(path)) return;
+        _ = SoundEffectPlayer.PlayFile(path, _state.Audio.TtsVolume, _state.Audio.OutputDevice);
+    }
+
+    private void TelemetryHitSoundListenButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (TelemetryHitSoundCombo.SelectedItem is not string file || file == TelemetryAlertSoundsNoneLabel) return;
+        var path = Path.Combine(TelemetryAlertSoundsFolder, file);
+        if (!File.Exists(path)) return;
+        _ = SoundEffectPlayer.PlayFile(path, _state.Audio.TtsVolume, _state.Audio.OutputDevice);
     }
 
     private void TelemetryAlertSoundsRefreshButton_Click(object sender, RoutedEventArgs e) => LoadTelemetryAlertSoundsCombos();
@@ -3856,6 +3917,14 @@ public partial class MainWindow : Window
         _ = SoundEffectPlayer.PlayFile(path, _state.Audio.TtsVolume, _state.Audio.OutputDevice);
     }
 
+    /// <summary>Texte effectivement annoncé/testé pour l'alerte missile — la phrase personnalisée si l'utilisateur en a renseigné une (Réglages > 📡 Télémétrie > Alertes), sinon le texte par défaut localisé.</summary>
+    private string EffectiveTelemetryMissileIncomingPhrase =>
+        _state.Ai.TelemetryMissileIncomingPhrase.Trim() is { Length: > 0 } custom ? custom : UiLocalization.T(_state.Ai.UiLanguage, "log.telemetry.missileIncoming");
+
+    /// <summary>Texte effectivement annoncé/testé pour l'alerte tir reçu — même logique que EffectiveTelemetryMissileIncomingPhrase.</summary>
+    private string EffectiveTelemetryHitPhrase =>
+        _state.Ai.TelemetryHitPhrase.Trim() is { Length: > 0 } custom ? custom : UiLocalization.T(_state.Ai.UiLanguage, "log.telemetry.hitIncoming");
+
     /// <summary>Annonce vocale/son "Missile en approche" à la bascule du MISL vers un état actif (jamais à la première frame reçue, ni tant qu'il reste actif d'une frame à l'autre — voir _lastTelemetryMislActive).</summary>
     private void AnnounceTelemetryMissileIncoming(TelemetryStreamResponse frame)
     {
@@ -3872,7 +3941,7 @@ public partial class MainWindow : Window
 
         if (_state.Ai.TelemetryAnnounceMissileIncoming)
         {
-            var text = UiLocalization.T(_state.Ai.UiLanguage, "log.telemetry.missileIncoming");
+            var text = EffectiveTelemetryMissileIncomingPhrase;
             AppendLog(text, "warning");
             EnsureTestTts();
             _testTts!.Speak(text);
@@ -3896,7 +3965,7 @@ public partial class MainWindow : Window
 
         if (_state.Ai.TelemetryAnnounceHit)
         {
-            var text = UiLocalization.T(_state.Ai.UiLanguage, "log.telemetry.hitIncoming");
+            var text = EffectiveTelemetryHitPhrase;
             AppendLog(text, "warning");
             EnsureTestTts();
             _testTts!.Speak(text);
