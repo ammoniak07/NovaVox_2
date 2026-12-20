@@ -160,6 +160,13 @@ public sealed class AiConfig
     public string TelemetryProfileOtherSeat { get; set; } = "";
     /// <summary>Mode debug/dev : affiche le contenu brut de chaque frame de télémétrie reçue (voir Réglages > Télémétrie > Avancé) — à activer seulement pour diagnostiquer un souci, jamais utile en jeu normal.</summary>
     public bool TelemetryDebugMode { get; set; }
+
+    /// <summary>Alerte vocale générique "donnée critique" (voir TelemetryCriticalDataPoints.All et MainWindow.AnnounceTelemetryCriticalDataPoints) : clé de donnée -> activée. Clé absente = désactivée.</summary>
+    public Dictionary<string, bool> TelemetryCriticalAlertEnabled { get; set; } = new();
+    /// <summary>Seuil (0.0 à 1.0) en dessous duquel une donnée est jugée critique — clé de donnée -> seuil. Clé absente = TelemetryCriticalDataPoints.DefaultThreshold.</summary>
+    public Dictionary<string, double> TelemetryCriticalAlertThreshold { get; set; } = new();
+    /// <summary>Phrase personnalisée par donnée — vide/absente = texte par défaut localisé (DefaultPhraseLocalizationKey), avec le pourcentage actuel en paramètre {0}.</summary>
+    public Dictionary<string, string> TelemetryCriticalAlertPhrase { get; set; } = new();
 }
 
 /// <summary>
@@ -376,6 +383,9 @@ public sealed class AiConfigStore
             config.TelemetryProfileCaptain = GetString(data["telemetry_profile_captain"]);
             config.TelemetryProfileMissileOnly = GetString(data["telemetry_profile_missile_only"]);
             config.TelemetryProfileOtherSeat = GetString(data["telemetry_profile_other_seat"]);
+            config.TelemetryCriticalAlertEnabled = ToStringBoolDict(data["telemetry_critical_alert_enabled"] as JsonObject);
+            config.TelemetryCriticalAlertThreshold = ToStringDoubleDict(data["telemetry_critical_alert_threshold"] as JsonObject);
+            config.TelemetryCriticalAlertPhrase = ToStringDict(data["telemetry_critical_alert_phrase"] as JsonObject);
         }
         catch
         {
@@ -460,6 +470,9 @@ public sealed class AiConfigStore
             ["telemetry_profile_captain"] = config.TelemetryProfileCaptain,
             ["telemetry_profile_missile_only"] = config.TelemetryProfileMissileOnly,
             ["telemetry_profile_other_seat"] = config.TelemetryProfileOtherSeat,
+            ["telemetry_critical_alert_enabled"] = FromStringBoolDict(config.TelemetryCriticalAlertEnabled),
+            ["telemetry_critical_alert_threshold"] = FromStringDoubleDict(config.TelemetryCriticalAlertThreshold),
+            ["telemetry_critical_alert_phrase"] = FromStringDict(config.TelemetryCriticalAlertPhrase),
         };
         File.WriteAllText(_path, data.ToJsonString(WriteOptions));
         File.WriteAllText(_secretsPath, new JsonObject
@@ -499,6 +512,23 @@ public sealed class AiConfigStore
     }
 
     private static JsonObject FromStringDoubleDict(Dictionary<string, double> dict)
+    {
+        var obj = new JsonObject();
+        foreach (var (key, value) in dict)
+            obj[key] = value;
+        return obj;
+    }
+
+    private static Dictionary<string, bool> ToStringBoolDict(JsonObject? obj)
+    {
+        var result = new Dictionary<string, bool>();
+        if (obj is null) return result;
+        foreach (var (key, value) in obj)
+            result[key] = GetBool(value);
+        return result;
+    }
+
+    private static JsonObject FromStringBoolDict(Dictionary<string, bool> dict)
     {
         var obj = new JsonObject();
         foreach (var (key, value) in dict)

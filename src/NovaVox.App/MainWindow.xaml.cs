@@ -117,6 +117,8 @@ public partial class MainWindow : Window
     /// <summary>Le MISL/HIT de VehicleAnnunciator était-il actif à la frame précédente — voir AnnounceTelemetryMissileIncoming/AnnounceTelemetryHit. null tant qu'aucune frame Annunciators n'a été reçue (jamais interprété comme une bascule à annoncer).</summary>
     private bool? _lastTelemetryMislActive;
     private bool? _lastTelemetryHitActive;
+    /// <summary>Clés (TelemetryCriticalDataPoints.All) déjà annoncées comme critiques tant qu'elles restent sous leur seuil — voir AnnounceTelemetryCriticalDataPoint. Redevient annonçable dès que la donnée repasse au-dessus du seuil.</summary>
+    private readonly HashSet<string> _telemetryCriticalAlertedKeys = new();
     /// <summary>Pont télémétrie -> Game.log (voir GameLogAnnouncer.TelemetryDestinationHint) : dernier nom de destination de saut quantique vu par la télémétrie, passé à OnGameLogEvent pour compléter un ID brut non reconnu du Game.log pour la même sélection.</summary>
     private TelemetryDestinationHint? _lastTelemetryQuantumDestinationHint;
     /// <summary>
@@ -1584,6 +1586,7 @@ public partial class MainWindow : Window
             TelemetryMissileIncomingSoundVolumeSlider.Value = ai.TelemetryMissileIncomingSoundVolume;
             TelemetryHitSoundVolumeSlider.Value = ai.TelemetryHitSoundVolume;
             LoadTelemetryAlertSoundsCombos();
+            RefreshTelemetryCriticalAlertsPanel();
             TelemetryAutoSwitchProfileCheckbox.IsChecked = ai.TelemetryAutoSwitchProfile;
             LoadTelemetryProfileSwitchCombos();
             TelemetryDebugModeCheckbox.IsChecked = ai.TelemetryDebugMode;
@@ -2308,6 +2311,9 @@ public partial class MainWindow : Window
         TelemetryAlertSoundsRefreshButton.Content = T("settings.telemetry.alertSoundsRefresh");
         TelemetryAlertSoundsFolderButton.Content = T("settings.telemetry.alertSoundsOpenFolder");
         LoadTelemetryAlertSoundsCombos();
+        TelemetryCriticalAlertsLabelText.Text = T("settings.telemetry.criticalAlertsLabel");
+        TelemetryCriticalAlertsHintText.Text = T("settings.telemetry.criticalAlertsHint");
+        RefreshTelemetryCriticalAlertsPanel();
         TelemetryProfileSwitchLabelText.Text = T("settings.telemetry.profileSwitchLabel");
         TelemetryAutoSwitchProfileCheckbox.Content = T("settings.telemetry.autoSwitchProfile");
         TelemetryProfileSwitchHintText.Text = T("settings.telemetry.profileSwitchHint");
@@ -2988,6 +2994,66 @@ public partial class MainWindow : Window
             ? ai.TelemetryHitSoundFile : TelemetryAlertSoundsNoneLabel;
     }
 
+    /// <summary>Construit une ligne (case activer, curseur de seuil + repère %, phrase personnalisée, bouton d'écoute) par donnée de TelemetryCriticalDataPoints.All — même principe que RefreshGagSoundsPanel.</summary>
+    private void RefreshTelemetryCriticalAlertsPanel()
+    {
+        var lang = _state.Ai.UiLanguage;
+        var ai = _state.Ai;
+        TelemetryCriticalAlertsPanel.Children.Clear();
+        foreach (var info in TelemetryCriticalDataPoints.All)
+        {
+            var key = info.Key;
+            var defaultPhrase = UiLocalization.T(lang, info.DefaultPhraseLocalizationKey);
+            var enabled = ai.TelemetryCriticalAlertEnabled.TryGetValue(key, out var en) && en;
+            var threshold = ai.TelemetryCriticalAlertThreshold.TryGetValue(key, out var t) ? t : TelemetryCriticalDataPoints.DefaultThreshold;
+            var customPhrase = ai.TelemetryCriticalAlertPhrase.TryGetValue(key, out var p) ? p : "";
+
+            var container = new StackPanel { Margin = new Thickness(0, 6, 0, 0) };
+
+            var headerRow = new StackPanel { Orientation = Orientation.Horizontal };
+            var checkbox = new CheckBox { Content = UiLocalization.T(lang, info.LabelLocalizationKey), IsChecked = enabled, VerticalAlignment = VerticalAlignment.Center, Width = 140 };
+            var percentText = new TextBlock { Text = $"{(int)Math.Round(threshold * 100)}%", Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Foreground = (Brush)FindResource("MutedBrush"), Width = 36 };
+            var slider = new Slider { Minimum = 0.05, Maximum = 0.9, Value = threshold, Width = 160, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 0, 0) };
+            headerRow.Children.Add(checkbox);
+            headerRow.Children.Add(percentText);
+            headerRow.Children.Add(slider);
+            container.Children.Add(headerRow);
+
+            var phraseRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(20, 4, 0, 0) };
+            var phraseBox = new TextBox { Width = 260, Text = customPhrase.Trim().Length > 0 ? customPhrase : defaultPhrase };
+            var speakButton = new Button { Content = "🔊", Margin = new Thickness(6, 0, 0, 0), ToolTip = UiLocalization.T(lang, "settings.telemetry.speakPhraseTooltip") };
+            phraseRow.Children.Add(phraseBox);
+            phraseRow.Children.Add(speakButton);
+            container.Children.Add(phraseRow);
+
+            checkbox.Checked += (_, _) => { if (_loadingSettings) return; ai.TelemetryCriticalAlertEnabled[key] = true; SaveAiAndLog(); };
+            checkbox.Unchecked += (_, _) => { if (_loadingSettings) return; ai.TelemetryCriticalAlertEnabled[key] = false; SaveAiAndLog(); };
+            slider.ValueChanged += (_, _) =>
+            {
+                percentText.Text = $"{(int)Math.Round(slider.Value * 100)}%";
+                if (_loadingSettings) return;
+                ai.TelemetryCriticalAlertThreshold[key] = slider.Value;
+                SaveAiAndLog();
+            };
+            phraseBox.LostFocus += (_, _) =>
+            {
+                if (_loadingSettings) return;
+                var text = phraseBox.Text.Trim();
+                ai.TelemetryCriticalAlertPhrase[key] = text == defaultPhrase ? "" : text;
+                SaveAiAndLog();
+            };
+            speakButton.Click += (_, _) =>
+            {
+                var text = phraseBox.Text.Trim();
+                if (text.Length == 0) return;
+                EnsureTestTts();
+                _testTts!.Speak(FormatPercentPhrase(text, (int)Math.Round(slider.Value * 100)));
+            };
+
+            TelemetryCriticalAlertsPanel.Children.Add(container);
+        }
+    }
+
     private void TelemetryDebugModeCheckbox_Changed(object sender, RoutedEventArgs e)
     {
         if (_loadingSettings) return;
@@ -3153,6 +3219,7 @@ public partial class MainWindow : Window
         AnnounceTelemetryShieldCritical(frame);
         AnnounceTelemetryMissileIncoming(frame);
         AnnounceTelemetryHit(frame);
+        AnnounceTelemetryCriticalDataPoints(frame);
         UpdateTelemetryQuantumDestinationHint(frame);
         UpdateTelemetryDebugDump(frame);
         _telemetryVariablesWindow?.UpdateFrame(frame);
@@ -3989,6 +4056,61 @@ public partial class MainWindow : Window
             _testTts!.Speak(text);
         }
         PlayTelemetryAlertSound(_state.Ai.TelemetryHitSoundEnabled, _state.Ai.TelemetryHitSoundFile, _state.Ai.TelemetryHitSoundVolume);
+    }
+
+    private static float? GaugeRatio(Gauge? gauge) => gauge is { Max: > 0 } ? gauge.Current / gauge.Max : null;
+
+    /// <summary>string.Format tolérant à une phrase personnalisée mal formée (ex. une accolade seule tapée par erreur) — se rabat sur le texte tel quel plutôt que de lever une exception en jeu.</summary>
+    private static string FormatPercentPhrase(string phrase, int percent)
+    {
+        try { return string.Format(phrase, percent); }
+        catch (FormatException) { return phrase; }
+    }
+
+    /// <summary>Lit les 7 données couvertes par l'alerte générique (voir TelemetryCriticalDataPoints.All) et déclenche l'alerte pour chacune — le bouclier a sa propre alerte dédiée (AnnounceTelemetryShieldCritical) et n'est pas repris ici.</summary>
+    private void AnnounceTelemetryCriticalDataPoints(TelemetryStreamResponse frame)
+    {
+        var instruments = frame.Vehicle?.State?.Flight?.Instruments;
+        AnnounceTelemetryCriticalDataPoint("hydrogenFuel", instruments?.HydrogenFuel);
+        AnnounceTelemetryCriticalDataPoint("quantumFuel", instruments is { HasQuantumFuel: true } i ? i.QuantumFuel : null);
+        AnnounceTelemetryCriticalDataPoint("boostReserves", instruments?.Boost?.Reserves);
+        var vitals = frame.Actor?.Vitals;
+        AnnounceTelemetryCriticalDataPoint("health", GaugeRatio(vitals?.Health));
+        AnnounceTelemetryCriticalDataPoint("oxygen", GaugeRatio(vitals?.Oxygen));
+        AnnounceTelemetryCriticalDataPoint("hunger", GaugeRatio(vitals?.Hunger));
+        AnnounceTelemetryCriticalDataPoint("thirst", GaugeRatio(vitals?.Thirst));
+    }
+
+    /// <summary>
+    /// Annonce une seule fois une donnée passée sous son seuil (comme
+    /// AnnounceTelemetryShieldCritical, généralisé à n'importe quelle clé de
+    /// TelemetryCriticalDataPoints.All) — redevient annonçable dès qu'elle
+    /// repasse au-dessus du seuil. "ratio" à null (donnée indisponible pour
+    /// ce vaisseau/cette frame) efface l'état mémorisé plutôt que d'annoncer.
+    /// </summary>
+    private void AnnounceTelemetryCriticalDataPoint(string key, float? ratio)
+    {
+        if (ratio is null || !_state.Ai.TelemetryCriticalAlertEnabled.TryGetValue(key, out var enabled) || !enabled)
+        {
+            _telemetryCriticalAlertedKeys.Remove(key);
+            return;
+        }
+        var threshold = _state.Ai.TelemetryCriticalAlertThreshold.TryGetValue(key, out var t) ? t : TelemetryCriticalDataPoints.DefaultThreshold;
+        if (ratio > threshold)
+        {
+            _telemetryCriticalAlertedKeys.Remove(key);
+            return;
+        }
+        if (!_telemetryCriticalAlertedKeys.Add(key)) return; // déjà annoncée, toujours sous le seuil.
+
+        var percent = (int)Math.Round(ratio.Value * 100);
+        var info = TelemetryCriticalDataPoints.All.First(d => d.Key == key);
+        var defaultPhrase = UiLocalization.T(_state.Ai.UiLanguage, info.DefaultPhraseLocalizationKey);
+        var custom = _state.Ai.TelemetryCriticalAlertPhrase.TryGetValue(key, out var p) ? p.Trim() : "";
+        var text = FormatPercentPhrase(custom.Length > 0 ? custom : defaultPhrase, percent);
+        AppendLog(text, "warning");
+        EnsureTestTts();
+        _testTts!.Speak(text);
     }
 
     /// <summary>

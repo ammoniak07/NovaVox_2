@@ -783,6 +783,12 @@
                                         <Button x:Name="TelemetryAlertSoundsFolderButton" Content="Ouvrir le dossier" Margin="8,0,0,0" Click="TelemetryAlertSoundsFolderButton_Click" />
                                     </StackPanel>
 
+                                    <TextBlock x:Name="TelemetryCriticalAlertsLabelText" Text="Alertes de données critiques" FontWeight="Bold" Margin="0,18,0,6" />
+                                    <TextBlock x:Name="TelemetryCriticalAlertsHintText"
+                                               Text="Nova annonce une donnée quand elle descend sous le seuil choisi (une seule fois, jusqu'à ce qu'elle remonte au-dessus)."
+                                               Foreground="{DynamicResource MutedBrush}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,8" />
+                                    <StackPanel x:Name="TelemetryCriticalAlertsPanel" Margin="0,0,0,0" />
+
                                     <TextBlock x:Name="TelemetryProfileSwitchLabelText" Text="Changement de profil automatique" FontWeight="Bold" Margin="0,18,0,6" />
                                     <CheckBox x:Name="TelemetryAutoSwitchProfileCheckbox" Content="Changer automatiquement de profil de commandes selon la position du joueur"
                                               Checked="TelemetryAutoSwitchProfileCheckbox_Changed" Unchecked="TelemetryAutoSwitchProfileCheckbox_Changed" />
