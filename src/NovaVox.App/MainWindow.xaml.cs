@@ -117,6 +117,9 @@ public partial class MainWindow : Window
     /// <summary>Le MISL/HIT de VehicleAnnunciator était-il actif à la frame précédente — voir AnnounceTelemetryMissileIncoming/AnnounceTelemetryHit. null tant qu'aucune frame Annunciators n'a été reçue (jamais interprété comme une bascule à annoncer).</summary>
     private bool? _lastTelemetryMislActive;
     private bool? _lastTelemetryHitActive;
+    /// <summary>Horodatage (UTC) de la dernière annonce "Missile en approche"/"On s'fait tirer dessus" effectivement jouée — sert au délai minimum entre deux annonces (TelemetryMissileIncomingAlertCooldownSeconds/TelemetryHitAlertCooldownSeconds), pour éviter le spam quand l'annonciateur clignote en continu.</summary>
+    private DateTime? _lastTelemetryMissileAnnouncedAt;
+    private DateTime? _lastTelemetryHitAnnouncedAt;
     /// <summary>Clés (TelemetryCriticalDataPoints.All) déjà annoncées comme critiques tant qu'elles restent sous leur seuil — voir AnnounceTelemetryCriticalDataPoint. Redevient annonçable dès que la donnée repasse au-dessus du seuil.</summary>
     private readonly HashSet<string> _telemetryCriticalAlertedKeys = new();
     /// <summary>Pont télémétrie -> Game.log (voir GameLogAnnouncer.TelemetryDestinationHint) : dernier nom de destination de saut quantique vu par la télémétrie, passé à OnGameLogEvent pour compléter un ID brut non reconnu du Game.log pour la même sélection.</summary>
@@ -1585,6 +1588,8 @@ public partial class MainWindow : Window
             TelemetryHitSoundCheckbox.IsChecked = ai.TelemetryHitSoundEnabled;
             TelemetryMissileIncomingSoundVolumeSlider.Value = ai.TelemetryMissileIncomingSoundVolume;
             TelemetryHitSoundVolumeSlider.Value = ai.TelemetryHitSoundVolume;
+            TelemetryMissileIncomingCooldownSlider.Value = ai.TelemetryMissileIncomingAlertCooldownSeconds;
+            TelemetryHitCooldownSlider.Value = ai.TelemetryHitAlertCooldownSeconds;
             LoadTelemetryAlertSoundsCombos();
             RefreshTelemetryCriticalAlertsPanel();
             TelemetryAutoSwitchProfileCheckbox.IsChecked = ai.TelemetryAutoSwitchProfile;
@@ -2308,6 +2313,8 @@ public partial class MainWindow : Window
         TelemetryHitSoundListenButton.ToolTip = T("settings.telemetry.listenSoundTooltip");
         TelemetryMissileIncomingSoundVolumeLabelText.Text = T("settings.telemetry.alertSoundVolume");
         TelemetryHitSoundVolumeLabelText.Text = T("settings.telemetry.alertSoundVolume");
+        TelemetryMissileIncomingCooldownLabelText.Text = T("settings.telemetry.alertCooldownLabel");
+        TelemetryHitCooldownLabelText.Text = T("settings.telemetry.alertCooldownLabel");
         TelemetryAlertSoundsRefreshButton.Content = T("settings.telemetry.alertSoundsRefresh");
         TelemetryAlertSoundsFolderButton.Content = T("settings.telemetry.alertSoundsOpenFolder");
         LoadTelemetryAlertSoundsCombos();
@@ -2946,6 +2953,22 @@ public partial class MainWindow : Window
     {
         if (_loadingSettings) return;
         _state.Ai.TelemetryHitSoundVolume = e.NewValue;
+        SaveAiAndLog();
+    }
+
+    private void TelemetryMissileIncomingCooldownSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        TelemetryMissileIncomingCooldownValueText.Text = $"{(int)Math.Round(e.NewValue)} s";
+        if (_loadingSettings) return;
+        _state.Ai.TelemetryMissileIncomingAlertCooldownSeconds = e.NewValue;
+        SaveAiAndLog();
+    }
+
+    private void TelemetryHitCooldownSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        TelemetryHitCooldownValueText.Text = $"{(int)Math.Round(e.NewValue)} s";
+        if (_loadingSettings) return;
+        _state.Ai.TelemetryHitAlertCooldownSeconds = e.NewValue;
         SaveAiAndLog();
     }
 
@@ -4030,6 +4053,10 @@ public partial class MainWindow : Window
         _lastTelemetryMislActive = active;
         if (previous is null or true || !active) return;
 
+        var now = DateTime.UtcNow;
+        if (_lastTelemetryMissileAnnouncedAt is { } lastMissile && now - lastMissile < TimeSpan.FromSeconds(_state.Ai.TelemetryMissileIncomingAlertCooldownSeconds)) return;
+        _lastTelemetryMissileAnnouncedAt = now;
+
         if (_state.Ai.TelemetryAnnounceMissileIncoming)
         {
             var text = EffectiveTelemetryMissileIncomingPhrase;
@@ -4053,6 +4080,10 @@ public partial class MainWindow : Window
         var previous = _lastTelemetryHitActive;
         _lastTelemetryHitActive = active;
         if (previous is null or true || !active) return;
+
+        var now = DateTime.UtcNow;
+        if (_lastTelemetryHitAnnouncedAt is { } lastHit && now - lastHit < TimeSpan.FromSeconds(_state.Ai.TelemetryHitAlertCooldownSeconds)) return;
+        _lastTelemetryHitAnnouncedAt = now;
 
         if (_state.Ai.TelemetryAnnounceHit)
         {
