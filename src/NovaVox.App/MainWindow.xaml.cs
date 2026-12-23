@@ -3953,6 +3953,12 @@ public partial class MainWindow : Window
             _telemetryShieldCriticalFacesAnnounced.Clear();
             return;
         }
+        // En mode NAV, le bouclier est désactivé par le jeu (niveau à 0) : ce n'est pas une alerte, juste l'état normal du mode.
+        if (frame.Vehicle?.State?.MasterMode?.Mode == VehicleMasterMode.Navigation)
+        {
+            _telemetryShieldCriticalFacesAnnounced.Clear();
+            return;
+        }
         if (!_state.Ai.TelemetryAnnounceShieldCritical) return;
         var lang = _state.Ai.UiLanguage;
         for (var i = 0; i < shields.Faces.Count; i++)
