@@ -272,6 +272,10 @@ public static partial class GameLogAnnouncer
     [GeneratedRegex(@"^(?:Objectif échoué|Objective Failed)\s*:\s*(?<name>.+)$", RegexOptions.IgnoreCase)]
     private static partial Regex ObjectiveFailedRegex();
 
+    /// <summary>Objectif de contrat "Mettez fin à {nom}" (bounty hunting) — vu dans un vrai Game.log, un nom de cible différent à chaque contrat sans ce gabarit créait une correction HUD séparée par cible.</summary>
+    [GeneratedRegex(@"^Mettez fin à (?<name>.+)$", RegexOptions.IgnoreCase)]
+    private static partial Regex TerminateTargetRegex();
+
     [GeneratedRegex(@"^Contrat retiré\s*:?\s*(?<name>.*)$", RegexOptions.IgnoreCase)]
     private static partial Regex ContractWithdrawnRegex();
 
@@ -341,6 +345,7 @@ public static partial class GameLogAnnouncer
         (ObjectiveCompletedRegex(), _ => "Objectif terminé : {name}", AnnouncementCategories.Objectives),
         (ObjectiveRemovedRegex(), _ => "Objectif retiré : {name}", AnnouncementCategories.Objectives),
         (ObjectiveFailedRegex(), _ => "Objectif échoué : {name}", AnnouncementCategories.Objectives),
+        (TerminateTargetRegex(), _ => "Supprimer {name}", AnnouncementCategories.Objectives),
         (ContractSharedRegex(), _ => "CONTRAT PARTAGÉ : {name}", AnnouncementCategories.Contracts),
         (ContractAcceptedRegex(), _ => "Contrat accepté : {name}", AnnouncementCategories.Contracts),
         (ContractCompletedRegex(), _ => "CONTRAT TERMINÉ : {name}", AnnouncementCategories.Contracts),

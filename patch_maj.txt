@@ -4,6 +4,7 @@ v0.3.0
 ------
 - Correction : l'alerte vocale « Bouclier critique » se déclenchait à tort en passant en mode NAV, alors que ce mode désactive simplement le bouclier (niveau à 0 %) — elle ne se déclenche plus tant que le vaisseau est en mode NAV.
 - Télémétrie : les alertes « Missile en approche » et « On s'fait tirer dessus » se répétaient trop souvent pendant un tir soutenu (l'annonciateur clignote en continu) — ajout d'un délai minimum réglable entre deux annonces (8 secondes par défaut, curseur dans Réglages > 📡 Télémétrie > Alertes) pour chacune des deux alertes.
+- Correction : chaque notification HUD « Mettez fin à {nom de la cible} » (contrats de chasse de primes) créait sa propre ligne de correction dans Réglages > Game.log — une par cible différente, au lieu de partager un seul gabarit. Elles sont maintenant regroupées sous une seule entrée, lue par défaut « Supprimer {nom} » au lieu de « Mettez fin à {nom} ».
 
 v0.2.9
 ------

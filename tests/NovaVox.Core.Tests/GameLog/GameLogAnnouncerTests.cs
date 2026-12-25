@@ -266,6 +266,19 @@ public class GameLogAnnouncerTests
         Assert.Equal(expected, GameLogAnnouncer.PreviewHudText(custom, example));
 
     [Theory]
+    [InlineData("Mettez fin à Alyas Pickford", "Supprimer Alyas Pickford")]
+    [InlineData("Mettez fin à Kayin Tarver", "Supprimer Kayin Tarver")]
+    public void Build_HudNotification_TerminateTarget_SharesTemplateAndSaysSupprimer(string raw, string expectedSpoken)
+    {
+        var config = NewConfig();
+
+        var result = GameLogAnnouncer.Build(new GameLogEvent { Type = GameLogEventTypes.HudNotification, Text = raw }, config)!;
+
+        Assert.Equal("Supprimer {name}", result.HudOverrideKey);
+        Assert.Equal(expectedSpoken, result.Text);
+    }
+
+    [Theory]
     [InlineData("Lomaxxx Demande d'ami: Ajouter aux amis ?", "{name} Demande d'ami: Ajouter aux amis ?")]
     [InlineData("Spakhugar Invité au lobby: Accepter l'invitation ?", "{name} Invité au lobby: Accepter l'invitation ?")]
     public void Build_HudNotification_FriendAndLobbyInvites_UseNameTemplate(string raw, string templateKey)
