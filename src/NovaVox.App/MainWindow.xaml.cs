@@ -104,6 +104,11 @@ public partial class MainWindow : Window
     private float? _telemetryQuantumTravelTotalEtaSeconds;
     /// <summary>Annonce "mi-parcours" déjà faite pour le voyage quantique en cours — pour ne la dire qu'une seule fois par trajet (voir AnnounceTelemetryQuantumHalfway).</summary>
     private bool _telemetryQuantumHalfwayAnnounced;
+    /// <summary>Dernier état de voyage quantique connu, propre à AnnounceTelemetryQuantumExitCountdown — suivi indépendant de _lastTelemetryQuantumState pour détecter la bascule hors de "en voyage" (arrivée) sans dépendre de l'ordre d'appel des deux méthodes.</summary>
+    private QuantumTravelState? _lastTelemetryQuantumStateForExit;
+    /// <summary>Annonces "Sortie du saut quantique dans 10/5 secondes" déjà faites pour le voyage en cours — chacune une seule fois par trajet (voir AnnounceTelemetryQuantumExitCountdown).</summary>
+    private bool _telemetryQuantumExit10sAnnounced;
+    private bool _telemetryQuantumExit5sAnnounced;
     /// <summary>Le joueur est-il actuellement assis au poste pilote (voir UpdateOrbPilotGate) ? null tant que c'est inconnu (télémétrie désactivée ou aucune frame Actor reçue) — jamais interprété comme "pas pilote" (voir ApplyOrbPilotVisibility), pour ne pas masquer la bulle à tort faute de données.</summary>
     private bool? _telemetryActorPiloting;
     /// <summary>Dernière position connue du joueur (voir ApplyProfileSwitchFromActorState) — ne redéclenche un changement de profil qu'à une vraie bascule de position, jamais à chaque frame.</summary>
@@ -1579,6 +1584,8 @@ public partial class MainWindow : Window
             TelemetryAnnounceCrimeStatCheckbox.IsChecked = ai.TelemetryAnnounceCrimeStat;
             TelemetryAnnounceQuantumEtaCheckbox.IsChecked = ai.TelemetryAnnounceQuantumEta;
             TelemetryAnnounceQuantumHalfwayCheckbox.IsChecked = ai.TelemetryAnnounceQuantumHalfway;
+            TelemetryAnnounceQuantumExitCountdownCheckbox.IsChecked = ai.TelemetryAnnounceQuantumExitCountdown;
+            TelemetryAnnounceQuantumExitCheckbox.IsChecked = ai.TelemetryAnnounceQuantumExit;
             TelemetryAnnounceShieldCriticalCheckbox.IsChecked = ai.TelemetryAnnounceShieldCritical;
             TelemetryAnnounceMissileIncomingCheckbox.IsChecked = ai.TelemetryAnnounceMissileIncoming;
             TelemetryAnnounceHitCheckbox.IsChecked = ai.TelemetryAnnounceHit;
@@ -2298,6 +2305,8 @@ public partial class MainWindow : Window
         TelemetryAnnounceCrimeStatCheckbox.Content = T("settings.telemetry.announceCrimeStat");
         TelemetryAnnounceQuantumEtaCheckbox.Content = T("settings.telemetry.announceQuantumEta");
         TelemetryAnnounceQuantumHalfwayCheckbox.Content = T("settings.telemetry.announceQuantumHalfway");
+        TelemetryAnnounceQuantumExitCountdownCheckbox.Content = T("settings.telemetry.announceQuantumExitCountdown");
+        TelemetryAnnounceQuantumExitCheckbox.Content = T("settings.telemetry.announceQuantumExit");
         TelemetryAnnounceShieldCriticalCheckbox.Content = T("settings.telemetry.announceShieldCritical");
         TelemetryAnnounceMissileIncomingCheckbox.Content = T("settings.telemetry.announceMissileIncoming");
         TelemetryAnnounceHitCheckbox.Content = T("settings.telemetry.announceHit");
@@ -2838,6 +2847,20 @@ public partial class MainWindow : Window
         SaveAiAndLog();
     }
 
+    private void TelemetryAnnounceQuantumExitCountdownCheckbox_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_loadingSettings) return;
+        _state.Ai.TelemetryAnnounceQuantumExitCountdown = TelemetryAnnounceQuantumExitCountdownCheckbox.IsChecked ?? false;
+        SaveAiAndLog();
+    }
+
+    private void TelemetryAnnounceQuantumExitCheckbox_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_loadingSettings) return;
+        _state.Ai.TelemetryAnnounceQuantumExit = TelemetryAnnounceQuantumExitCheckbox.IsChecked ?? false;
+        SaveAiAndLog();
+    }
+
     private void TelemetryAnnounceShieldCriticalCheckbox_Changed(object sender, RoutedEventArgs e)
     {
         if (_loadingSettings) return;
@@ -3239,6 +3262,7 @@ public partial class MainWindow : Window
         AnnounceTelemetryCrimeStatChange(frame);
         AnnounceTelemetryQuantumTravelStart(frame);
         AnnounceTelemetryQuantumHalfway(frame);
+        AnnounceTelemetryQuantumExitCountdown(frame);
         AnnounceTelemetryShieldCritical(frame);
         AnnounceTelemetryMissileIncoming(frame);
         AnnounceTelemetryHit(frame);
@@ -3957,6 +3981,71 @@ public partial class MainWindow : Window
         AppendLog(text, "info");
         EnsureTestTts();
         _testTts!.Speak(text);
+    }
+
+    /// <summary>
+    /// Annonce le compte à rebours avant la fin d'un saut quantique ("Sortie du saut
+    /// quantique dans 10/5 secondes", une seule fois chacune par trajet) en comparant l'ETA
+    /// en direct à ces deux seuils, puis l'arrivée elle-même ("Sortie du saut quantique") à
+    /// la bascule hors de l'état "en voyage" — deux réglages séparés (compte à rebours /
+    /// arrivée) pour pouvoir les activer indépendamment.
+    /// </summary>
+    private void AnnounceTelemetryQuantumExitCountdown(TelemetryStreamResponse frame)
+    {
+        var travel = frame.Vehicle?.State?.QuantumTravel;
+        if (travel is null)
+        {
+            _lastTelemetryQuantumStateForExit = null;
+            _telemetryQuantumExit10sAnnounced = false;
+            _telemetryQuantumExit5sAnnounced = false;
+            return;
+        }
+
+        var previous = _lastTelemetryQuantumStateForExit;
+        _lastTelemetryQuantumStateForExit = travel.State;
+
+        if (travel.State != QuantumTravelState.Traveling)
+        {
+            if (previous == QuantumTravelState.Traveling && _state.Ai.TelemetryAnnounceQuantumExit)
+            {
+                var lang = _state.Ai.UiLanguage;
+                var text = UiLocalization.T(lang, "log.telemetry.quantumTravelExited");
+                AppendLog(text, "info");
+                EnsureTestTts();
+                _testTts!.Speak(text);
+            }
+            _telemetryQuantumExit10sAnnounced = false;
+            _telemetryQuantumExit5sAnnounced = false;
+            return;
+        }
+
+        if (!travel.HasEtaSeconds) return;
+
+        if (!_telemetryQuantumExit10sAnnounced && travel.EtaSeconds <= 10f)
+        {
+            _telemetryQuantumExit10sAnnounced = true;
+            if (_state.Ai.TelemetryAnnounceQuantumExitCountdown)
+            {
+                var lang = _state.Ai.UiLanguage;
+                var text = string.Format(UiLocalization.T(lang, "log.telemetry.quantumTravelExitCountdown"), 10);
+                AppendLog(text, "info");
+                EnsureTestTts();
+                _testTts!.Speak(text);
+            }
+        }
+
+        if (!_telemetryQuantumExit5sAnnounced && travel.EtaSeconds <= 5f)
+        {
+            _telemetryQuantumExit5sAnnounced = true;
+            if (_state.Ai.TelemetryAnnounceQuantumExitCountdown)
+            {
+                var lang = _state.Ai.UiLanguage;
+                var text = string.Format(UiLocalization.T(lang, "log.telemetry.quantumTravelExitCountdown"), 5);
+                AppendLog(text, "info");
+                EnsureTestTts();
+                _testTts!.Speak(text);
+            }
+        }
     }
 
     /// <summary>Seuil de bouclier "critique" (ratio 0.0-1.0 d'une face) — voir VehicleShields.faces.</summary>

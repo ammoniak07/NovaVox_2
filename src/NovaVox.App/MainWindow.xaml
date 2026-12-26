@@ -741,6 +741,10 @@
                                               Checked="TelemetryAnnounceQuantumEtaCheckbox_Changed" Unchecked="TelemetryAnnounceQuantumEtaCheckbox_Changed" />
                                     <CheckBox x:Name="TelemetryAnnounceQuantumHalfwayCheckbox" Content="À mi-parcours d'un saut quantique (sauf trajets de moins de 30 secondes)" Margin="0,6,0,0"
                                               Checked="TelemetryAnnounceQuantumHalfwayCheckbox_Changed" Unchecked="TelemetryAnnounceQuantumHalfwayCheckbox_Changed" />
+                                    <CheckBox x:Name="TelemetryAnnounceQuantumExitCountdownCheckbox" Content="Compte à rebours avant la fin d'un saut quantique (10 et 5 secondes)" Margin="0,6,0,0"
+                                              Checked="TelemetryAnnounceQuantumExitCountdownCheckbox_Changed" Unchecked="TelemetryAnnounceQuantumExitCountdownCheckbox_Changed" />
+                                    <CheckBox x:Name="TelemetryAnnounceQuantumExitCheckbox" Content="Sortie du saut quantique (arrivée)" Margin="0,6,0,0"
+                                              Checked="TelemetryAnnounceQuantumExitCheckbox_Changed" Unchecked="TelemetryAnnounceQuantumExitCheckbox_Changed" />
                                     <CheckBox x:Name="TelemetryAnnounceShieldCriticalCheckbox" Content="Bouclier critique" Margin="0,6,0,0"
                                               Checked="TelemetryAnnounceShieldCriticalCheckbox_Changed" Unchecked="TelemetryAnnounceShieldCriticalCheckbox_Changed" />
                                     <CheckBox x:Name="TelemetryAnnounceMissileIncomingCheckbox" Content="Missile en approche" Margin="0,6,0,0"

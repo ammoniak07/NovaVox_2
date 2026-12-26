@@ -120,6 +120,10 @@ public sealed class AiConfig
     public bool TelemetryAnnounceQuantumEta { get; set; } = true;
     /// <summary>Annonce vocale à mi-parcours d'un saut quantique (jamais pour un trajet de moins de 30 secondes).</summary>
     public bool TelemetryAnnounceQuantumHalfway { get; set; } = true;
+    /// <summary>Annonce vocale du compte à rebours avant la fin d'un saut quantique ("Sortie du saut quantique dans 10/5 secondes").</summary>
+    public bool TelemetryAnnounceQuantumExitCountdown { get; set; } = true;
+    /// <summary>Annonce vocale "Sortie du saut quantique" à la toute fin du trajet.</summary>
+    public bool TelemetryAnnounceQuantumExit { get; set; } = true;
     /// <summary>Avertissement vocal quand un bouclier passe sous le seuil critique.</summary>
     public bool TelemetryAnnounceShieldCritical { get; set; } = true;
     /// <summary>Annonce vocale "Missile en approche" quand l'annonciateur MISL passe à l'état actif (voir VehicleAnnunciator.misl).</summary>
@@ -368,6 +372,8 @@ public sealed class AiConfigStore
             config.TelemetryAnnounceCrimeStat = GetBool(data["telemetry_announce_crime_stat"], true);
             config.TelemetryAnnounceQuantumEta = GetBool(data["telemetry_announce_quantum_eta"], true);
             config.TelemetryAnnounceQuantumHalfway = GetBool(data["telemetry_announce_quantum_halfway"], true);
+            config.TelemetryAnnounceQuantumExitCountdown = GetBool(data["telemetry_announce_quantum_exit_countdown"], true);
+            config.TelemetryAnnounceQuantumExit = GetBool(data["telemetry_announce_quantum_exit"], true);
             config.TelemetryAnnounceShieldCritical = GetBool(data["telemetry_announce_shield_critical"], true);
             config.TelemetryAnnounceMissileIncoming = GetBool(data["telemetry_announce_missile_incoming"], true);
             config.TelemetryMissileIncomingPhrase = GetString(data["telemetry_missile_incoming_phrase"]);
@@ -457,6 +463,8 @@ public sealed class AiConfigStore
             ["telemetry_announce_crime_stat"] = config.TelemetryAnnounceCrimeStat,
             ["telemetry_announce_quantum_eta"] = config.TelemetryAnnounceQuantumEta,
             ["telemetry_announce_quantum_halfway"] = config.TelemetryAnnounceQuantumHalfway,
+            ["telemetry_announce_quantum_exit_countdown"] = config.TelemetryAnnounceQuantumExitCountdown,
+            ["telemetry_announce_quantum_exit"] = config.TelemetryAnnounceQuantumExit,
             ["telemetry_announce_shield_critical"] = config.TelemetryAnnounceShieldCritical,
             ["telemetry_announce_missile_incoming"] = config.TelemetryAnnounceMissileIncoming,
             ["telemetry_missile_incoming_phrase"] = config.TelemetryMissileIncomingPhrase,
