@@ -754,6 +754,12 @@
                                         <Button x:Name="TelemetryQuantumExitCountdown10PhraseSpeakButton" Content="🔊" Margin="6,0,0,0" Click="TelemetryQuantumExitCountdown10PhraseSpeakButton_Click" />
                                     </StackPanel>
                                     <StackPanel Orientation="Horizontal" Margin="20,6,0,0">
+                                        <TextBlock x:Name="TelemetryQuantumExitCountdown10LeadLabelText" Text="Avance de déclenchement (pour que le chiffre tombe au bon moment)" FontSize="11" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" />
+                                        <TextBlock x:Name="TelemetryQuantumExitCountdown10LeadValueText" Text="0 s" Margin="6,0,0,0" FontSize="11" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Width="40" />
+                                    </StackPanel>
+                                    <Slider x:Name="TelemetryQuantumExitCountdown10LeadSlider" Minimum="0" Maximum="10" Width="200" HorizontalAlignment="Left" Margin="20,0,0,0"
+                                            ValueChanged="TelemetryQuantumExitCountdown10LeadSlider_ValueChanged" />
+                                    <StackPanel Orientation="Horizontal" Margin="20,6,0,0">
                                         <TextBlock x:Name="TelemetryQuantumExitCountdown10MinTripLabelText" Text="Durée minimale du trajet pour l'annonce à 10 secondes" FontSize="11" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" />
                                         <TextBlock x:Name="TelemetryQuantumExitCountdown10MinTripValueText" Text="20 s" Margin="6,0,0,0" FontSize="11" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Width="40" />
                                     </StackPanel>
@@ -769,6 +775,12 @@
                                         <TextBox x:Name="TelemetryQuantumExitCountdown5PhraseBox" Width="240" LostFocus="TelemetryQuantumExitCountdown5PhraseBox_LostFocus" />
                                         <Button x:Name="TelemetryQuantumExitCountdown5PhraseSpeakButton" Content="🔊" Margin="6,0,0,0" Click="TelemetryQuantumExitCountdown5PhraseSpeakButton_Click" />
                                     </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="20,6,0,0">
+                                        <TextBlock x:Name="TelemetryQuantumExitCountdown5LeadLabelText" Text="Avance de déclenchement (pour que le chiffre tombe au bon moment)" FontSize="11" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" />
+                                        <TextBlock x:Name="TelemetryQuantumExitCountdown5LeadValueText" Text="0 s" Margin="6,0,0,0" FontSize="11" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Width="40" />
+                                    </StackPanel>
+                                    <Slider x:Name="TelemetryQuantumExitCountdown5LeadSlider" Minimum="0" Maximum="10" Width="200" HorizontalAlignment="Left" Margin="20,0,0,0"
+                                            ValueChanged="TelemetryQuantumExitCountdown5LeadSlider_ValueChanged" />
                                     <StackPanel Orientation="Horizontal" Margin="20,6,0,0">
                                         <TextBlock x:Name="TelemetryQuantumExitCountdown5MinTripLabelText" Text="Durée minimale du trajet pour l'annonce à 5 secondes" FontSize="11" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" />
                                         <TextBlock x:Name="TelemetryQuantumExitCountdown5MinTripValueText" Text="10 s" Margin="6,0,0,0" FontSize="11" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Width="40" />

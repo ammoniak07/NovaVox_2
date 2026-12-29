@@ -1589,9 +1589,11 @@ public partial class MainWindow : Window
             TelemetryAnnounceQuantumExitCountdownCheckbox.IsChecked = ai.TelemetryAnnounceQuantumExitCountdown;
             TelemetryQuantumExitCountdown10SecondsSlider.Value = ai.TelemetryQuantumExitCountdown10Seconds;
             TelemetryQuantumExitCountdown10PhraseBox.Text = EffectiveTelemetryQuantumExitCountdown10Phrase;
+            TelemetryQuantumExitCountdown10LeadSlider.Value = ai.TelemetryQuantumExitCountdown10LeadSeconds;
             TelemetryQuantumExitCountdown10MinTripSlider.Value = ai.TelemetryQuantumExitCountdown10MinTripSeconds;
             TelemetryQuantumExitCountdown5SecondsSlider.Value = ai.TelemetryQuantumExitCountdown5Seconds;
             TelemetryQuantumExitCountdown5PhraseBox.Text = EffectiveTelemetryQuantumExitCountdown5Phrase;
+            TelemetryQuantumExitCountdown5LeadSlider.Value = ai.TelemetryQuantumExitCountdown5LeadSeconds;
             TelemetryQuantumExitCountdown5MinTripSlider.Value = ai.TelemetryQuantumExitCountdown5MinTripSeconds;
             TelemetryAnnounceQuantumExitCheckbox.IsChecked = ai.TelemetryAnnounceQuantumExit;
             TelemetryAnnounceShieldCriticalCheckbox.IsChecked = ai.TelemetryAnnounceShieldCritical;
@@ -2317,10 +2319,12 @@ public partial class MainWindow : Window
         TelemetryQuantumExitCountdown10SecondsLabelText.Text = T("settings.telemetry.quantumExitCountdown10Seconds");
         TelemetryQuantumExitCountdown10PhraseBox.Text = EffectiveTelemetryQuantumExitCountdown10Phrase;
         TelemetryQuantumExitCountdown10PhraseSpeakButton.ToolTip = T("settings.telemetry.speakPhraseTooltip");
+        TelemetryQuantumExitCountdown10LeadLabelText.Text = T("settings.telemetry.quantumExitCountdown10Lead");
         TelemetryQuantumExitCountdown10MinTripLabelText.Text = T("settings.telemetry.quantumExitCountdown10MinTrip");
         TelemetryQuantumExitCountdown5SecondsLabelText.Text = T("settings.telemetry.quantumExitCountdown5Seconds");
         TelemetryQuantumExitCountdown5PhraseBox.Text = EffectiveTelemetryQuantumExitCountdown5Phrase;
         TelemetryQuantumExitCountdown5PhraseSpeakButton.ToolTip = T("settings.telemetry.speakPhraseTooltip");
+        TelemetryQuantumExitCountdown5LeadLabelText.Text = T("settings.telemetry.quantumExitCountdown5Lead");
         TelemetryQuantumExitCountdown5MinTripLabelText.Text = T("settings.telemetry.quantumExitCountdown5MinTrip");
         TelemetryAnnounceQuantumExitCheckbox.Content = T("settings.telemetry.announceQuantumExit");
         TelemetryAnnounceShieldCriticalCheckbox.Content = T("settings.telemetry.announceShieldCritical");
@@ -2919,6 +2923,22 @@ public partial class MainWindow : Window
         if (text.Length == 0) return;
         EnsureTestTts();
         _testTts!.Speak(FormatPercentPhrase(text, (int)Math.Round(TelemetryQuantumExitCountdown5SecondsSlider.Value)));
+    }
+
+    private void TelemetryQuantumExitCountdown10LeadSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        TelemetryQuantumExitCountdown10LeadValueText.Text = $"{(int)Math.Round(e.NewValue)} s";
+        if (_loadingSettings) return;
+        _state.Ai.TelemetryQuantumExitCountdown10LeadSeconds = e.NewValue;
+        SaveAiAndLog();
+    }
+
+    private void TelemetryQuantumExitCountdown5LeadSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        TelemetryQuantumExitCountdown5LeadValueText.Text = $"{(int)Math.Round(e.NewValue)} s";
+        if (_loadingSettings) return;
+        _state.Ai.TelemetryQuantumExitCountdown5LeadSeconds = e.NewValue;
+        SaveAiAndLog();
     }
 
     private void TelemetryQuantumExitCountdown10MinTripSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
@@ -4108,7 +4128,7 @@ public partial class MainWindow : Window
         var seconds10 = _state.Ai.TelemetryQuantumExitCountdown10Seconds;
         var seconds5 = _state.Ai.TelemetryQuantumExitCountdown5Seconds;
 
-        if (!_telemetryQuantumExit10sAnnounced && travel.EtaSeconds <= seconds10)
+        if (!_telemetryQuantumExit10sAnnounced && travel.EtaSeconds <= seconds10 + _state.Ai.TelemetryQuantumExitCountdown10LeadSeconds)
         {
             _telemetryQuantumExit10sAnnounced = true;
             if (_state.Ai.TelemetryAnnounceQuantumExitCountdown && total is { } total10 && total10 >= _state.Ai.TelemetryQuantumExitCountdown10MinTripSeconds)
@@ -4120,7 +4140,7 @@ public partial class MainWindow : Window
             }
         }
 
-        if (!_telemetryQuantumExit5sAnnounced && travel.EtaSeconds <= seconds5)
+        if (!_telemetryQuantumExit5sAnnounced && travel.EtaSeconds <= seconds5 + _state.Ai.TelemetryQuantumExitCountdown5LeadSeconds)
         {
             _telemetryQuantumExit5sAnnounced = true;
             if (_state.Ai.TelemetryAnnounceQuantumExitCountdown && total is { } total5 && total5 >= _state.Ai.TelemetryQuantumExitCountdown5MinTripSeconds)

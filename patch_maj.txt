@@ -6,6 +6,7 @@ v0.3.1
 - Télémétrie : les annonces « dans 10/5 secondes » avant la fin d'un saut quantique ne se déclenchent désormais que pour des trajets assez longs (20 secondes et plus pour les « 10 secondes », 10 secondes et plus pour les « 5 secondes », par défaut) — deux curseurs dédiés (Réglages > 📡 Télémétrie > Annonces vocales) permettent de régler ces durées minimales.
 - Télémétrie : le nombre de secondes avant la sortie auquel se déclenchent les deux annonces du compte à rebours quantique (10 et 5 secondes par défaut) et le texte de chacune des deux phrases sont maintenant personnalisables (Réglages > 📡 Télémétrie > Annonces vocales), avec un bouton 🔊 pour écouter le résultat avant de valider.
 - Télémétrie : correction d'une fausse alerte « Bouclier [face] critique ! » qui se déclenchait au passage de NAV à SCM — le bouclier qui se réactive remonte depuis 0 et traversait brièvement le seuil critique, ce qui n'est plus annoncé.
+- Télémétrie : ajout d'un réglage « avance de déclenchement » pour chacune des deux annonces du compte à rebours quantique — le chiffre prononcé ({0}) reste celui réglé (10 ou 5 secondes), mais Nova peut désormais commencer à parler un peu avant pour que ce chiffre tombe au bon moment malgré le temps de parole du début de la phrase.
 
 v0.3.0
 ------
