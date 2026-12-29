@@ -122,9 +122,17 @@ public sealed class AiConfig
     public bool TelemetryAnnounceQuantumHalfway { get; set; } = true;
     /// <summary>Annonce vocale du compte à rebours avant la fin d'un saut quantique ("Sortie du saut quantique dans 10/5 secondes").</summary>
     public bool TelemetryAnnounceQuantumExitCountdown { get; set; } = true;
-    /// <summary>Durée minimale du trajet (secondes) pour l'annonce "... dans 10 secondes" — en dessous, le trajet est trop court pour que ça ait un sens.</summary>
+    /// <summary>Nombre de secondes avant la sortie du saut auquel se déclenche la 1ère annonce (voir AnnounceTelemetryQuantumExitCountdown) — 10 par défaut, d'où le nom des réglages associés.</summary>
+    public double TelemetryQuantumExitCountdown10Seconds { get; set; } = 10.0;
+    /// <summary>Phrase personnalisée pour la 1ère annonce — vide = texte par défaut localisé (log.telemetry.quantumTravelExitCountdown), avec le nombre de secondes en paramètre {0}.</summary>
+    public string TelemetryQuantumExitCountdown10Phrase { get; set; } = "";
+    /// <summary>Durée minimale du trajet (secondes) pour la 1ère annonce — en dessous, le trajet est trop court pour que ça ait un sens.</summary>
     public double TelemetryQuantumExitCountdown10MinTripSeconds { get; set; } = 20.0;
-    /// <summary>Durée minimale du trajet (secondes) pour l'annonce "... dans 5 secondes".</summary>
+    /// <summary>Nombre de secondes avant la sortie du saut auquel se déclenche la 2e annonce — 5 par défaut.</summary>
+    public double TelemetryQuantumExitCountdown5Seconds { get; set; } = 5.0;
+    /// <summary>Phrase personnalisée pour la 2e annonce — même logique que TelemetryQuantumExitCountdown10Phrase.</summary>
+    public string TelemetryQuantumExitCountdown5Phrase { get; set; } = "";
+    /// <summary>Durée minimale du trajet (secondes) pour la 2e annonce.</summary>
     public double TelemetryQuantumExitCountdown5MinTripSeconds { get; set; } = 10.0;
     /// <summary>Annonce vocale "Sortie du saut quantique" à la toute fin du trajet.</summary>
     public bool TelemetryAnnounceQuantumExit { get; set; } = true;
@@ -377,7 +385,11 @@ public sealed class AiConfigStore
             config.TelemetryAnnounceQuantumEta = GetBool(data["telemetry_announce_quantum_eta"], true);
             config.TelemetryAnnounceQuantumHalfway = GetBool(data["telemetry_announce_quantum_halfway"], true);
             config.TelemetryAnnounceQuantumExitCountdown = GetBool(data["telemetry_announce_quantum_exit_countdown"], true);
+            config.TelemetryQuantumExitCountdown10Seconds = Math.Clamp(GetDouble(data["telemetry_quantum_exit_countdown_10_seconds"]) ?? 10.0, 1.0, 30.0);
+            config.TelemetryQuantumExitCountdown10Phrase = GetString(data["telemetry_quantum_exit_countdown_10_phrase"]);
             config.TelemetryQuantumExitCountdown10MinTripSeconds = Math.Clamp(GetDouble(data["telemetry_quantum_exit_countdown_10_min_trip_seconds"]) ?? 20.0, 10.0, 60.0);
+            config.TelemetryQuantumExitCountdown5Seconds = Math.Clamp(GetDouble(data["telemetry_quantum_exit_countdown_5_seconds"]) ?? 5.0, 1.0, 30.0);
+            config.TelemetryQuantumExitCountdown5Phrase = GetString(data["telemetry_quantum_exit_countdown_5_phrase"]);
             config.TelemetryQuantumExitCountdown5MinTripSeconds = Math.Clamp(GetDouble(data["telemetry_quantum_exit_countdown_5_min_trip_seconds"]) ?? 10.0, 5.0, 30.0);
             config.TelemetryAnnounceQuantumExit = GetBool(data["telemetry_announce_quantum_exit"], true);
             config.TelemetryAnnounceShieldCritical = GetBool(data["telemetry_announce_shield_critical"], true);
@@ -470,7 +482,11 @@ public sealed class AiConfigStore
             ["telemetry_announce_quantum_eta"] = config.TelemetryAnnounceQuantumEta,
             ["telemetry_announce_quantum_halfway"] = config.TelemetryAnnounceQuantumHalfway,
             ["telemetry_announce_quantum_exit_countdown"] = config.TelemetryAnnounceQuantumExitCountdown,
+            ["telemetry_quantum_exit_countdown_10_seconds"] = config.TelemetryQuantumExitCountdown10Seconds,
+            ["telemetry_quantum_exit_countdown_10_phrase"] = config.TelemetryQuantumExitCountdown10Phrase,
             ["telemetry_quantum_exit_countdown_10_min_trip_seconds"] = config.TelemetryQuantumExitCountdown10MinTripSeconds,
+            ["telemetry_quantum_exit_countdown_5_seconds"] = config.TelemetryQuantumExitCountdown5Seconds,
+            ["telemetry_quantum_exit_countdown_5_phrase"] = config.TelemetryQuantumExitCountdown5Phrase,
             ["telemetry_quantum_exit_countdown_5_min_trip_seconds"] = config.TelemetryQuantumExitCountdown5MinTripSeconds,
             ["telemetry_announce_quantum_exit"] = config.TelemetryAnnounceQuantumExit,
             ["telemetry_announce_shield_critical"] = config.TelemetryAnnounceShieldCritical,
