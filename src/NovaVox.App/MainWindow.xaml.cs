@@ -1585,6 +1585,8 @@ public partial class MainWindow : Window
             TelemetryAnnounceQuantumEtaCheckbox.IsChecked = ai.TelemetryAnnounceQuantumEta;
             TelemetryAnnounceQuantumHalfwayCheckbox.IsChecked = ai.TelemetryAnnounceQuantumHalfway;
             TelemetryAnnounceQuantumExitCountdownCheckbox.IsChecked = ai.TelemetryAnnounceQuantumExitCountdown;
+            TelemetryQuantumExitCountdown10MinTripSlider.Value = ai.TelemetryQuantumExitCountdown10MinTripSeconds;
+            TelemetryQuantumExitCountdown5MinTripSlider.Value = ai.TelemetryQuantumExitCountdown5MinTripSeconds;
             TelemetryAnnounceQuantumExitCheckbox.IsChecked = ai.TelemetryAnnounceQuantumExit;
             TelemetryAnnounceShieldCriticalCheckbox.IsChecked = ai.TelemetryAnnounceShieldCritical;
             TelemetryAnnounceMissileIncomingCheckbox.IsChecked = ai.TelemetryAnnounceMissileIncoming;
@@ -2306,6 +2308,8 @@ public partial class MainWindow : Window
         TelemetryAnnounceQuantumEtaCheckbox.Content = T("settings.telemetry.announceQuantumEta");
         TelemetryAnnounceQuantumHalfwayCheckbox.Content = T("settings.telemetry.announceQuantumHalfway");
         TelemetryAnnounceQuantumExitCountdownCheckbox.Content = T("settings.telemetry.announceQuantumExitCountdown");
+        TelemetryQuantumExitCountdown10MinTripLabelText.Text = T("settings.telemetry.quantumExitCountdown10MinTrip");
+        TelemetryQuantumExitCountdown5MinTripLabelText.Text = T("settings.telemetry.quantumExitCountdown5MinTrip");
         TelemetryAnnounceQuantumExitCheckbox.Content = T("settings.telemetry.announceQuantumExit");
         TelemetryAnnounceShieldCriticalCheckbox.Content = T("settings.telemetry.announceShieldCritical");
         TelemetryAnnounceMissileIncomingCheckbox.Content = T("settings.telemetry.announceMissileIncoming");
@@ -2851,6 +2855,22 @@ public partial class MainWindow : Window
     {
         if (_loadingSettings) return;
         _state.Ai.TelemetryAnnounceQuantumExitCountdown = TelemetryAnnounceQuantumExitCountdownCheckbox.IsChecked ?? false;
+        SaveAiAndLog();
+    }
+
+    private void TelemetryQuantumExitCountdown10MinTripSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        TelemetryQuantumExitCountdown10MinTripValueText.Text = $"{(int)Math.Round(e.NewValue)} s";
+        if (_loadingSettings) return;
+        _state.Ai.TelemetryQuantumExitCountdown10MinTripSeconds = e.NewValue;
+        SaveAiAndLog();
+    }
+
+    private void TelemetryQuantumExitCountdown5MinTripSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        TelemetryQuantumExitCountdown5MinTripValueText.Text = $"{(int)Math.Round(e.NewValue)} s";
+        if (_loadingSettings) return;
+        _state.Ai.TelemetryQuantumExitCountdown5MinTripSeconds = e.NewValue;
         SaveAiAndLog();
     }
 
@@ -4021,10 +4041,12 @@ public partial class MainWindow : Window
 
         if (!travel.HasEtaSeconds) return;
 
+        var total = _telemetryQuantumTravelTotalEtaSeconds;
+
         if (!_telemetryQuantumExit10sAnnounced && travel.EtaSeconds <= 10f)
         {
             _telemetryQuantumExit10sAnnounced = true;
-            if (_state.Ai.TelemetryAnnounceQuantumExitCountdown)
+            if (_state.Ai.TelemetryAnnounceQuantumExitCountdown && total is { } total10 && total10 >= _state.Ai.TelemetryQuantumExitCountdown10MinTripSeconds)
             {
                 var lang = _state.Ai.UiLanguage;
                 var text = string.Format(UiLocalization.T(lang, "log.telemetry.quantumTravelExitCountdown"), 10);
@@ -4037,7 +4059,7 @@ public partial class MainWindow : Window
         if (!_telemetryQuantumExit5sAnnounced && travel.EtaSeconds <= 5f)
         {
             _telemetryQuantumExit5sAnnounced = true;
-            if (_state.Ai.TelemetryAnnounceQuantumExitCountdown)
+            if (_state.Ai.TelemetryAnnounceQuantumExitCountdown && total is { } total5 && total5 >= _state.Ai.TelemetryQuantumExitCountdown5MinTripSeconds)
             {
                 var lang = _state.Ai.UiLanguage;
                 var text = string.Format(UiLocalization.T(lang, "log.telemetry.quantumTravelExitCountdown"), 5);

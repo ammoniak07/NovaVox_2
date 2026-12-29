@@ -122,6 +122,10 @@ public sealed class AiConfig
     public bool TelemetryAnnounceQuantumHalfway { get; set; } = true;
     /// <summary>Annonce vocale du compte à rebours avant la fin d'un saut quantique ("Sortie du saut quantique dans 10/5 secondes").</summary>
     public bool TelemetryAnnounceQuantumExitCountdown { get; set; } = true;
+    /// <summary>Durée minimale du trajet (secondes) pour l'annonce "... dans 10 secondes" — en dessous, le trajet est trop court pour que ça ait un sens.</summary>
+    public double TelemetryQuantumExitCountdown10MinTripSeconds { get; set; } = 20.0;
+    /// <summary>Durée minimale du trajet (secondes) pour l'annonce "... dans 5 secondes".</summary>
+    public double TelemetryQuantumExitCountdown5MinTripSeconds { get; set; } = 10.0;
     /// <summary>Annonce vocale "Sortie du saut quantique" à la toute fin du trajet.</summary>
     public bool TelemetryAnnounceQuantumExit { get; set; } = true;
     /// <summary>Avertissement vocal quand un bouclier passe sous le seuil critique.</summary>
@@ -373,6 +377,8 @@ public sealed class AiConfigStore
             config.TelemetryAnnounceQuantumEta = GetBool(data["telemetry_announce_quantum_eta"], true);
             config.TelemetryAnnounceQuantumHalfway = GetBool(data["telemetry_announce_quantum_halfway"], true);
             config.TelemetryAnnounceQuantumExitCountdown = GetBool(data["telemetry_announce_quantum_exit_countdown"], true);
+            config.TelemetryQuantumExitCountdown10MinTripSeconds = Math.Clamp(GetDouble(data["telemetry_quantum_exit_countdown_10_min_trip_seconds"]) ?? 20.0, 10.0, 60.0);
+            config.TelemetryQuantumExitCountdown5MinTripSeconds = Math.Clamp(GetDouble(data["telemetry_quantum_exit_countdown_5_min_trip_seconds"]) ?? 10.0, 5.0, 30.0);
             config.TelemetryAnnounceQuantumExit = GetBool(data["telemetry_announce_quantum_exit"], true);
             config.TelemetryAnnounceShieldCritical = GetBool(data["telemetry_announce_shield_critical"], true);
             config.TelemetryAnnounceMissileIncoming = GetBool(data["telemetry_announce_missile_incoming"], true);
@@ -464,6 +470,8 @@ public sealed class AiConfigStore
             ["telemetry_announce_quantum_eta"] = config.TelemetryAnnounceQuantumEta,
             ["telemetry_announce_quantum_halfway"] = config.TelemetryAnnounceQuantumHalfway,
             ["telemetry_announce_quantum_exit_countdown"] = config.TelemetryAnnounceQuantumExitCountdown,
+            ["telemetry_quantum_exit_countdown_10_min_trip_seconds"] = config.TelemetryQuantumExitCountdown10MinTripSeconds,
+            ["telemetry_quantum_exit_countdown_5_min_trip_seconds"] = config.TelemetryQuantumExitCountdown5MinTripSeconds,
             ["telemetry_announce_quantum_exit"] = config.TelemetryAnnounceQuantumExit,
             ["telemetry_announce_shield_critical"] = config.TelemetryAnnounceShieldCritical,
             ["telemetry_announce_missile_incoming"] = config.TelemetryAnnounceMissileIncoming,

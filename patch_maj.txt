@@ -3,6 +3,7 @@ NOVAVOX — Notes de mise à jour
 v0.3.1
 ------
 - Télémétrie : Nova annonce maintenant la fin approchante d'un saut quantique (« Sortie du saut quantique dans 10 secondes », puis « ... dans 5 secondes »), ainsi que l'arrivée elle-même (« Sortie du saut quantique »). Les deux annonces sont activables/désactivables indépendamment (Réglages > 📡 Télémétrie > Annonces vocales).
+- Télémétrie : les annonces « dans 10/5 secondes » avant la fin d'un saut quantique ne se déclenchent désormais que pour des trajets assez longs (20 secondes et plus pour les « 10 secondes », 10 secondes et plus pour les « 5 secondes », par défaut) — deux curseurs dédiés (Réglages > 📡 Télémétrie > Annonces vocales) permettent de régler ces durées minimales.
 
 v0.3.0
 ------
