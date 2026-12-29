@@ -119,6 +119,8 @@ public partial class MainWindow : Window
     private (VehicleDoorState.Types.DoorOpenState Open, VehicleDoorState.Types.DoorLockState Lock)? _lastLoggedDoorState;
     /// <summary>Visage (face) de bouclier déjà annoncé comme critique récemment, pour ne pas spammer la même alerte à chaque frame tant qu'il reste sous le seuil — voir OnTelemetryFrame.</summary>
     private readonly HashSet<int> _telemetryShieldCriticalFacesAnnounced = new();
+    /// <summary>Mode de vol (NAV/SCM/STEALTH) à la frame précédente — voir AnnounceTelemetryShieldCritical, pour ignorer la remontée du bouclier juste après la sortie du mode NAV.</summary>
+    private VehicleMasterMode? _lastTelemetryMasterModeForShields;
     /// <summary>Le MISL/HIT de VehicleAnnunciator était-il actif à la frame précédente — voir AnnounceTelemetryMissileIncoming/AnnounceTelemetryHit. null tant qu'aucune frame Annunciators n'a été reçue (jamais interprété comme une bascule à annoncer).</summary>
     private bool? _lastTelemetryMislActive;
     private bool? _lastTelemetryHitActive;
@@ -4154,21 +4156,35 @@ public partial class MainWindow : Window
         if (shields is null)
         {
             _telemetryShieldCriticalFacesAnnounced.Clear();
+            _lastTelemetryMasterModeForShields = null;
             return;
         }
+        var mode = frame.Vehicle?.State?.MasterMode?.Mode;
+        var previousMode = _lastTelemetryMasterModeForShields;
+        _lastTelemetryMasterModeForShields = mode;
         // En mode NAV, le bouclier est désactivé par le jeu (niveau à 0) : ce n'est pas une alerte, juste l'état normal du mode.
-        if (frame.Vehicle?.State?.MasterMode?.Mode == VehicleMasterMode.Navigation)
+        if (mode == VehicleMasterMode.Navigation)
         {
             _telemetryShieldCriticalFacesAnnounced.Clear();
             return;
         }
         if (!_state.Ai.TelemetryAnnounceShieldCritical) return;
+
+        // À la sortie du mode NAV, le bouclier se réactive et remonte progressivement depuis 0 : il traverse
+        // brièvement le seuil "critique" le temps de remonter, sans qu'il s'agisse d'une vraie alerte.
+        var justLeftNav = previousMode == VehicleMasterMode.Navigation;
+
         var lang = _state.Ai.UiLanguage;
         for (var i = 0; i < shields.Faces.Count; i++)
         {
             if (shields.Faces[i] > TelemetryShieldCriticalThreshold)
             {
                 _telemetryShieldCriticalFacesAnnounced.Remove(i);
+                continue;
+            }
+            if (justLeftNav)
+            {
+                _telemetryShieldCriticalFacesAnnounced.Add(i); // pré-marquée sans l'annoncer : juste réactivée, pas réellement critique.
                 continue;
             }
             if (!_telemetryShieldCriticalFacesAnnounced.Add(i)) continue; // déjà annoncée, toujours sous le seuil.
